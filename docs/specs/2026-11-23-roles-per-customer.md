@@ -1,8 +1,8 @@
-# Roles set up per customer: design note (for the founder's OK)
+# Roles set up per customer: design (approved 2026-11-23, built)
 
 Follows "Roles set up per customer (later)" in `2026-11-23-corrections-storage.md`. Branch:
 `signals-configurable-roles`, cut from `signals-redesign` (where `permissionOf` lives).
-No code until this is approved.
+Approved by the founder on 2026-11-23 and built on this branch.
 
 Revised 2026-11-23 after the founder's answers: **the setup screen is in this piece of work**;
 the name check stays as proposed; SSO and the organization's own directory come later (see the
@@ -85,6 +85,7 @@ like the house-rules window people already know.
 
 - The seller sets it while preparing the setup: the shipped `data/roles.json` carries its hash
   (a small script, `scripts/set-setup-passcode.js`, writes it; no new dependencies).
+- A passcode needs at least 8 characters.
 - If the shipped setup has no passcode, the screen's first opening asks to create one, and warns
   that whoever creates it controls the roles.
 - A forgotten passcode can't be recovered in the app; the seller resets it by shipping a new
@@ -123,7 +124,8 @@ could still edit them. SSO (below) is the real fix.
 ## In the code
 
 - **`src/roles.js`** (new, no screen code, fully tested): reads and checks a role list, hashes
-  and checks the passcode, and describes a change for the log.
+  and checks the passcode, and describes a change for the log. The screen is
+  `src/roles-setup-ui.js`.
 - **`permissionOf(role, domain)`** in `src/threads.js` reads the current list (today's two roles
   if none). It stays the only place that turns a role into a kind.
 - Every check moves from role names to permission kinds:
@@ -139,6 +141,10 @@ could still edit them. SSO (below) is the real fix.
 - Wording like "a manager can reopen it" stays: it describes the kind, not a role name.
 - The history note "Front-line lead confirmed the pattern" becomes "Pattern confirmed" (the
   entry is already signed with the role).
+- The people's-names check moved from `llm.js` into `src/names.js`, so model output and role
+  names use the same one.
+- The browser preview (`scripts/preview/`) has the setup screen too; `?roles=healthcare` tries a
+  Healthcare list of its own. Nothing there is saved to disk.
 - No new dependencies. Roles found in the records themselves (pressures, suggested reviewers)
   are a different thing and are not touched.
 

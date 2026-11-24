@@ -60,3 +60,16 @@ export const monitorIO = {
 export const readProcessedFile = async (name) => getText(RECORD_FILES.find((f) => f.endsWith(`/${name}`)));
 export const incomingFolderPath = async () => "(preview: no incoming folder)";
 export const copyPackagedToIncoming = async () => [];
+
+// Roles: the shipped data/roles.json, plus whatever the Roles setup screen saves (in the page only).
+// ?roles=healthcare tries a Healthcare list of its own ("Unit manager", "Charge nurse").
+import { mergeRoleSetups } from "/src/roles.js";
+let savedRoles = null;
+export async function loadRoleSetup() {
+  const shipped = JSON.parse(await getText("/data/roles.json"));
+  if (new URLSearchParams(location.search).get("roles") === "healthcare") {
+    shipped.domains = { Healthcare: [{ name: "Unit manager", permission: "manager" }, { name: "Charge nurse", permission: "front-line" }] };
+  }
+  return { raw: mergeRoleSetups(savedRoles, shipped), problems: [] };
+}
+export const saveRoleSetup = async (setup) => { savedRoles = structuredClone(setup); };

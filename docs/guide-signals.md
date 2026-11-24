@@ -34,14 +34,20 @@ policy, condition, role, effect, option); colour shows its trust label; dashed m
 Choose your role at the top (**Acting as**). Buttons only work for the right role, at the right
 step; a greyed-out button says why.
 
+Each site sets up its own roles ("Charge nurse", "Unit manager", …), and each role has one
+permission: **manager** or **front-line**. The table below says which permission each step needs.
+To change the roles, use **Set up roles…** beside the role picker; it asks for the setup passcode,
+so only whoever sets Threadline up for the site can change them. Renaming or removing a role
+never changes Threads already signed: they keep the role they were signed with.
+
 | Step | Who | Buttons |
 | --- | --- | --- |
 | Threadline drafts a Thread | (automatic) | Status **Inferred**, or **Flagged** if it's Medium+ confidence with a safety-relevant condition, or it keeps recurring (10+ occasions) |
-| Send it to the front line | Manager | **Send for front-line validation** → *Under review* |
-| Say whether it's real | Front-line lead | **Confirm pattern** → *Validated pattern*; **Doesn't match what I see** → *Not confirmed*. Either role: **Add context** (saved as Experiential, with your role) |
-| Decide | Manager | **Accept recommendation** or **Choose another option** (or none) → *Decision recorded*. Only after a front-line lead has confirmed. Nothing is applied: carrying it out is up to the team. |
-| Look back | Manager | **Start outcome review** (usually on or after the review date shown) → *Outcome review due*; **Record outcome** (what happened, did it help) → *Closed* |
-| Any time | Manager | **Request more information**; **Not a real pattern** (the reason is saved to tune the trigger); **Discuss in a thread** (opens the records in a chat) |
+| Send it to the front line | Manager permission | **Send for front-line validation** → *Under review* |
+| Say whether it's real | Front-line permission | **Confirm pattern** → *Validated pattern*; **Doesn't match what I see** → *Not confirmed*. Either permission: **Add context** (saved as Experiential, with your role) |
+| Decide | Manager permission | **Accept recommendation** or **Choose another option** (or none) → *Decision recorded*. Only after a front-line lead has confirmed. Nothing is applied: carrying it out is up to the team. |
+| Look back | Manager permission | **Start outcome review** (usually on or after the review date shown) → *Outcome review due*; **Record outcome** (what happened, did it help) → *Closed* |
+| Any time | Manager permission | **Request more information**; **Not a real pattern** (the reason is saved to tune the trigger); **Discuss in a thread** (opens the records in a chat) |
 
 ## What the labels mean
 

@@ -129,6 +129,8 @@ Thread's status as it is.
 
 ## Roles set up per customer (later)
 
+Built: see `2026-11-23-roles-per-customer.md`.
+
 Keep roles as a short **fixed list in one place**, not free text. A role does two jobs: it
 signs actions, and it decides what someone may do (only a Manager can send a Thread for
 validation; only a Front-line lead can confirm it). Free text would also let people type names,

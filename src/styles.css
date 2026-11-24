@@ -1522,6 +1522,25 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .rules-add label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink3); }
 .rules-add .gaps-button { align-self: flex-start; }
 
+/* The Roles setup window (same look as House rules) */
+.roles-item .rules-input { min-width: 0; }
+.roles-item .model-select { flex: 0 0 auto; }
+.roles-note { margin: 0; font-size: 13px; color: var(--ink2); }
+.roles-small { flex: 1; font-size: 12px; color: var(--ink3); }
+.roles-problem { margin: -2px 0 2px 10px; font-size: 12px; color: var(--error); }
+.roles-message { margin: 4px 0 0; font-size: 12.5px; color: var(--ink2); }
+.roles-warning {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+  font-size: 12.5px;
+}
+.roles-warning ul, .roles-help, .roles-changes { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--ink3); }
+.roles-warning ul { color: inherit; }
+.roles-details summary { cursor: pointer; font-size: 13px; color: var(--accent-ink); }
+.roles-details .rules-row { margin-top: 6px; }
+
 /* ==========================================================================
    Trust labels (spec v3.2, section 5): one colour per kind of source.
    Shape = type, colour = trust label, dashed = unconfirmed.
