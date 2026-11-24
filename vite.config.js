@@ -11,6 +11,7 @@ import { defineConfig } from "vite";
 import { cpSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { labelThread, labelVerifySource } from "./web/retry-labels.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = resolve(here, "src");
@@ -50,10 +51,13 @@ function webWithoutEngine() {
         return { code: JSON.stringify(roles), map: null };
       }
       // A saved scorecard run also holds its grading against the answer key (stages); the
-      // screens read only its Threads, so publish nothing else.
+      // screens read only its Threads, so publish nothing else. Retry messages in the Threads'
+      // run logs become short labels (web/retry-labels.js).
       if (file.startsWith(at("docs/eval/")) && file.endsWith(".json")) {
-        return { code: JSON.stringify({ threads: JSON.parse(code).threads ?? [] }), map: null };
+        return { code: JSON.stringify({ threads: (JSON.parse(code).threads ?? []).map(labelThread) }), map: null };
       }
+      // The quote check the screens borrow from verify.js: same logic, labels for its messages.
+      if (file === at("src/verify.js")) return { code: labelVerifySource(code), map: null };
       return null;
     },
   };
