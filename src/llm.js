@@ -18,6 +18,7 @@
 // Nothing here talks to the network directly: model.js does that (only to local Ollama).
 
 import { getModelResponse } from "./model.js";
+import { peoplesNamesIn } from "./names.js";
 
 /** An error from a Signals step, with the problems found (for the interface to show). */
 export class StepError extends Error {
@@ -207,17 +208,7 @@ export function guardSources(output, { sourceIds, evidenceIds }) {
 // ---------------------------------------------------------------------------
 // Guardrail scan: no people's names, no labels for individual behaviour
 // ---------------------------------------------------------------------------
-// Names, three patterns:
-//  • an honorific and a name: "Dr. Patel", "Ms Chen", "Professor Singh"
-//  • a credential, an initial and a surname: "RN J. Miller", "MD A. Okafor"
-//  • an initial and a surname on their own: "J. Miller"
-// Role words followed by a capitalised word ("Inspector Capacity", "Charge Nurse",
-// "Operator Workload") are NOT treated as names: they're normal in option titles.
-// ("Miss" right after "near" is the safety term "near miss", not a title: "Near Miss Report".)
-const HONORIFIC_NAME = /\b(?<![Nn]ear[\s-]+)(?:Dr|Mr|Mrs|Ms|Miss|Mx|Prof|Professor|Doctor)\.?\s+(?:[A-Z]\.\s*)?[A-Z][a-z]{1,}/g;
-const CREDENTIAL_NAME = /\b(?:RN|RPN|LPN|NP|PA|MD)\s+[A-Z]\.\s?[A-Z][a-z]+/g;
-// (not after another initial, so abbreviations like "U.S. Standards" are fine)
-const INITIAL_SURNAME = /(?<![A-Za-z]\.)\b[A-Z]\.\s?[A-Z][a-z]{2,}\b/g;
+// Names: see names.js (the same check runs on role names set up per customer).
 // Behaviour labels about individuals (the v3.2 spec forbids classifying behaviour).
 const BEHAVIOUR_LABELS = /\b(at[- ]risk behaviou?rs?|reckless(ness)?|careless(ness)?|negligen(t|ce)|disciplin(e|ed|ary)|non-?compliant (staff|nurses?|workers?|employees?|operators?|crews?|physicians?|contractors?))\b/i;
 
@@ -226,8 +217,7 @@ export function findGuardrailProblems(output) {
   const problems = [];
   const visit = (node, path) => {
     if (typeof node === "string") {
-      const names = new Set([...node.matchAll(HONORIFIC_NAME), ...node.matchAll(CREDENTIAL_NAME), ...node.matchAll(INITIAL_SURNAME)].map((m) => m[0]));
-      for (const name of names) problems.push(`${path}: looks like a person's name ("${name}"). Use roles only.`);
+      for (const name of peoplesNamesIn(node)) problems.push(`${path}: looks like a person's name ("${name}"). Use roles only.`);
       const label = node.match(BEHAVIOUR_LABELS);
       if (label) problems.push(`${path}: labels individual behaviour ("${label[0]}"). Describe system conditions instead.`);
     } else if (Array.isArray(node)) {

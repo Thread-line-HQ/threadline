@@ -222,4 +222,5 @@ test("permissions: each role has one permission kind; unknown roles have none", 
   assert.equal(permissionOf("Front-line lead"), "front-line");
   assert.equal(permissionOf("Charge nurse"), null);
   assert.equal(permissionOf(""), null);
+  assert.equal(permissionOf("Manager", "Healthcare"), "manager"); // today's two roles hold for every domain
 });

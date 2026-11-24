@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { parseRecordFile } from "../src/records.js";
 import { loadAnswerKey, loadEvalPack, loadRules } from "../scripts/eval/packs.js";
 import { numberTiles, chartData, keyQuotes, recordsThatDontFit, headerActions, historySummary } from "../src/signalsData.js";
+import { setRoleSetup } from "../src/threads.js";
+import { readRoleSetup, DEFAULT_ROLES } from "../src/roles.js";
 
 const NOW = new Date("2026-11-12T13:00:00");
 const rules = loadRules();
@@ -239,5 +241,30 @@ test("header: a Closed or Not confirmed Thread offers a manager 'Reopen Thread',
     assert.deepEqual(headerActions(thread({ status }), "Manager").actions, [{ id: "reopen", label: "Reopen Thread", primary: false }]);
     assert.deepEqual(headerActions(thread({ status }), "Front-line lead").actions, []);
     assert.match(headerActions(thread({ status }), "Front-line lead").note, /Only a manager can reopen/);
+  }
+});
+
+// ---------- Roles set up per customer: buttons follow the permission kind, not the name ----------
+
+test("actions: a customer's own roles get the same buttons as the built-in roles of the same kind", () => {
+  const custom = readRoleSetup({
+    default: DEFAULT_ROLES,
+    domains: { Healthcare: [{ name: "Unit manager", permission: "manager" }, { name: "Charge nurse", permission: "front-line" }] },
+  }).setup;
+  try {
+    for (const status of ["Inferred", "Flagged", "Under review", "Validated pattern", "Decision recorded", "Outcome review due", "Closed", "Not confirmed"]) {
+      setRoleSetup(null);
+      const manager = headerActions(thread({ status }), "Manager");
+      const frontLine = headerActions(thread({ status }), "Front-line lead");
+      setRoleSetup(custom);
+      assert.deepEqual(headerActions(thread({ status }), "Unit manager"), manager, status);
+      assert.deepEqual(headerActions(thread({ status }), "Charge nurse"), frontLine, status);
+    }
+    // A role that isn't set up for this Thread's domain gets no buttons, and a line says why.
+    assert.deepEqual(headerActions(thread(), "Manager"), {
+      actions: [], note: "\"Manager\" isn't set up for Healthcare Threads. Choose another role (top right).",
+    });
+  } finally {
+    setRoleSetup(null);
   }
 });

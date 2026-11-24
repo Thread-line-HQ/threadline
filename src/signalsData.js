@@ -10,7 +10,7 @@
 
 import { isFlow, isPolicy, isQualitative, fieldName, safetyConditionsIn, SOURCE_TYPE_NAMES } from "./records.js";
 import { quoteProblem } from "./verify.js";
-import { isOpen, current, relevanceMarks, RELEVANCE_WORDS } from "./threads.js";
+import { isOpen, current, relevanceMarks, RELEVANCE_WORDS, permissionOf } from "./threads.js";
 import { whenText } from "./signalsFormat.js";
 
 const HOUR = 60 * 60 * 1000;
@@ -263,22 +263,25 @@ const MAIN = new Set(["send", "accept", "review", "outcome", "confirm"]);
 
 /**
  * The buttons for the header: the current role's actions for the Thread's status, with at most
- * one main action (blue). This only decides what is OFFERED; threads.js still checks the role
- * and the status when a button is pressed.
+ * one main action (blue). They follow the role's permission kind, never its name, so a
+ * customer's own roles get the same buttons. This only decides what is OFFERED; threads.js
+ * still checks the permission and the status when a button is pressed.
  * @returns {{ actions: Array<{id, label, primary}>, note: string }}
  */
 export function headerActions(thread, role) {
   const list = (ids) => ids.map((id) => ({ id, label: ACTIONS[id], primary: MAIN.has(id) }));
-  if (role === "Manager") {
+  const kind = permissionOf(role, thread.domain);
+  if (kind === "manager") {
     const waiting = ["Inferred", "Flagged", "Under review"].includes(thread.status);
     return { actions: list(MANAGER[thread.status] ?? []), note: waiting ? "You can choose an approach once a front-line lead has confirmed the pattern." : "" };
   }
-  if (role === "Front-line lead") {
+  if (kind === "front-line") {
     if (thread.status === "Under review") return { actions: list(["confirm", "context", "mismatch"]), note: "" };
     const waiting = ["Inferred", "Flagged"].includes(thread.status);
     const shut = !isOpen(thread) ? `This Thread is ${thread.status}. Only a manager can reopen it.` : "";
     return { actions: list(isOpen(thread) ? ["context"] : []), note: waiting ? "Waiting for a manager to send this for front-line validation." : shut };
   }
+  if (role) return { actions: [], note: `"${role}" isn't set up for ${thread.domain ? `${thread.domain} ` : ""}Threads. Choose another role (top right).` };
   return { actions: [], note: "Choose a role (top right) to act on this Thread." };
 }
 

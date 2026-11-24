@@ -9,7 +9,9 @@
 //   Decision recorded → Outcome review due → Closed
 // The pipeline may only ever set Inferred or Flagged (pipelineStatus below).
 // Every later status needs a person to press a button (humanStatus below, which
-// requires the role that pressed it).
+// requires the role that pressed it, and that role's permission kind).
+
+import { readRoleSetup, permissionIn, DEFAULT_ROLES } from "./roles.js";
 
 export const STATUSES = [
   "Inferred", "Flagged", "Under review", "Validated pattern", "Not confirmed",
@@ -85,10 +87,36 @@ const windowSummary = (w) => ({ start: w.start, end: w.end, source_ids: w.flowRe
 // ---------------------------------------------------------------------------
 // Human actions (each is a button in the interface)
 // ---------------------------------------------------------------------------
-// Roles only, never names. Front-line leads confirm whether the pattern is real;
-// managers decide what to do. Every action records the role, the time and a note.
+// Roles only, never names. Every action records the role, the time and a note.
+// Each customer sets up its own roles (roles.js, docs/specs/2026-11-23-roles-per-customer.md);
+// each role has one permission kind, and the checks here use the kind, never the role's name:
+// someone with front-line permission confirms whether the pattern is real; someone with
+// manager permission decides what to do.
 
-export const ROLES = ["Front-line lead", "Manager"];
+let roleSetup = readRoleSetup({ default: DEFAULT_ROLES }).setup;
+
+/** Use this role setup from now on (from readRoleSetup); null goes back to today's two roles. */
+export function setRoleSetup(setup) {
+  roleSetup = setup ?? readRoleSetup({ default: DEFAULT_ROLES }).setup;
+}
+
+/**
+ * The one place that turns a role into its permission kind ("manager" or "front-line"), for a
+ * Thread's domain. Null if that role isn't set up there.
+ */
+export const permissionOf = (role, domain) => permissionIn(roleSetup, role, domain);
+
+/** The role's permission kind for this Thread; throws if there's no role or it isn't set up here. */
+function kindOf(thread, role) {
+  const kind = permissionOf(role, thread.domain);
+  if (kind) return kind;
+  if (!String(role ?? "").trim()) throw new Error("Choose your role before acting on a Thread.");
+  throw new Error(`Choose your role before acting on a Thread ("${role}" isn't set up for ${thread.domain ? `${thread.domain} ` : ""}Threads).`);
+}
+
+const requirePermission = (thread, role, kind, action) => {
+  if (kindOf(thread, role) !== kind) throw new Error(`"${action}" needs ${kind} permission.`);
+};
 
 // Which statuses a person can move a Thread to, from each status.
 const ALLOWED = {
@@ -106,38 +134,34 @@ export const canMove = (thread, to) => ALLOWED[thread.status]?.includes(to) ?? f
 
 /** Move a Thread to a new status because a person pressed a button. */
 function humanStatus(thread, to, role, note, now = new Date()) {
-  if (!ROLES.includes(role)) throw new Error("Choose your role before acting on a Thread.");
+  kindOf(thread, role);
   if (!canMove(thread, to)) throw new Error(`A Thread can't move from "${thread.status}" to "${to}".`);
   thread.status = to;
   thread.updated_at = now.toISOString();
   thread.history.push({ time: now.toISOString(), status: to, by: role, note });
 }
 
-const requireRole = (role, allowed, action) => {
-  if (!ROLES.includes(role)) throw new Error("Choose your role before acting on a Thread.");
-  if (!allowed.includes(role)) throw new Error(`"${action}" is for the ${allowed.join(" or ")} role.`);
-};
 const requireText = (text, what) => {
   const clean = String(text ?? "").trim();
   if (!clean) throw new Error(`Please give ${what}.`);
   return clean.slice(0, 1000);
 };
 
-// ----- Manager -----
+// ----- Manager permission -----
 export function sendForValidation(thread, role, now = new Date()) {
-  requireRole(role, ["Manager"], "Send for front-line validation");
+  requirePermission(thread, role, "manager", "Send for front-line validation");
   humanStatus(thread, "Under review", role, "Sent for front-line validation", now);
 }
 
 export function notARealPattern(thread, role, reason, now = new Date()) {
-  requireRole(role, ["Manager"], "Not a real pattern");
+  requirePermission(thread, role, "manager", "Not a real pattern");
   const why = requireText(reason, "a reason");
   thread.rejections.push({ kind: "Not a real pattern", reason: why, role, time: now.toISOString(), pattern_type: thread.pattern_type });
   humanStatus(thread, "Not confirmed", role, `Not a real pattern: ${why}`, now);
 }
 
 export function requestMoreInformation(thread, role, text, now = new Date()) {
-  requireRole(role, ["Manager"], "Request more information");
+  requirePermission(thread, role, "manager", "Request more information");
   const request = requireText(text, "what information you need");
   thread.information_requests.push({ text: request, role, time: now.toISOString() });
   thread.updated_at = now.toISOString();
@@ -150,7 +174,7 @@ export function requestMoreInformation(thread, role, text, now = new Date()) {
  * from the option's revisit_after_days. It records a decision only: nothing is applied.
  */
 export function recordDecision(thread, role, optionId, now = new Date()) {
-  requireRole(role, ["Manager"], "Record a decision");
+  requirePermission(thread, role, "manager", "Record a decision");
   if (thread.status !== "Validated pattern") {
     throw new Error("A decision can only be recorded once a front-line lead has validated the pattern.");
   }
@@ -176,27 +200,27 @@ export function recordDecision(thread, role, optionId, now = new Date()) {
  * never automatic: the date alone doesn't move a Thread.
  */
 export function startOutcomeReview(thread, role, now = new Date()) {
-  requireRole(role, ["Manager"], "Start outcome review");
+  requirePermission(thread, role, "manager", "Start outcome review");
   humanStatus(thread, "Outcome review due", role, `Outcome review started (due ${thread.outcome_review_due})`, now);
 }
 
 /** At outcome review: what happened and whether it helped, then close the Thread. */
 export function closeWithOutcome(thread, role, { whatHappened, helped }, now = new Date()) {
-  requireRole(role, ["Manager"], "Close with outcome");
+  requirePermission(thread, role, "manager", "Close with outcome");
   const happened = requireText(whatHappened, "what happened");
   if (!["Yes", "Partly", "No", "Too early to tell"].includes(helped)) throw new Error("Say whether it helped.");
   thread.outcome = { what_happened: happened, helped, role, date: now.toISOString() };
   humanStatus(thread, "Closed", role, `Outcome: ${helped}. ${happened}`, now);
 }
 
-// ----- Front-line lead -----
+// ----- Front-line permission -----
 export function confirmPattern(thread, role, now = new Date()) {
-  requireRole(role, ["Front-line lead"], "Confirm pattern");
-  humanStatus(thread, "Validated pattern", role, "Front-line lead confirmed the pattern", now);
+  requirePermission(thread, role, "front-line", "Confirm pattern");
+  humanStatus(thread, "Validated pattern", role, "Pattern confirmed", now);
 }
 
 export function doesNotMatch(thread, role, reason, now = new Date()) {
-  requireRole(role, ["Front-line lead"], "Doesn't match what I see");
+  requirePermission(thread, role, "front-line", "Doesn't match what I see");
   const why = requireText(reason, "a one-line reason");
   thread.rejections.push({ kind: "Doesn't match what I see", reason: why, role, time: now.toISOString(), pattern_type: thread.pattern_type });
   humanStatus(thread, "Not confirmed", role, `Doesn't match what I see: ${why}`, now);
@@ -204,7 +228,7 @@ export function doesNotMatch(thread, role, reason, now = new Date()) {
 
 /** Context from a front-line role (trust label Experiential). Status doesn't change. */
 export function addContext(thread, role, text, now = new Date()) {
-  if (!ROLES.includes(role)) throw new Error("Choose your role before acting on a Thread.");
+  kindOf(thread, role);
   const note = requireText(text, "some context");
   thread.context_notes.push({ text: note, role, time: now.toISOString(), trust_label: "Experiential" });
   thread.updated_at = now.toISOString();
@@ -242,11 +266,6 @@ export function pipelineStatus(thread, status, note, now = new Date()) {
 // It never changes a record, a pipeline run, the windows or the status, and the pipeline never
 // reads it. Undo stamps it instead of removing it, so the history stays complete.
 
-// Each role has one permission kind. Today there are two roles; later the list comes from the
-// customer's own setup (see the design), and only this function needs to read it.
-const PERMISSIONS = { "Manager": "manager", "Front-line lead": "front-line" };
-export const permissionOf = (role) => PERMISSIONS[role] ?? null;
-
 const RELEVANCE = ["supports", "points_other_way", "possibly_related", "unrelated"];
 export const RELEVANCE_WORDS = {
   supports: "supports", points_other_way: "points the other way", possibly_related: "possibly related", unrelated: "unrelated",
@@ -254,7 +273,7 @@ export const RELEVANCE_WORDS = {
 const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 function requireCorrectable(thread, role) {
-  if (!permissionOf(role)) throw new Error("Choose your role before acting on a Thread.");
+  kindOf(thread, role);
   if (!isOpen(thread)) throw new Error(`This Thread is ${thread.status}, so it can't be corrected. Reopen it first.`);
 }
 
@@ -300,7 +319,7 @@ export function markRelevance(thread, role, { sourceId, relevance, reason }, now
 
 /** Undo a correction: either role, any correction. It is kept, stamped with who undid it and when. */
 export function undoCorrection(thread, role, id, now = new Date()) {
-  if (!permissionOf(role)) throw new Error("Choose your role before acting on a Thread.");
+  kindOf(thread, role);
   const correction = (thread.corrections ?? []).find((c) => c.id === id);
   if (!correction) throw new Error(`There's no correction ${id} on this Thread.`);
   if (correction.undone) throw new Error(`${id} is already undone.`);
@@ -326,8 +345,7 @@ export function relevanceMarks(thread) {
  * usual status table still doesn't allow leaving Closed or Not confirmed.)
  */
 export function reopenThread(thread, role, reason, now = new Date()) {
-  if (!permissionOf(role)) throw new Error("Choose your role before acting on a Thread.");
-  if (permissionOf(role) !== "manager") throw new Error('"Reopen Thread" needs manager permission.');
+  requirePermission(thread, role, "manager", "Reopen Thread");
   if (!["Closed", "Not confirmed"].includes(thread.status)) throw new Error("Only Closed or Not confirmed Threads can be reopened.");
   const why = requireText(reason, "a reason for reopening");
   const time = now.toISOString();
