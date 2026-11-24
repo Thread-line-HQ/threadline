@@ -1,8 +1,10 @@
 // signals-ui.js — the Signals mode screen (system signals / operational patterns).
 //
 // Layout: a toolbar (role, Check now, Digest, alert volume), the Thread list on the left,
-// and the selected Thread on the right: the front-line review card, the manager brief,
-// the Thread map and the history.
+// and the selected Thread on the right: a header (what it is, and what this role can do),
+// then tabs: Summary · Evidence · Map · Options · Detail
+// (docs/specs/2026-11-12-signals-redesign.md). Numbers, charts and dates come from
+// signalsData.js and signalsFormat.js, worked out by code from the records.
 //
 // Guardrails in the interface:
 //  • Every button records the ROLE that pressed it (never a name).
@@ -13,16 +15,21 @@
 import * as storage from "./storage.js";
 import { checkForSignals, startMonitorTimer } from "./monitor.js";
 import {
-  current, ROLES, isOpen, canMove, rejectionCounts,
+  current, ROLES, rejectionCounts, isOpen, permissionOf, RELEVANCE_WORDS,
+  addCause, markRelevance, undoCorrection, activeCorrections, reopenThread,
   confirmPattern, addContext, doesNotMatch,
   sendForValidation, notARealPattern, requestMoreInformation, recordDecision, startOutcomeReview, closeWithOutcome,
 } from "./threads.js";
 import { SIGNALS_CONFIG } from "./config.js";
 import { routeAlerts, alertVolume, buildDigest, sendLocalNotification } from "./notify.js";
-import { confidenceText, byPriority, windowsText } from "./recurrence.js";
+import { confidenceText, byPriority } from "./recurrence.js";
+import { whenText, plainTimes } from "./signalsFormat.js";
 import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels } from "./evidenceView.js";
-import { renderThreadMap, withApproaches, TRUST_COLORS, SHAPES } from "./threadMap.js";
-import { SOURCE_TYPE_NAMES } from "./records.js";
+import { contextLine, titleLine, whenTag, updatedNote, statusPill, confidenceMeter, occasionMarks, trustTag, reference, measure, actionButton } from "./signals-parts.js";
+import { overviewData } from "./signalsOverview.js";
+import { timelineData, driversData, recordDetails } from "./signalsMap.js";
+import { markOf, dayOfAction } from "./signalsData.js";
+import { numberTiles, chartData, keyQuotes, recordsThatDontFit, headerActions, historySummary } from "./signalsData.js";
 
 const $ = (id) => document.getElementById(id);
 let threads = [];          // all Signals Threads, newest first
@@ -32,10 +39,16 @@ let busy = false;          // a check is running
 let form = null;           // an inline form that's open: { threadId, kind }
 let showingDigest = false; // the digest panel is open
 let alertState = {};       // flags and digest items (signals/state.json)
-let mapDirection = readSetting("signalsMapDirection", "TB"); // "TB" top-to-bottom or "LR" left-to-right
-let cy = null;             // the map currently drawn (Cytoscape)
-let tappedNode = null;     // the map node whose sources are shown in the side panel
-let recordCache = null;    // processed records, by source_id (for the side panel)
+let mapView = readSetting("signalsMapView", "timeline"); // the Map tab: "timeline" or "drivers" (remembered)
+let mapSelected = null;    // the box on the map whose records are shown beside it ("view:key")
+let editMode = false;      // the Map tab's Edit mode (stage 5); off whenever the page opens
+let causeFormOpen = false; // the "+ Add a cause" form is open
+let showOriginal = readSetting("signalsShowOriginal", "false") === "true"; // hide corrections, for this person only
+const toggledOccasions = new Set(); // timeline occasions opened or closed by hand (the first starts open)
+let records = [];          // processed records: the tiles, chart, quotes and side panel are worked out from these
+let view = readSetting("signalsView", "overview"); // "overview" or "threads" (remembered)
+let tab = readSetting("signalsTab", "summary"); // the open tab on the Thread page
+const openOptions = new Set(); // options whose full reasoning is open
 let rules, schemas, evidenceLibrary, toast, discussInThread;
 
 // ---------- Setup ----------
@@ -52,6 +65,7 @@ export async function initSignals({ domainRules, showToast, discuss }) {
     evidenceLibrary = []; // no library found: options will say "No library evidence"
   }
   threads = await storage.listSignalThreads();
+  records = await loadRecords();
   selectedId = threads[0]?.id ?? null;
   alertState = await storage.loadSignalsState();
   $("signals-digest").onclick = async () => {
@@ -71,6 +85,8 @@ export async function initSignals({ domainRules, showToast, discuss }) {
     role = roleSelect.value;
     saveSetting("signalsRole", role);
     form = null;
+    editMode = false;
+    causeFormOpen = false;
     renderSignals();
   };
   $("signals-check").onclick = () => checkNow();
@@ -100,6 +116,15 @@ export async function initSignals({ domainRules, showToast, discuss }) {
   updateBadge();
 }
 
+// The processed records. If they can't be read, the page still opens and says what is missing.
+async function loadRecords() {
+  try {
+    return await storage.monitorIO.loadProcessedRecords();
+  } catch {
+    return [];
+  }
+}
+
 // ---------- Check now ----------
 async function checkNow({ quiet = false } = {}) {
   if (busy) return;
@@ -111,7 +136,7 @@ async function checkNow({ quiet = false } = {}) {
       io: storage.monitorIO, rules, schemas, config: SIGNALS_CONFIG, evidenceLibrary, onProgress: showProgress,
     });
     threads = await storage.listSignalThreads();
-    recordCache = null; // new records may have arrived
+    records = await loadRecords(); // new records may have arrived
     const changed = [...summary.created, ...summary.updated];
     const changes = [
       ...summary.created.map((id) => ({ thread: threads.find((t) => t.id === id), kind: "new" })),
@@ -152,6 +177,14 @@ export function renderSignals() {
   $("signals-volume").textContent = `This week: ${plural(volume.flags, "flag")} · ${plural(volume.digest, "digest item")}`;
   $("signals-volume").title = "Alert volume: flags raised and digest items in the last 7 days";
   $("signals-digest").classList.toggle("is-active", showingDigest);
+  renderViewSwitch();
+  const overview = view === "overview" && !showingDigest;
+  $("signals-overview").hidden = !overview;
+  document.querySelector(".signals-body").hidden = overview;
+  if (overview) {
+    renderOverview();
+    return;
+  }
   renderList();
   renderTuning();
   renderDetail();
@@ -170,18 +203,16 @@ function renderList() {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "signals-row" + (t.id === selectedId ? " is-selected" : "");
-    row.append(
-      text("span", "signals-row-title", t.pattern_type),
-      text("span", "signals-row-meta", `${t.location} · ${t.domain}`),
-    );
     const facts = document.createElement("span");
     facts.className = "signals-row-facts";
-    facts.append(statusPill(t.status), text("span", "signals-conf", confidenceText(t, SIGNALS_CONFIG.recurrenceEvery)), text("span", "signals-when", `updated ${shortWhen(t.updated_at)}`));
-    row.append(facts);
+    facts.append(statusPill(t.status), confidenceMeter(current(t).steps.pattern.confidence), occasionMarks(t.windows.length));
+    row.append(contextLine(t.domain, t.location), titleLine(t.pattern_type, "span"), facts, updatedNote(t.updated_at));
     row.onclick = () => {
       selectedId = t.id;
       form = null;
-      tappedNode = null;
+      mapSelected = null;
+      editMode = false;
+      causeFormOpen = false;
       renderSignals();
     };
     list.append(row);
@@ -210,29 +241,453 @@ function renderDetail() {
   if (showingDigest) detail.append(renderDigest());
   const thread = threads.find((t) => t.id === selectedId);
   if (!thread) {
-    detail.append(text("p", "signals-empty", "Select a Thread to see its review card, manager brief and map."));
+    detail.append(text("p", "signals-empty", "Select a Thread to see its summary, evidence, map and options."));
     return;
   }
+  detail.append(renderHeader(thread), renderTabs());
+  const openForm_ = renderOpenForm(thread);
+  if (openForm_) detail.append(openForm_);
+  const parts = {
+    summary: () => [role === "Front-line lead" ? renderCard(thread) : null, noticedSection(thread), contextNotes(thread), tilesSection(thread), chartAndQuotes(thread), optionsSection(thread)],
+    evidence: () => [chartAndQuotes(thread), policySection(thread), dontFitSection(thread)],
+    map: () => [renderMapSection(thread)],
+    options: () => [optionsSection(thread)],
+    detail: () => [detailSection(thread)],
+  };
+  detail.append(...(parts[tab] ?? parts.summary)().filter(Boolean));
+}
+
+// ---------- Thread header: what it is on the left, what this role can do on the right ----------
+function renderHeader(thread) {
   const run = current(thread);
   const head = document.createElement("header");
   head.className = "signals-detail-head";
-  head.append(
-    text("span", "signals-id", `${thread.id} · ${thread.domain} · ${thread.location}`),
-    text("h2", "", thread.pattern_type),
-  );
+  const about = document.createElement("div");
+  about.className = "tp-about";
   const facts = document.createElement("div");
   facts.className = "signals-facts";
+  const status = statusPill(thread.status);
+  status.title = ["Inferred", "Flagged"].includes(thread.status) ? "Threadline drafted this; a manager decides what happens next." : "Set by a person, with their role. Threadline never moves a Thread past Flagged.";
   facts.append(
-    statusPill(thread.status),
-    text("span", "", `Pattern confidence: ${confidenceText(thread, SIGNALS_CONFIG.recurrenceEvery)}`),
-    windowsSpan(thread.windows),
+    status,
+    withHelp(confidenceMeter(run.steps.pattern.confidence), "How sure Threadline is that the pattern is real. Medium: two kinds of records agree on one occasion. High needs agreement on more than one."),
+    withHelp(occasionMarks(thread.windows.length), "How many times the pattern has happened. Raises priority; never changes confidence."),
   );
-  if (thread.outcome_review_due && ["Decision recorded", "Outcome review due"].includes(thread.status)) facts.append(text("span", "signals-due", `Outcome review due ${thread.outcome_review_due}`));
-  head.append(facts);
-  const map = renderMapSection(thread);
-  detail.append(head, renderCard(thread), map.section, renderBrief(thread));
-  detail.append(renderHistory(thread));
-  drawMap(thread, map.canvas, map.panel);
+  if (thread.outcome_review_due && ["Decision recorded", "Outcome review due"].includes(thread.status)) facts.append(text("span", "signals-due", `Outcome review due ${whenText(thread.outcome_review_due)}`));
+  const foot = document.createElement("div");
+  foot.className = "signals-facts";
+  foot.append(updatedNote(thread.updated_at), reference(thread.id));
+  about.append(contextLine(thread.domain, thread.location), titleLine(thread.pattern_type), whenTags(thread.windows), facts, foot);
+
+  // The current role's actions (signalsData.js decides which; threads.js still checks each press).
+  const side = document.createElement("div");
+  side.className = "tp-actions";
+  const { actions, note } = headerActions(thread, role);
+  const opts = run.steps.options;
+  const press = {
+    send: () => act(thread, () => sendForValidation(thread, role), "Sent for front-line validation"),
+    accept: () => act(thread, () => recordDecision(thread, role, opts.recommendation.leading_option_id), "Decision recorded (nothing is applied automatically)"),
+    review: () => act(thread, () => startOutcomeReview(thread, role), "Outcome review started"),
+    confirm: () => act(thread, () => confirmPattern(thread, role), "Pattern confirmed"),
+    choose: () => openForm(thread, "choose"),
+    outcome: () => openForm(thread, "outcome"),
+    info: () => openForm(thread, "info"),
+    notreal: () => openForm(thread, "notreal"),
+    context: () => openForm(thread, "context"),
+    mismatch: () => openForm(thread, "mismatch"),
+    reopen: () => openForm(thread, "reopen"),
+  };
+  if (actions.length) {
+    const row = document.createElement("div");
+    row.className = "card-actions";
+    for (const a of actions) row.append(actionButton(a.label, { primary: a.primary, onClick: press[a.id] }));
+    side.append(row);
+  }
+  if (note) side.append(text("p", "card-why-disabled", note));
+  head.append(about, side);
+
+  if (thread.decision) {
+    head.append(text("div", "brief-decision", `Decision recorded: ${thread.decision.option_title}${thread.decision.was_recommended ? " (the recommendation)" : ""} · ${thread.decision.role} · ${whenText(thread.decision.date.slice(0, 10))}. Nothing is applied by Threadline; carrying it out is up to the team.`));
+    if (["Decision recorded", "Outcome review due"].includes(thread.status)) head.append(text("p", "brief-small", `Revisit or stop if: ${thread.decision.revisit_or_stop_if || "not stated"}`));
+  }
+  for (const e of thread.earlier_decisions ?? []) {
+    head.append(text("p", "brief-small", `Before it was reopened (${e.reopened.role}, ${dayOfAction(e.reopened.time)}): ${e.decision ? `decision ${e.decision.option_title}` : "no decision"}${e.outcome ? `; outcome ${e.outcome.helped}` : ""}. Why reopened: ${e.reopened.reason}`));
+  }
+  if (thread.outcome) head.append(text("div", "brief-decision", `Outcome: ${thread.outcome.helped}. ${thread.outcome.what_happened} (${thread.outcome.role}, ${whenText(thread.outcome.date.slice(0, 10))})`));
+  return head;
+}
+
+// The form a header button opened, shown in place under the tabs (no pop-up windows).
+function renderOpenForm(thread) {
+  if (form?.threadId !== thread.id) return null;
+  const forms = {
+    context: () => inlineForm({
+      label: "What context should reviewers know? (It will be saved as Experiential, with your role.)", multiline: true, submit: "Save context",
+      onSubmit: (value) => act(thread, () => addContext(thread, role, value), "Context added"),
+    }),
+    mismatch: () => inlineForm({
+      label: "In one line: what doesn't match what you see on shift?", submit: "Submit",
+      onSubmit: (value) => act(thread, () => doesNotMatch(thread, role, value), "Marked as not confirmed"),
+    }),
+    info: () => inlineForm({ label: "What information would help?", submit: "Add request",
+      onSubmit: (v) => act(thread, () => requestMoreInformation(thread, role, v), "Request added") }),
+    notreal: () => inlineForm({ label: "Why isn't this a real pattern? (Saved to help tune the trigger.)", submit: "Mark not confirmed",
+      onSubmit: (v) => act(thread, () => notARealPattern(thread, role, v), "Marked as not a real pattern") }),
+    reopen: () => inlineForm({ label: "Why reopen this Thread? It goes back to Under review for a front-line lead to look at again. The earlier decision and outcome are kept.", submit: "Reopen Thread",
+      onSubmit: (v) => act(thread, () => reopenThread(thread, role, v), "Thread reopened: back to Under review") }),
+    choose: () => chooseOptionForm(thread),
+    outcome: () => outcomeForm(thread),
+  };
+  const box = forms[form.kind]?.();
+  if (box) box.classList.add("tp-form");
+  return box ?? null;
+}
+
+// ---------- Tabs: Summary · Evidence · Map · Options · Detail (flat: they navigate) ----------
+const TABS = [
+  ["summary", "Summary", "The decision view: what was noticed, the key numbers and quotes"],
+  ["evidence", "Evidence", "The chart, the policy and the records that don't fit"],
+  ["map", "Map", "What happened when, and what drives it"],
+  ["options", "Options", "Possible approaches and the decision"],
+  ["detail", "Detail", "System analysis, what was checked and the history"],
+];
+function renderTabs() {
+  const nav = document.createElement("nav");
+  nav.className = "tp-tabs";
+  nav.setAttribute("role", "tablist");
+  nav.setAttribute("aria-label", "Thread sections");
+  for (const [id, label, about] of TABS) {
+    const b = text("button", "tp-tab", label);
+    b.type = "button";
+    b.title = about;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(tab === id));
+    b.onclick = () => {
+      tab = id;
+      saveSetting("signalsTab", id);
+      renderSignals();
+    };
+    nav.append(b);
+  }
+  return nav;
+}
+
+// ---------- The pieces of the tabs ----------
+// A small "i" with a one-line explanation, shown on hover and on keyboard focus.
+function helpDot(words) {
+  const dot = text("span", "help", "i");
+  dot.tabIndex = 0;
+  dot.setAttribute("role", "img");
+  dot.setAttribute("aria-label", words);
+  dot.dataset.tip = words;
+  return dot;
+}
+function withHelp(node, words) {
+  const wrap = document.createElement("span");
+  wrap.className = "tp-with-help";
+  wrap.append(node, helpDot(words));
+  return wrap;
+}
+function section(className, heading, help, ...children) {
+  const box = document.createElement("section");
+  box.className = `tp-section ${className}`;
+  if (heading) {
+    const h = text("h3", "tp-heading", heading);
+    if (help) h.append(helpDot(help));
+    box.append(h);
+  }
+  box.append(...children.filter(Boolean));
+  return box;
+}
+
+// "What Threadline noticed": the checked pattern statement, labelled as a draft.
+function noticedSection(thread) {
+  const run = current(thread);
+  return section("tp-noticed", "What Threadline noticed", "A draft summary for you to judge. It only uses facts from the cited records.",
+    text("p", "tp-statement", plainTimes(run.steps.pattern.pattern_statement)),
+    text("p", "brief-small", `A draft for you to judge. ${verificationSummary(run.meta?.verification)}`));
+}
+
+// Four number tiles, each worked out by code from the records (signalsData.js).
+function tilesSection(thread) {
+  const grid = document.createElement("section");
+  grid.className = "tp-tiles";
+  for (const t of numberTiles(thread, records, rules)) {
+    const tile = document.createElement("div");
+    tile.className = "tp-tile";
+    const label = text("div", "meta-context", t.label);
+    label.append(helpDot(t.help));
+    tile.append(label, measure(t.value, t.unit, t.under));
+    grid.append(tile);
+  }
+  return grid;
+}
+
+const BAR_HEIGHT = 124; // pixels for the tallest bar
+
+// The chart (bars by hour, trigger line, darker where every trigger was crossed) and the key quotes.
+function chartAndQuotes(thread) {
+  const chart = chartData(thread, records, rules);
+  const box = document.createElement("section");
+  box.className = "tp-section tp-evidence";
+
+  const left = document.createElement("div");
+  left.className = "tp-chart";
+  if (chart.occasions.length === 0) {
+    left.append(text("h3", "tp-heading", "Flow data by hour"), text("p", "brief-small", "The flow records for this chart weren't found in the processed folder."));
+  } else {
+    const head = document.createElement("div");
+    head.className = "tp-chart-head";
+    const h = text("h3", "tp-heading", chart.title);
+    h.append(helpDot("Each bar is one hour of flow data. Darker bars crossed every trigger."));
+    head.append(h, text("span", "tp-chart-key", chart.trigger.text));
+    const groups = document.createElement("div");
+    groups.className = "tp-chart-groups";
+    for (const o of chart.occasions) {
+      const group = document.createElement("div");
+      group.className = "tp-chart-group";
+      group.setAttribute("role", "img");
+      group.setAttribute("aria-label", `${o.day}: ${o.hours.map((x) => `${x.label} ${x.value}${x.crossed ? " (crossed)" : ""}`).join(", ")}`);
+      const plot = document.createElement("div");
+      plot.className = "tp-chart-plot";
+      const line = document.createElement("div");
+      line.className = "tp-chart-line";
+      line.style.bottom = `${Math.round((chart.trigger.value / chart.max) * BAR_HEIGHT)}px`;
+      plot.append(line);
+      const axis = document.createElement("div");
+      axis.className = "tp-chart-axis";
+      for (const x of o.hours) {
+        const col = document.createElement("div");
+        col.className = "tp-chart-col";
+        const bar = document.createElement("div");
+        bar.className = `tp-chart-bar${x.crossed ? " is-crossed" : ""}`;
+        bar.style.height = `${Math.max(2, Math.round((x.value / chart.max) * BAR_HEIGHT))}px`;
+        bar.title = x.source_id;
+        col.append(text("span", "tp-chart-value", String(x.value)), bar);
+        plot.append(col);
+        const tick = document.createElement("div");
+        tick.className = "tp-chart-tick";
+        tick.append(text("span", "tp-chart-hour", x.label), ...x.others.map((v) => text("span", "tp-chart-other", v)));
+        axis.append(tick);
+      }
+      group.append(text("div", "tp-chart-day", o.day), plot, axis);
+      groups.append(group);
+    }
+    left.append(head, groups, text("p", "brief-small", chart.note));
+  }
+
+  const right = document.createElement("div");
+  right.className = "tp-quotes";
+  const qh = text("h3", "tp-heading", "In the records' own words");
+  qh.append(helpDot("Exact quotes. Code checked that each appears word for word in its record."));
+  right.append(qh);
+  const quotes = keyQuotes(thread, records, rules);
+  if (quotes.length === 0) right.append(text("p", "brief-small", "No verified quotes from incident or complaint records."));
+  for (const q of quotes) {
+    const card = document.createElement("div");
+    card.className = "tp-quote";
+    const top = document.createElement("div");
+    top.className = "tp-quote-top";
+    top.append(text("span", "tp-quote-kind", q.kind), text("span", "tp-quote-when", q.when));
+    if (q.safety) {
+      const tag = text("span", "tag tag-inferred", "Safety-relevant");
+      tag.title = "Matches a safety condition in the domain rules, checked by code.";
+      top.append(tag);
+    } else top.append(trustTag(q.trust_label));
+    card.append(top, text("p", "tp-quote-words", `“${q.quote}”`), reference(`${q.source_id} · quote verified`));
+    right.append(card);
+  }
+  box.append(left, right);
+  return box;
+}
+
+// Policy and practice, side by side.
+function policySection(thread) {
+  const run = current(thread);
+  const gap = run.steps.analysis.policy_practice_gap;
+  const trust = gapLabels(gap, run.meta?.verification);
+  const side = (label, words, ...rest) => {
+    const card = document.createElement("div");
+    card.className = "tp-card";
+    const top = document.createElement("div");
+    top.append(trustTag(label));
+    card.append(top, text("p", "", words), ...rest.filter(Boolean));
+    return card;
+  };
+  const wording = policyWording(gap);
+  const verified = run.meta?.verification?.policy_quote === "verified";
+  const row = document.createElement("div");
+  row.className = "tp-pair";
+  row.append(
+    side(trust.expects, gap.what_policy_expects, wording ? text("p", "brief-proof", wording) : null,
+      gap.policy_source_id ? reference(`${gap.policy_source_id}${wording && verified ? " · wording verified" : ""}`) : null),
+    side(trust.suggests, gap.what_records_suggest),
+  );
+  return section("", "Policy and practice", "What the policy expects, beside what the records show happened.", row, trust.note ? text("p", "brief-small", trust.note) : null);
+}
+
+// Records the draft listed as not fitting: the record's own title, words and time, never a bare ID.
+function dontFitSection(thread) {
+  const rows = recordsThatDontFit(thread, records);
+  const grid = document.createElement("div");
+  grid.className = "tp-pair";
+  for (const r of rows) {
+    const card = document.createElement("div");
+    card.className = "tp-card";
+    const top = document.createElement("div");
+    top.className = "tp-quote-top";
+    const tag = text("span", r.mark ? "tag tag-experiential" : "tag", r.tag);
+    tag.title = r.mark ? "A person's mark (staff input), not Threadline's." : "Threadline's draft listed this record as not fitting the pattern. Code can't tell which way a record points, so it doesn't say.";
+    top.append(tag);
+    if (r.source_id) top.append(reference(r.source_id));
+    card.append(top);
+    if (r.title) card.append(text("div", "tp-card-title", r.title));
+    if (r.text) card.append(text("p", "", r.text));
+    if (r.kind || r.when) card.append(text("p", "brief-small", [r.kind, r.when].filter(Boolean).join(" · ")));
+    if (r.note) card.append(text("p", "brief-small", `Draft note: ${r.note}`));
+    if (r.mark) card.append(text("p", "brief-small", `${r.mark.by}. Why: ${r.mark.reason}`));
+    grid.append(card);
+  }
+  return section("", "Records that don't fit, or may not matter", "Records Threadline saw but did not count as support.",
+    rows.length ? grid : text("p", "brief-small", "The draft listed no records as not fitting."));
+}
+
+// Options: cards in a row on a light purple panel; the recommended one outlined in purple.
+function optionsSection(thread) {
+  const { evidence, options } = current(thread).steps;
+  const rec = options.recommendation;
+  const leading = options.options.find((o) => o.option_id === rec.leading_option_id);
+  const ordered = [...(leading ? [leading] : []), ...options.options.filter((o) => o !== leading)];
+  const row = document.createElement("div");
+  row.className = "tp-options";
+  for (const o of ordered) {
+    const card = document.createElement("div");
+    card.className = `tp-option${o === leading ? " is-suggested" : ""}`;
+    const top = document.createElement("div");
+    top.append(text("span", `tag ${o === leading ? "tag-suggested" : ""}`, o === leading ? "Threadline's suggestion" : o.type === "Learn more" ? "Learn more first" : o.type));
+    const facts = document.createElement("div");
+    facts.className = "tp-option-facts";
+    facts.append(labelled("Trade-off", o.local_fit), labelled("Review", `after ${o.revisit_after_days} days`));
+    const more = actionButton(openOptions.has(o.option_id) ? "Hide full reasoning" : "See full reasoning", {
+      onClick: () => {
+        if (!openOptions.delete(o.option_id)) openOptions.add(o.option_id);
+        renderSignals();
+      },
+    });
+    more.setAttribute("aria-expanded", String(openOptions.has(o.option_id)));
+    card.append(top, text("div", "tp-option-title", o.title), text("p", "tp-option-about", o.description), facts, more);
+    if (openOptions.has(o.option_id)) {
+      if (o === leading) card.append(labelled("Why this one", rec.rationale), labelled("What would change it", rec.would_change_if), text("p", "brief-small", `Recommendation confidence: ${rec.confidence}`));
+      card.append(optionDetails(o, evidence));
+    }
+    row.append(card);
+  }
+  const strength = text("span", "brief-small", `Evidence strength: ${leading?.evidence_strength ?? "None"}.${current(thread).meta.placeholder_evidence ? " The evidence library still holds placeholders." : ""}`);
+  const cited = [...new Set(options.options.flatMap((o) => o.evidence_ids))].map((id) => evidence.find((e) => e.evidence_id === id)).filter(Boolean);
+  const library = document.createElement("details");
+  library.className = "tp-row";
+  library.append(text("summary", "", `Library evidence (${cited.length})`));
+  if (cited.length === 0) library.append(text("p", "brief-small", "No library evidence. Options rely on the records and local judgment."));
+  for (const e of cited) {
+    const item = text("div", "brief-evidence", `${e.evidence_id} · ${e.title} `);
+    item.append(text("span", "brief-small", `(${e.source_type}, strength ${e.strength}). ${e.citation}`));
+    if (e.synthetic_placeholder) item.append(placeholderTag());
+    library.append(item);
+  }
+  const note = role === "Manager" ? headerActions(thread, role).note : "";
+  return section("tp-approaches", "Possible approaches", "Drafts for a person to decide on. Nothing is applied automatically.",
+    strength, row, note ? text("p", "brief-small", note) : null, library);
+}
+
+// Detail: the full findings, analysis, checks and history, each in a row that opens.
+function detailSection(thread) {
+  const run = current(thread);
+  const { pattern, analysis, options } = run.steps;
+  const verification = run.meta?.verification;
+  const row = (title, summary, ...children) => {
+    const d = document.createElement("details");
+    d.className = "tp-row";
+    const s = text("summary", "", title);
+    if (summary) s.append(text("span", "tp-row-summary", summary));
+    d.append(s, ...children.filter(Boolean));
+    return d;
+  };
+
+  const lines = evidenceLines(pattern);
+  const findings = document.createElement("ul");
+  findings.className = "brief-evidence";
+  for (const e of lines) {
+    const li = text("li", "", `${e.finding} `);
+    li.append(trustChip(e.trust_label), sourceIds([e.source_id]));
+    if (e.proof) li.append(text("div", "brief-proof", e.proof));
+    findings.append(li);
+  }
+
+  const vignette = document.createElement("dl");
+  vignette.className = "brief-vignette";
+  for (const [label, value] of [
+    ["Situation", pattern.possible_vignette.situation],
+    ["What appears to happen", pattern.possible_vignette.what_appears_to_happen],
+    ["Observed effects", pattern.possible_vignette.observed_effects],
+  ]) vignette.append(text("dt", "", label), text("dd", "", plainTimes(value)));
+  const factors = document.createElement("ul");
+  for (const c of analysis.contributing_conditions) {
+    const li = text("li", "", `${c.condition} `);
+    li.append(trustChip(c.trust_label), sourceIds(c.source_ids));
+    factors.append(li);
+  }
+  const pressure = document.createElement("ul");
+  for (const p of analysis.pressure_map) {
+    const li = text("li", "", `${p.role}: ${p.pressure_carried}${p.shifting_to ? ` (appears to shift to ${p.shifting_to})` : ""} `);
+    li.append(trustChip(p.trust_label));
+    pressure.append(li);
+  }
+  const analysisParts = [
+    text("div", "card-label", "The draft, in more detail"), vignette,
+    text("div", "card-label", "Possible contributing factors"), factors,
+    analysis.compounding_factors.length ? text("div", "card-label", "Where small variations combine") : null,
+    analysis.compounding_factors.length ? list(analysis.compounding_factors) : null,
+    analysis.pressure_map.length ? text("div", "card-label", "Pressure map") : null,
+    analysis.pressure_map.length ? pressure : null,
+    text("div", "card-label", "Other explanations to rule out"), list(analysis.alternative_explanations),
+    text("div", "card-label", "Questions a reviewer would need answered"), list(analysis.open_questions),
+    text("p", "brief-small", `Pattern confidence: ${pattern.confidence} (${pattern.confidence_reason}) · Front-line validation: ${validationStatus(thread)}`),
+    options.suggested_reviewers.length ? text("div", "card-label", "Suggested reviewers (roles)") : null,
+    options.suggested_reviewers.length ? list(options.suggested_reviewers.map((r) => `${r.role}: ${r.why}`)) : null,
+  ];
+
+  const removed = removedLines(verification);
+  const checks = [
+    text("p", "brief-small", verificationSummary(verification)),
+    removed.length ? text("div", "card-label", "Removed or replaced as unverified") : null,
+    removed.length ? list(removed) : null,
+    run.log.length ? text("div", "card-label", `Code checks on the latest run (${run.log.length})`) : null,
+    ...run.log.map((l) => text("div", "history-row history-log", `${l.step}: ${l.detail}`)),
+  ];
+
+  const history = [...thread.history].reverse().map((h) => {
+    const item = text("div", "history-row", h.note);
+    item.prepend(text("span", "history-when", `${shortWhen(h.time)} · ${h.by} · ${h.status}`));
+    return item;
+  });
+
+  const rows = [
+    row("All findings", `${lines.length} verified, each with its record`, findings),
+    row("System analysis", "contributing factors, other explanations, reviewer questions", ...analysisParts),
+    row("What was checked", removed.length ? `${removed.length} removed or replaced as unverified` : "nothing removed", ...checks),
+    row("History", historySummary(thread), ...history),
+  ];
+  if (role !== "Front-line lead") rows.push(row("Front-line review card", "what a front-line lead is asked", renderCard(thread)));
+  if (thread.information_requests.length) {
+    rows.push(row("Information requested", String(thread.information_requests.length), list(thread.information_requests.map((r) => `${r.text} (${r.role}, ${shortWhen(r.time)})`))));
+  }
+  const box = section("", "The full detail, when you want it", "", ...rows);
+  if (discussInThread) {
+    const discuss = actionButton("Discuss in a thread", { onClick: () => discussSignal(thread) });
+    discuss.title = "Open these records in a chat thread, with citations and Find gaps";
+    box.append(discuss);
+  }
+  return box;
 }
 
 // ---------- Digest (the default way Threads are shared) ----------
@@ -283,343 +738,731 @@ function renderCard(thread) {
   if (run.meta.placeholder_evidence) box.append(placeholderTag());
   box.append(text("p", "card-question", card.question));
 
-  // Buttons: active only while Under review, for the Front-line lead role.
-  const frontLine = role === "Front-line lead";
-  const reviewable = thread.status === "Under review";
-  const why2 = !reviewable
-    ? thread.status === "Inferred" || thread.status === "Flagged"
-      ? "Waiting for a manager to send this for front-line validation."
-      : `This Thread is "${thread.status}".`
-    : !frontLine ? "Switch your role to Front-line lead to respond." : "";
-  const actions = document.createElement("div");
-  actions.className = "card-actions";
-  actions.append(
-    button("Confirm pattern", "primary", !(reviewable && frontLine), () => act(thread, () => confirmPattern(thread, role), "Pattern confirmed")),
-    button("Add context", "", !(isOpen(thread) && role), () => openForm(thread, "context")),
-    button("Doesn't match what I see", "", !(reviewable && frontLine), () => openForm(thread, "mismatch")),
-  );
-  box.append(actions);
-  if (why2) box.append(text("p", "card-why-disabled", why2));
-
-  if (form?.threadId === thread.id && form.kind === "context") {
-    box.append(inlineForm({
-      label: "What context should reviewers know? (It will be saved as Experiential, with your role.)",
-      multiline: true, submit: "Save context",
-      onSubmit: (value) => act(thread, () => addContext(thread, role, value), "Context added"),
-    }));
-  }
-  if (form?.threadId === thread.id && form.kind === "mismatch") {
-    box.append(inlineForm({
-      label: "In one line: what doesn't match what you see on shift?", submit: "Submit",
-      onSubmit: (value) => act(thread, () => doesNotMatch(thread, role, value), "Marked as not confirmed"),
-    }));
-  }
-
-  if (thread.context_notes.length) {
-    const notes = document.createElement("div");
-    notes.className = "context-notes";
-    notes.append(text("div", "card-label", "Context from front-line roles"));
-    for (const n of thread.context_notes) {
-      const note = text("div", "context-note", n.text);
-      note.append(text("span", "context-meta", `${n.role} · ${shortWhen(n.time)} · Experiential`));
-      notes.append(note);
-    }
-    box.append(notes);
-  }
   return box;
 }
 
-// ---------- Thread map ----------
-function renderMapSection(thread) {
-  const section = document.createElement("section");
-  section.className = "map-section";
-  const head = document.createElement("div");
-  head.className = "map-head";
-  head.append(text("div", "card-kicker", "Thread map"));
-  const toggle = document.createElement("div");
-  toggle.className = "mode-switch map-toggle";
-  for (const [dir, label] of [["TB", "Top to bottom"], ["LR", "Left to right"]]) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "mode-option";
-    b.textContent = label;
-    b.setAttribute("aria-selected", String(mapDirection === dir));
-    b.onclick = () => {
-      mapDirection = dir;
-      saveSetting("signalsMapDirection", dir);
-      renderSignals();
-    };
-    toggle.append(b);
+// Context added by people (staff input, Experiential): shown to every role, in amber.
+function contextNotes(thread) {
+  if (!thread.context_notes.length) return null;
+  const notes = document.createElement("section");
+  notes.className = "tp-section context-notes";
+  notes.append(text("h3", "tp-heading", "Context from staff"));
+  for (const n of thread.context_notes) {
+    const note = text("div", "context-note", n.text);
+    const meta = text("span", "context-meta", `${n.role} · ${shortWhen(n.time)} `);
+    meta.append(trustTag("Experiential"));
+    note.append(meta);
+    notes.append(note);
   }
-  head.append(toggle);
-
-  const body = document.createElement("div");
-  body.className = "map-body";
-  const canvas = document.createElement("div");
-  canvas.className = "map-canvas";
-  const panel = document.createElement("aside");
-  panel.className = "map-panel";
-  body.append(canvas, panel);
-  section.append(head, body, legend());
-  return { section, canvas, panel };
+  return notes;
 }
 
-// A small legend: colour = trust label, shape = node type, dashed = unconfirmed.
-function legend() {
+// ---------- Overview (spec section 2; every number is counted in signalsOverview.js) ----------
+const SIGNALS_VIEWS = [["overview", "Overview"], ["threads", "Threads"]];
+
+// The Overview | Threads switch in the toolbar. They navigate, so they are flat.
+function renderViewSwitch() {
+  const box = $("signals-views");
+  box.innerHTML = "";
+  for (const [id, label] of SIGNALS_VIEWS) {
+    const b = text("button", "mode-option", label);
+    b.type = "button";
+    b.dataset.focus = `signals-view-${id}`;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(view === id));
+    b.onclick = () => {
+      view = id;
+      saveSetting("signalsView", id);
+      renderSignals();
+      box.querySelector(`[data-focus="signals-view-${id}"]`)?.focus();
+    };
+    box.append(b);
+  }
+}
+
+function openThreadFromOverview(id) {
+  view = "threads";
+  saveSetting("signalsView", view);
+  selectedId = id;
+  tab = "summary";
+  saveSetting("signalsTab", tab);
+  form = null;
+  mapSelected = null;
+  showingDigest = false;
+  renderSignals();
+  $("signals-detail").scrollTop = 0;
+  $("signals-detail").querySelector(".meta-title")?.setAttribute("tabindex", "-1");
+  $("signals-detail").querySelector(".meta-title")?.focus();
+}
+
+function renderOverview() {
+  const box = $("signals-overview");
+  box.innerHTML = "";
+  const data = overviewData(threads, records, rules, alertState, SIGNALS_CONFIG);
+
+  const head = document.createElement("div");
+  head.className = "ov-head";
+  const titles = document.createElement("div");
+  titles.append(text("div", "meta-context", "Overview"), titleLine(data.headline, "h2"));
+  head.append(titles);
+  if (data.strip.range) head.append(dayTag(data.strip.range));
+  box.append(head);
+
+  // The four counts
+  const counts = document.createElement("section");
+  counts.className = "ov-counts";
+  counts.setAttribute("aria-label", "Counts");
+  for (const c of data.counts) {
+    const tile = document.createElement("div");
+    tile.className = `tp-tile ov-count ov-count-${c.id}`;
+    const label = text("div", "meta-context", c.label);
+    label.append(helpDot(c.help));
+    tile.append(label, measure(c.value, "", c.under));
+    counts.append(tile);
+  }
+  box.append(counts);
+
+  // Needs your attention: one row per open Thread, one button that opens it
+  const list = document.createElement("div");
+  list.className = "ov-rows";
+  if (data.attention.length === 0) list.append(text("p", "brief-small", "No open Threads."));
+  for (const r of data.attention) {
+    const row = document.createElement("div");
+    row.className = "ov-row";
+    const about = document.createElement("div");
+    about.className = "ov-about";
+    const facts = document.createElement("span");
+    facts.className = "signals-facts";
+    facts.append(statusPill(r.status), confidenceMeter(r.confidence), occasionMarks(r.occasions));
+    if (r.safety) {
+      const tag = text("span", "tag tag-inferred", "Safety-relevant");
+      tag.title = "Matches a safety condition in the domain rules, checked by code.";
+      facts.append(tag);
+    }
+    about.append(contextLine(r.domain, r.location), titleLine(r.title, "h3"), facts);
+    const when = document.createElement("div");
+    when.className = "ov-when";
+    when.append(dayTag(r.when));
+    const trend = document.createElement("div");
+    trend.className = "ov-trend";
+    trend.append(text("span", "meta-context", r.trend.label || "Trend"), trendLine(r.trend));
+    const act = document.createElement("div");
+    act.className = "ov-act";
+    act.append(actionButton(r.action, { primary: r.status === "Flagged", onClick: () => openThreadFromOverview(r.id) }));
+    row.append(about, when, trend, act);
+    list.append(row);
+  }
+  const openAll = text("button", "text-button", "Open all Threads");
+  openAll.type = "button";
+  openAll.onclick = () => {
+    view = "threads";
+    saveSetting("signalsView", view);
+    renderSignals();
+  };
+  box.append(section("ov-attention", "Needs your attention", "Every open Thread, flagged ones first. The line shows the trigger measure hour by hour; the dashed line is the trigger.", list, openAll));
+
+  // When patterns occurred, and decisions and follow-ups, side by side
+  const pair = document.createElement("div");
+  pair.className = "ov-pair";
+  const strip = document.createElement("div");
+  strip.className = "ov-strip";
+  if (data.strip.days.length) {
+    strip.style.setProperty("--days", data.strip.days.length);
+    const dayRow = document.createElement("div");
+    dayRow.className = "ov-strip-row ov-strip-days";
+    dayRow.setAttribute("aria-hidden", "true");
+    dayRow.append(text("span", "", ""));
+    data.strip.days.forEach((d, i) => {
+      // With many days, label every few so the words don't collide.
+      const every = data.strip.days.length > 14 ? 7 : data.strip.days.length > 7 ? 2 : 1;
+      dayRow.append(text("span", "ov-strip-day", i % every === 0 || i === data.strip.days.length - 1 ? d : ""));
+    });
+    strip.append(dayRow);
+    for (const r of data.strip.rows) {
+      const row = document.createElement("div");
+      row.className = "ov-strip-row";
+      const total = r.dots.reduce((a, b) => a + b, 0);
+      row.setAttribute("aria-label", `${r.title}, ${r.location}: ${r.dots.map((n, i) => (n ? `${data.strip.days[i]} (${n})` : "")).filter(Boolean).join(", ") || "no occasions in these days"}`);
+      const name = text("span", "ov-strip-name", r.title);
+      name.append(text("span", "meta-ref", ` ${r.location}`));
+      name.title = `${r.title}, ${r.location}`;
+      row.append(name);
+      r.dots.forEach((n) => {
+        const cell = document.createElement("span");
+        cell.className = "ov-strip-cell";
+        cell.setAttribute("aria-hidden", "true");
+        for (let i = 0; i < n; i++) cell.append(text("span", "meta-dot", ""));
+        row.append(cell);
+      });
+      if (total === 0) row.classList.add("is-empty");
+      strip.append(row);
+    }
+  } else strip.append(text("p", "brief-small", "No occasions yet."));
+  const stripNote = [data.strip.note, "One dot per occasion. A pattern seen 10 or more times is flagged for review whatever its confidence."].filter(Boolean).join(" ");
+  pair.append(section("ov-when-section", "When patterns occurred", "Each dot is one time a Thread's triggers were crossed, on the day it happened.", strip, text("p", "brief-small", stripNote)));
+
+  const follow = document.createElement("div");
+  follow.className = "ov-follow";
+  for (const f of data.followUps) {
+    const row = document.createElement("div");
+    row.className = "ov-follow-row";
+    row.append(text("span", "", f.label), text("span", "ov-follow-value", String(f.value)));
+    follow.append(row);
+  }
+  pair.append(section("ov-follow-section", "Decisions and follow-ups", "Where decided Threads stand. Counted from each Thread's status and review date.", follow,
+    text("p", "brief-small", "When a decision is made, its review date shows here so nothing is left open.")));
+  box.append(pair, text("p", "ov-footnote", data.footnote));
+}
+
+// A blue "when" tag for words already worked out ("Sep 20 and 22", "Sep 16 to 22").
+function dayTag(words) {
+  const tag = whenTag("2000-01-01");
+  tag.lastChild.textContent = words;
+  return tag;
+}
+
+// The small trend line: the trigger measure hour by hour, one stretch per occasion, with the
+// trigger as a dashed line and the hours that crossed every trigger as darker points.
+function trendLine(trend) {
+  const SVG = "http://www.w3.org/2000/svg";
+  const W = 180, H = 44, PAD = 4, GAP = 10;
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W);
+  svg.setAttribute("height", H);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", trend.text);
+  svg.classList.add("ov-spark");
+  const title = document.createElementNS(SVG, "title");
+  title.textContent = trend.text;
+  svg.append(title);
+  const points = trend.occasions.reduce((n, o) => n + o.length, 0);
+  if (points === 0 || !trend.max) {
+    const t = document.createElementNS(SVG, "text");
+    t.setAttribute("x", 0);
+    t.setAttribute("y", H / 2 + 4);
+    t.setAttribute("class", "ov-spark-none");
+    t.textContent = "No flow records found";
+    svg.append(t);
+    return svg;
+  }
+  const y = (v) => H - PAD - (v / trend.max) * (H - 2 * PAD);
+  const step = (W - 2 * PAD - GAP * (trend.occasions.length - 1)) / Math.max(1, points - trend.occasions.length);
+  const line = document.createElementNS(SVG, "line");
+  line.setAttribute("x1", 0);
+  line.setAttribute("x2", W);
+  line.setAttribute("y1", y(trend.trigger));
+  line.setAttribute("y2", y(trend.trigger));
+  line.setAttribute("class", "ov-spark-trigger");
+  svg.append(line);
+  let x = PAD;
+  for (const o of trend.occasions) {
+    const coords = o.map((p, i) => [x + i * step, y(p.value)]);
+    const path = document.createElementNS(SVG, "polyline");
+    path.setAttribute("points", coords.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" "));
+    path.setAttribute("class", "ov-spark-line");
+    svg.append(path);
+    o.forEach((p, i) => {
+      if (!p.crossed) return;
+      const dot = document.createElementNS(SVG, "circle");
+      dot.setAttribute("cx", coords[i][0].toFixed(1));
+      dot.setAttribute("cy", coords[i][1].toFixed(1));
+      dot.setAttribute("r", 2.5);
+      dot.setAttribute("class", "ov-spark-dot");
+      svg.append(dot);
+    });
+    x += (o.length - 1) * step + GAP;
+  }
+  return svg;
+}
+
+// ---------- Corrections: Edit mode on the Map tab (stage 5; rules in threads.js) ----------
+// Staff input saved beside the Thread, signed with the role and the time. It never changes the
+// records or Threadline's draft, and it is not sent to the AI.
+const CORRECTIONS_USED = [
+  "Saved as staff input, signed with your role and the time. The records and Threadline's draft are never changed.",
+  "They stay with this Thread and are shown again after every update. Threadline's analysis doesn't use them yet.",
+  "Nothing you write here is sent to the AI.",
+];
+const canCorrect = (thread) => Boolean(permissionOf(role)) && isOpen(thread);
+
+// The row under the map heading: Edit mode, Add a cause, and "Show Threadline's original".
+function mapTools(thread) {
+  const row = document.createElement("div");
+  row.className = "tm-tools";
+  const original = document.createElement("label");
+  original.className = "tm-original";
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = showOriginal;
+  box.dataset.focus = "show-original";
+  box.onchange = () => {
+    showOriginal = box.checked;
+    saveSetting("signalsShowOriginal", String(showOriginal));
+    rerenderKeepingFocus("show-original");
+  };
+  original.append(box, " Show Threadline's original");
+  original.title = "Hide every correction on the map, for you only. Nothing is deleted.";
+
+  if (canCorrect(thread)) {
+    const edit = actionButton(editMode ? "Done editing" : "Edit mode", {
+      onClick: () => {
+        editMode = !editMode;
+        causeFormOpen = false;
+        rerenderKeepingFocus("edit-mode");
+      },
+    });
+    edit.dataset.focus = "edit-mode";
+    edit.setAttribute("aria-pressed", String(editMode));
+    row.append(edit);
+    if (editMode) {
+      const add = actionButton("+ Add a cause", {
+        onClick: () => {
+          causeFormOpen = !causeFormOpen;
+          renderSignals();
+        },
+      });
+      add.dataset.focus = "add-cause";
+      row.append(add);
+    }
+  } else if (!isOpen(thread)) {
+    row.append(text("span", "brief-small", `This Thread is ${thread.status}, so it can't be corrected. ${permissionOf(role) === "manager" ? "Reopen it first (top right)." : "A manager can reopen it."}`));
+  } else {
+    row.append(text("span", "brief-small", "Choose a role (top right) to correct this map."));
+  }
+  row.append(original);
+  return row;
+}
+
+// "+ Add a cause": what it is, when (optional), where it goes on the drivers view, and why.
+function causeForm(thread) {
   const box = document.createElement("div");
-  box.className = "map-legend";
-  for (const [label, colour] of Object.entries(TRUST_COLORS)) {
-    const item = text("span", "legend-item", label);
+  box.className = "inline-form tm-cause-form";
+  const field = (labelText, input) => {
+    const label = text("label", "tm-field", labelText);
+    label.append(input);
+    return label;
+  };
+  const what = document.createElement("input");
+  what.className = "rules-input";
+  what.maxLength = 200;
+  what.placeholder = "For example: one physician short";
+  const from = document.createElement("input");
+  from.type = "datetime-local";
+  from.className = "rules-input";
+  const to = document.createElement("input");
+  to.type = "datetime-local";
+  to.className = "rules-input";
+  const first = thread.windows[0];
+  if (first) {
+    from.min = to.min = `${first.start.slice(0, 10)}T00:00`;
+  }
+  const driver = document.createElement("select");
+  driver.className = "model-select";
+  driver.add(new Option("Primary driver", "primary"));
+  driver.add(new Option("Secondary driver", "secondary"));
+  const why = document.createElement("textarea");
+  why.className = "rules-input";
+  why.maxLength = 1000;
+  why.placeholder = "Why: what you saw that the records don't show";
+  const save = button("Save cause", "primary", true, () => act(thread, () => {
+    addCause(thread, role, {
+      text: what.value, timeRange: from.value || to.value ? { start: from.value, end: to.value } : null, driver: driver.value, reason: why.value,
+    });
+    causeFormOpen = false; // only once it saved; a refused cause keeps the form open
+  }, "Cause added as staff input"));
+  const check = () => (save.disabled = !what.value.trim() || !why.value.trim());
+  what.oninput = why.oninput = check;
+  const cancel = button("Cancel", "", false, () => {
+    causeFormOpen = false;
+    renderSignals();
+  });
+  const times = document.createElement("div");
+  times.className = "tm-field-row";
+  times.append(field("From (optional)", from), field("To", to), field("Goes with", driver));
+  const actions = document.createElement("div");
+  actions.className = "card-actions";
+  actions.append(save, cancel);
+  box.append(text("div", "tp-heading", "Add a cause the records don't show"), field("What is the cause?", what), times, field("Why (required)", why),
+    text("p", "brief-small", `Signed as ${role}, with today's date. Shown in amber as staff input.`), actions);
+  setTimeout(() => what.focus());
+  return box;
+}
+
+// In the panel, for one selected record: its current mark, and in Edit mode the form to mark it.
+function markPanel(panel, item, thread) {
+  const sourceId = item.source_ids?.length === 1 ? item.source_ids[0] : null;
+  if (!sourceId) return;
+  const mark = markOf(thread, sourceId, new Date(), { original: showOriginal });
+  if (mark) {
+    const note = text("div", "tm-correction", "");
+    note.append(trustTag("Experiential"), text("p", "", `${mark.by}.`), text("p", "brief-small", `Why: ${mark.reason}`));
+    if (editMode && canCorrect(thread)) note.append(button("Undo", "", false, () => act(thread, () => undoCorrection(thread, role, mark.id), `Undid ${mark.id}`)));
+    panel.append(note);
+  }
+  if (!editMode || !canCorrect(thread)) return;
+  const form = document.createElement("fieldset");
+  form.className = "tm-mark-form";
+  form.append(text("legend", "", mark ? "Change how this record relates" : "How does this record relate to the pattern?"));
+  let chosen = null;
+  const name = `mark-${sourceId}`;
+  const why = document.createElement("textarea");
+  why.className = "rules-input";
+  why.maxLength = 1000;
+  why.placeholder = "Why (required)";
+  const save = button("Save mark", "primary", true, () => act(thread, () => markRelevance(thread, role, { sourceId, relevance: chosen, reason: why.value }), "Mark saved as staff input"));
+  const check = () => (save.disabled = !chosen || !why.value.trim());
+  for (const [value, words] of Object.entries(RELEVANCE_WORDS)) {
+    const label = document.createElement("label");
+    label.className = "tm-radio";
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = name;
+    radio.value = value;
+    radio.onchange = () => {
+      chosen = value;
+      check();
+    };
+    label.append(radio, ` ${words.replace(/^./, (c) => c.toUpperCase())}`);
+    form.append(label);
+  }
+  why.oninput = check;
+  form.append(why, save);
+  panel.append(form);
+}
+
+// What a correction says, in a line: "Added a cause: one physician short, Sep 20, 3 to 6 pm".
+function correctionWhat(c) {
+  if (c.kind === "add_cause") return `Added a cause: ${c.cause.text}${c.cause.time_range ? `, ${whenText(c.cause.time_range)}` : ""} (${c.cause.driver} driver)`;
+  const r = records.find((x) => x.source_id === c.record.source_id);
+  return `Marked ${r?.title ? `"${r.title}"` : c.record.source_id} as ${RELEVANCE_WORDS[c.record.relevance]}`;
+}
+
+// Under the map: every correction on this Thread, newest first, with Undo in Edit mode.
+function correctionsSection(thread) {
+  const all = [...(thread.corrections ?? [])].reverse();
+  if (!all.length && !editMode) return null;
+  const active = activeCorrections(thread).length;
+  const list = document.createElement("div");
+  list.className = "tm-corrections";
+  if (!all.length) list.append(text("p", "brief-small", "No corrections yet."));
+  for (const c of all) {
+    const row = document.createElement("div");
+    row.className = `tm-correction-row${c.undone ? " is-undone" : ""}`;
+    const top = document.createElement("div");
+    top.className = "signals-facts";
+    top.append(trustTag("Experiential"), text("span", "tp-card-title", c.role), text("span", "meta-updated", shortWhen(c.time)), reference(c.id));
+    row.append(top, text("p", "", correctionWhat(c)), text("p", "brief-small", `Why: ${c.reason}`));
+    if (c.undone) row.append(text("p", "brief-small", `Undone by ${c.undone.role}, ${shortWhen(c.undone.time)}`));
+    else if (editMode && canCorrect(thread)) {
+      const undo = button("Undo", "", false, () => act(thread, () => undoCorrection(thread, role, c.id), `Undid ${c.id}`));
+      undo.setAttribute("aria-label", `Undo ${c.id}: ${correctionWhat(c)}`);
+      row.append(undo);
+    }
+    list.append(row);
+  }
+  const heading = `Corrections (${active})`;
+  const help = "Staff input on this map, signed with a role and a time. Undo keeps a correction in this list, marked as undone.";
+  const parts = [list];
+  if (showOriginal && active) parts.unshift(text("p", "brief-small", "Hidden on the map while \"Show Threadline's original\" is on."));
+  if (editMode) {
+    const used = document.createElement("ul");
+    used.className = "tm-used";
+    for (const line of CORRECTIONS_USED) used.append(text("li", "", line));
+    parts.push(text("div", "meta-context", "How corrections are used"), used);
+  }
+  return section("tm-corrections-section", heading, help, ...parts);
+}
+
+// ---------- Map: Timeline | Drivers (spec section 4; the data is worked out in signalsMap.js) ----------
+const MAP_VIEWS = [
+  ["timeline", "Timeline", "What happened when", "Drawn by code from the records' own timestamps and values. Each lane is a kind of record."],
+  ["drivers", "Drivers", "What drives it", "Read left to right: what is happening, what drives it, and what could change it. The wording is Threadline's draft; the counts are from the records."],
+];
+
+function renderMapSection(thread) {
+  const [, , heading, help] = MAP_VIEWS.find(([id]) => id === mapView) ?? MAP_VIEWS[0];
+  const box = document.createElement("section");
+  box.className = "tp-section tm";
+  const head = document.createElement("div");
+  head.className = "tm-head";
+  const h = text("h3", "tp-heading", heading);
+  h.append(helpDot(help));
+  const views = document.createElement("div");
+  views.className = "mode-switch tm-switch";
+  views.setAttribute("role", "tablist");
+  views.setAttribute("aria-label", "Map view");
+  for (const [id, label, about] of MAP_VIEWS) {
+    const b = text("button", "mode-option", label);
+    b.type = "button";
+    b.title = about;
+    b.dataset.focus = `view-${id}`;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(mapView === id));
+    b.onclick = () => {
+      mapView = id;
+      mapSelected = null;
+      saveSetting("signalsMapView", id);
+      rerenderKeepingFocus(b.dataset.focus);
+    };
+    views.append(b);
+  }
+  head.append(h, views);
+  const tools = mapTools(thread);
+  const form_ = editMode && causeFormOpen && canCorrect(thread) ? causeForm(thread) : null;
+
+  const body = document.createElement("div");
+  body.className = "tm-body";
+  const main = document.createElement("div");
+  main.className = "tm-main";
+  const panel = document.createElement("aside");
+  panel.className = "tm-panel";
+  panel.setAttribute("aria-live", "polite");
+  body.append(main, panel);
+
+  // Selecting a box fills the panel beside the map, without redrawing (so keyboard focus stays put).
+  const select = (item, button) => {
+    mapSelected = `${mapView}:${item.key ?? item.id}`;
+    for (const other of main.querySelectorAll(".tm-item.is-selected")) {
+      other.classList.remove("is-selected");
+      other.setAttribute("aria-pressed", "false");
+    }
+    button.classList.add("is-selected");
+    button.setAttribute("aria-pressed", "true");
+    fillMapPanel(panel, item, thread);
+    panel.scrollIntoView({ block: "nearest", behavior: "smooth" }); // on a narrow window the panel sits under the map
+  };
+  const found = mapView === "drivers" ? drawDrivers(main, thread, select) : drawTimeline(main, thread, select);
+  if (found) fillMapPanel(panel, found, thread);
+  else panel.append(text("div", "meta-context", "Selected"), text("p", "brief-small", "Select any box to see the records behind it."));
+
+  box.append(head, tools, form_ ?? "", body, mapLegend());
+  if (editMode) box.classList.add("is-editing");
+  const list_ = correctionsSection(thread);
+  if (!list_) return box;
+  const both = document.createElement("div");
+  both.className = "tm-stack";
+  both.append(box, list_);
+  return both;
+}
+
+// One box on the map. It selects (it doesn't act), so it is flat, with a visible focus ring.
+function mapItem(item, className, select, ...children) {
+  const b = document.createElement("button");
+  b.type = "button";
+  const selected = mapSelected === `${mapView}:${item.key ?? item.id}`;
+  b.className = `tm-item ${className}${selected ? " is-selected" : ""}`;
+  b.setAttribute("aria-pressed", String(selected));
+  b.append(...children.filter(Boolean));
+  b.onclick = () => select(item, b);
+  return b;
+}
+const barMark = () => {
+  const bar = document.createElement("span");
+  bar.className = "tm-bar";
+  bar.setAttribute("aria-hidden", "true");
+  return bar;
+};
+const stack = (...children) => {
+  const s = document.createElement("span");
+  s.className = "tm-words";
+  s.append(...children.filter(Boolean));
+  return s;
+};
+
+// Timeline: lanes by kind of record; the pattern window shaded; the first occasion open, the rest as strips.
+function drawTimeline(main, thread, select) {
+  const { occasions } = timelineData(thread, records, rules, new Date(), { original: showOriginal });
+  let found = null;
+  occasions.forEach((o, index) => {
+    const key = `${thread.id}:${index}`;
+    const open = toggledOccasions.has(key) ? index !== 0 : index === 0;
+    const wrap = document.createElement("div");
+    wrap.className = "tm-occasion";
+    const strip = document.createElement("button");
+    strip.type = "button";
+    strip.className = "tm-strip";
+    strip.dataset.focus = `occasion-${index}`;
+    strip.setAttribute("aria-expanded", String(open));
+    strip.append(whenTag(thread.windows[index]), text("span", "tm-strip-words", `${occasions.length > 1 ? `Occasion ${index + 1} of ${occasions.length}. ` : ""}${o.summary}`), text("span", "tm-strip-more", open ? "Hide" : "Show"));
+    strip.onclick = () => {
+      toggledOccasions.has(key) ? toggledOccasions.delete(key) : toggledOccasions.add(key);
+      rerenderKeepingFocus(strip.dataset.focus);
+    };
+    wrap.append(strip);
+    if (!open) {
+      main.append(wrap);
+      return;
+    }
+
+    const scroll = document.createElement("div");
+    scroll.className = "tm-scroll";
+    const track = document.createElement("div");
+    track.className = "tm-track";
+    track.style.setProperty("--hours", o.hours);
+    const shade = document.createElement("div");
+    shade.className = "tm-window";
+    shade.style.setProperty("--from", o.window.from);
+    shade.style.setProperty("--to", o.window.to);
+    shade.append(text("span", "tm-window-label", o.window.label));
+    track.append(shade);
+
+    for (const lane of o.lanes) {
+      const row = document.createElement("div");
+      row.className = `tm-lane tm-lane-${lane.id}`;
+      row.style.setProperty("--rows", lane.rows);
+      const area = document.createElement("div");
+      area.className = "tm-lane-area";
+      if (lane.items.length === 0) area.append(text("span", "tm-none", `None in these hours`));
+      for (const item of lane.items) {
+        const b = lane.id === "flow"
+          ? mapItem(item, `tm-flow${item.crossed ? " is-crossed" : ""}`, select,
+            text("b", "tm-big", item.value), ...item.others.map((v) => text("span", "tm-sub", v)))
+          : mapItem(item, `tm-event tm-${item.relation}${item.mark ? " is-edited" : ""}`, select, barMark(),
+            stack(text("span", "tm-title", item.title), item.text ? text("span", "tm-sub", item.text) : null,
+              item.mark ? text("span", "tm-edited", `Edited: ${item.mark.by}`) : null,
+              reference([item.time, item.mark ? "" : item.note, item.safety ? "safety-relevant" : ""].filter(Boolean).join(" · "))));
+        if (item.span) b.style.setProperty("--span", item.span);
+        b.style.setProperty("--at", item.at);
+        b.style.setProperty("--row", item.row);
+        b.title = [item.time, item.title, item.text].filter(Boolean).join("\n");
+        b.setAttribute("aria-label", `${lane.label}: ${[item.time, item.title, ...(item.others ?? []), item.crossed ? "crossed the triggers" : "", item.note, item.mark ? `edited: ${item.mark.by}` : ""].filter(Boolean).join(", ")}`);
+        area.append(b);
+        if (b.classList.contains("is-selected")) found = item;
+      }
+      const name = text("div", "tm-lane-label", lane.label);
+      // The flow cards show only figures; the lane says which measure the big number is.
+      if (lane.id === "flow" && lane.items.length) name.append(text("span", "tm-lane-note", `Big number: ${lane.items[0].label}`));
+      row.append(name, area);
+      track.append(row);
+    }
+
+    const axis = document.createElement("div");
+    axis.className = "tm-lane tm-axis";
+    const ticks = document.createElement("div");
+    ticks.className = "tm-lane-area";
+    ticks.setAttribute("aria-hidden", "true");
+    o.ticks.forEach((label, i) => {
+      const tick = text("span", "tm-tick", label);
+      tick.style.setProperty("--at", i);
+      ticks.append(tick);
+    });
+    axis.append(text("div", "tm-lane-label", ""), ticks);
+    track.append(axis);
+    scroll.append(track);
+    wrap.append(scroll);
+    main.append(wrap);
+  });
+  if (occasions.length === 0) main.append(text("p", "brief-small", "This Thread has no time windows to draw."));
+  return found;
+}
+
+// Drivers: four columns built from the analysis the Thread already holds. Dashed = no record behind it yet.
+function drawDrivers(main, thread, select) {
+  const { columns } = driversData(thread, records, rules, new Date(), { original: showOriginal });
+  let found = null;
+  const scroll = document.createElement("div");
+  scroll.className = "tm-scroll";
+  const grid = document.createElement("div");
+  grid.className = "tm-drivers";
+  for (const column of columns) {
+    const col = document.createElement("div");
+    col.className = `tm-column tm-column-${column.id}`;
+    col.append(text("div", "meta-context", column.label));
+    if (column.items.length === 0) col.append(text("p", "brief-small", "None in the draft."));
+    for (const item of column.items) {
+      const kind = item.trust_label.toLowerCase();
+      const b = mapItem(item, `tm-driver tm-${kind}${item.dashed ? " is-dashed" : ""}${item.recommended ? " is-recommended" : ""}${column.id === "outcome" ? " is-outcome" : ""}`, select,
+        barMark(), stack(text("span", "tm-title", plainTimes(item.title)), reference(item.sub)));
+      b.setAttribute("aria-label", `${column.label}: ${item.title}. ${item.sub}. ${item.trust_label}`);
+      col.append(b);
+      if (b.classList.contains("is-selected")) found = item;
+    }
+    grid.append(col);
+  }
+  scroll.append(grid);
+  main.append(scroll);
+  return found;
+}
+
+function mapLegend() {
+  const box = document.createElement("div");
+  box.className = "tm-legend";
+  const entries = mapView === "drivers"
+    ? [["tm-observed", "From the records"], ["tm-authoritative", "From policy"], ["tm-suggested is-dashed", "Suggested, needs a decision"], ["tm-inferred is-dashed", "Proposed, no record behind it yet"]]
+    : [["tm-cited", "Cited in the draft"], ["tm-policy", "Policy"], ["tm-not-cited", "Seen nearby, not counted as support"], ["tm-flow is-crossed", "Hour that crossed every trigger"]];
+  entries.push(["tm-experiential", "Staff input (a person's correction)"]);
+  for (const [className, label] of entries) {
+    const item = text("span", "tm-legend-item", label);
     const swatch = document.createElement("span");
-    swatch.className = "legend-swatch" + (label === "Inferred" || label === "Suggested" ? " is-dashed" : "");
-    swatch.style.background = colour;
+    swatch.className = `tm-swatch ${className}`;
+    swatch.setAttribute("aria-hidden", "true");
     item.prepend(swatch);
     box.append(item);
   }
-  const shapes = { evidence: "▢ evidence", policy: "■ policy", condition: "◆ condition", role: "● role", effect: "⬢ effect", approach: "⬟ approach (option)" };
-  box.append(text("span", "legend-shapes", Object.keys(SHAPES).map((k) => shapes[k]).join("  ·  ")));
-  box.append(text("span", "legend-shapes", "Dashed = unconfirmed · thicker line = more supporting records"));
   return box;
 }
 
-async function drawMap(thread, canvas, panel) {
-  cy?.destroy();
-  cy = null;
-  const run = current(thread);
-  const graph = withApproaches(run.steps.analysis.graph, run.steps.options.options);
-  try {
-    cy = await renderThreadMap(canvas, graph, async (node) => {
-      tappedNode = node.id;
-      await fillPanel(panel, node, thread);
-    }, mapDirection);
-  } catch (err) {
-    canvas.append(text("p", "signals-empty", `The map couldn't be drawn: ${err.message}`));
-  }
-  const again = tappedNode && graph.nodes.find((n) => n.id === tappedNode);
-  if (again) fillPanel(panel, again, thread);
-  else panel.append(text("p", "signals-empty", "Tap a node to see the records or evidence behind it."));
-}
-
-// Side panel: the source records (or, for an option, its evidence items) behind a node.
-async function fillPanel(panel, node, thread) {
+// Beside the map: the records (or, for an option, the evidence items) behind the selected box.
+function fillMapPanel(panel, item, thread) {
   panel.innerHTML = "";
-  const head = text("div", "map-panel-title", node.label);
-  head.append(trustChip(node.trust_label));
-  panel.append(head, text("div", "brief-small", node.node_type === "approach" ? "Option (Suggested)" : `Node type: ${node.node_type}`));
+  const facts = document.createElement("div");
+  facts.className = "signals-facts";
+  const trust = item.trust_label ?? (item.relation === "policy" ? "Authoritative" : ["flow", "cited"].includes(item.relation) ? "Observed" : null);
+  facts.append(trust ? trustTag(trust) : text("span", "tag", item.note));
+  if (item.source_ids?.length) facts.append(text("span", "brief-small", plural(new Set(item.source_ids).size, "record")));
+  panel.append(text("div", "meta-context", "Selected"), text("div", "tm-panel-title", plainTimes(item.title)), facts);
 
-  if (node.node_type === "approach") {
-    const option = current(thread).steps.options.options.find((o) => o.option_id === node.option_id);
+  if (item.correction_id) {
+    const c = (thread.corrections ?? []).find((x) => x.id === item.correction_id);
+    panel.append(text("p", "", item.sub ?? item.note), text("p", "brief-small", `Why: ${c?.reason ?? ""}`));
+    if (c?.cause.time_range) panel.append(text("p", "brief-small", `When: ${whenText(c.cause.time_range)}`));
+    panel.append(text("p", "brief-small", "Staff input: not in the records, and not sent to the AI."));
+    if (editMode && canCorrect(thread)) panel.append(button("Undo", "", false, () => act(thread, () => undoCorrection(thread, role, item.correction_id), `Undid ${item.correction_id}`)));
+    return;
+  }
+
+  if (item.option_id) {
+    const run = current(thread);
+    const option = run.steps.options.options.find((o) => o.option_id === item.option_id);
     if (option) panel.append(text("p", "", option.description));
-    const evidence = current(thread).steps.evidence;
-    const items = (node.evidence_ids ?? []).map((id) => evidence.find((e) => e.evidence_id === id)).filter(Boolean);
+    const items = (item.evidence_ids ?? []).map((id) => run.steps.evidence?.find((e) => e.evidence_id === id)).filter(Boolean);
     if (items.length === 0) panel.append(text("p", "brief-small", "No library evidence."));
     for (const e of items) {
-      const row = text("div", "map-record", `${e.evidence_id} · ${e.title}`);
-      row.append(text("span", "brief-small", ` ${e.source_type}, strength ${e.strength}. ${e.citation}`));
-      if (e.synthetic_placeholder) row.append(placeholderTag());
-      panel.append(row);
+      const card = text("div", "tm-record", "");
+      card.append(text("div", "tp-card-title", e.title), text("p", "brief-small", `${e.source_type}, strength ${e.strength}. ${e.citation}`), reference(e.evidence_id));
+      if (e.synthetic_placeholder) card.append(placeholderTag());
+      panel.append(card);
     }
+    panel.append(text("p", "brief-small", "A suggestion from Threadline. It needs a decision by a person; nothing is applied automatically."));
     return;
   }
-
-  if (!node.source_ids?.length) {
-    panel.append(text("p", "brief-small", "No source record: this is proposed by Threadline and unconfirmed."));
+  if (!item.source_ids?.length) {
+    panel.append(text("p", "brief-small", "No record is cited for this: it is proposed by Threadline and unconfirmed."));
     return;
   }
-  recordCache ??= new Map((await storage.monitorIO.loadProcessedRecords()).map((r) => [r.source_id, r]));
-  for (const id of node.source_ids) {
-    const r = recordCache.get(id);
-    const row = text("div", "map-record", r ? `${id} · ${SOURCE_TYPE_NAMES[r.source_type] ?? r.source_type} · ${String(r.timestamp).replace("T", " ")}` : id);
-    if (!r) row.append(text("span", "brief-small", " (record not found in the processed folder)"));
-    else if (r.text) row.append(text("p", "", r.text));
-    else row.append(text("p", "brief-small", Object.entries(r).filter(([k]) => !["source_id", "source_type", "domain", "location", "timestamp", "file", "synthetic"].includes(k)).map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`).join(" · ")));
-    panel.append(row);
+  for (const r of recordDetails(item.source_ids, thread, records, rules)) {
+    const card = text("div", "tm-record", "");
+    if (r.title) card.append(text("div", "tp-card-title", r.title));
+    if (r.text) card.append(text("p", "", r.text));
+    if (r.values.length) {
+      const values = document.createElement("p");
+      r.values.forEach((v, i) => values.append(i ? " · " : "", `${v.label}: `, text("b", "", v.text)));
+      card.append(values);
+    }
+    card.append(reference([r.source_id, r.kind.toLowerCase(), r.when].filter(Boolean).join(" · ")));
+    panel.append(card);
   }
+  markPanel(panel, item, thread);
 }
 
-// ---------- Manager brief (assembled in code from the pipeline's outputs: no extra AI call) ----------
-function renderBrief(thread) {
-  const { pattern, analysis, evidence, options } = current(thread).steps;
-  const box = document.createElement("section");
-  box.className = "brief";
-  box.append(text("div", "card-kicker", "Manager brief"));
-
-  // What Threadline noticed
-  box.append(text("h4", "", "What Threadline noticed"), text("p", "", pattern.pattern_statement));
-  const vignette = document.createElement("dl");
-  vignette.className = "brief-vignette";
-  for (const [label, value] of [
-    ["Situation", pattern.possible_vignette.situation],
-    ["What appears to happen", pattern.possible_vignette.what_appears_to_happen],
-    ["Observed effects", pattern.possible_vignette.observed_effects],
-  ]) vignette.append(text("dt", "", label), text("dd", "", value));
-  box.append(vignette);
-  if (pattern.evidence_that_does_not_fit.filter(Boolean).length) {
-    box.append(text("div", "card-label", "Evidence that does not fit"), list(pattern.evidence_that_does_not_fit.filter(Boolean)));
-  }
-
-  // What the records say: each finding with its proof (checked in code, src/verify.js)
-  const verification = current(thread).meta?.verification;
-  box.append(text("h4", "", "What the records say"));
-  const said = document.createElement("ul");
-  said.className = "brief-evidence";
-  for (const e of evidenceLines(pattern)) {
-    const li = text("li", "", `${e.finding} `);
-    li.append(trustChip(e.trust_label), sourceIds([e.source_id]));
-    if (e.proof) li.append(text("div", "brief-proof", e.proof));
-    said.append(li);
-  }
-  box.append(said, text("p", "brief-small", verificationSummary(verification)));
-  const removed = removedLines(verification);
-  if (removed.length) box.append(text("div", "card-label", "Removed or replaced as unverified"), list(removed));
-
-  // Possible contributing factors
-  box.append(text("h4", "", "Possible contributing factors"));
-  const factors = document.createElement("ul");
-  for (const c of analysis.contributing_conditions) {
-    const li = text("li", "", `${c.condition} `);
-    li.append(trustChip(c.trust_label), sourceIds(c.source_ids));
-    factors.append(li);
-  }
-  box.append(factors);
-  if (analysis.compounding_factors.length) box.append(text("div", "card-label", "Where small variations combine"), list(analysis.compounding_factors));
-  const gap = analysis.policy_practice_gap;
-  const gapBox = document.createElement("div");
-  gapBox.className = "brief-gap";
-  const gapTrust = gapLabels(gap, verification);
-  gapBox.append(
-    labelled("Policy expects", gap.what_policy_expects, gapTrust.expects),
-    labelled("Records suggest", gap.what_records_suggest, gapTrust.suggests),
-  );
-  if (gapTrust.note) gapBox.append(text("p", "brief-small", gapTrust.note));
-  const wording = policyWording(gap);
-  if (wording) gapBox.append(text("p", "brief-proof", wording));
-  box.append(text("div", "card-label", "Policy and practice"), gapBox);
-  if (analysis.pressure_map.length) {
-    box.append(text("div", "card-label", "Pressure map"));
-    const pm = document.createElement("ul");
-    for (const p of analysis.pressure_map) {
-      const li = text("li", "", `${p.role}: ${p.pressure_carried}${p.shifting_to ? ` (appears to shift to ${p.shifting_to})` : ""} `);
-      li.append(trustChip(p.trust_label));
-      pm.append(li);
-    }
-    box.append(pm);
-  }
-  box.append(text("div", "card-label", "Other explanations to rule out"), list(analysis.alternative_explanations));
-  box.append(text("div", "card-label", "Questions a reviewer would need answered"), list(analysis.open_questions));
-
-  // Recommendation (Suggested)
-  const rec = options.recommendation;
-  const leading = options.options.find((o) => o.option_id === rec.leading_option_id);
-  const recBox = document.createElement("div");
-  recBox.className = "brief-recommendation";
-  const recHead = text("h4", "", "Recommendation ");
-  recHead.append(trustChip("Suggested"));
-  recBox.append(recHead, text("div", "brief-option-title", leading ? leading.title : rec.leading_option_id), text("p", "", rec.rationale));
-  recBox.append(text("p", "brief-small", `Evidence strength: ${leading?.evidence_strength ?? "None"} · Recommendation confidence: ${rec.confidence}`));
-  recBox.append(labelled("What would change it", rec.would_change_if));
-  if (leading) recBox.append(optionDetails(leading, evidence));
-  box.append(recBox);
-
-  // Other options
-  const others = options.options.filter((o) => o.option_id !== rec.leading_option_id);
-  if (others.length) {
-    box.append(text("h4", "", "Other options"));
-    for (const o of others) {
-      const item = document.createElement("div");
-      item.className = "brief-option";
-      item.append(text("div", "brief-option-title", `${o.title} · ${o.type}`), optionDetails(o, evidence));
-      box.append(item);
-    }
-  }
-
-  // Evidence list
-  const cited = [...new Set(options.options.flatMap((o) => o.evidence_ids))].map((id) => evidence.find((e) => e.evidence_id === id)).filter(Boolean);
-  box.append(text("h4", "", "Evidence"));
-  if (cited.length === 0) {
-    box.append(text("p", "brief-small", "No library evidence. Options rely on the records and local judgment."));
-  } else {
-    for (const e of cited) {
-      const row = text("div", "brief-evidence", `${e.evidence_id} · ${e.title} `);
-      row.append(text("span", "brief-small", `(${e.source_type}, strength ${e.strength}). ${e.citation}`));
-      if (e.synthetic_placeholder) row.append(placeholderTag());
-      box.append(row);
-    }
-  }
-
-  // Confidence and validation, reviewers
-  box.append(text("p", "brief-small", `Pattern confidence: ${pattern.confidence} (${pattern.confidence_reason}) · Front-line validation: ${validationStatus(thread)}`));
-  if (options.suggested_reviewers.length) {
-    box.append(text("div", "card-label", "Suggested reviewers (roles)"), list(options.suggested_reviewers.map((r) => `${r.role}: ${r.why}`)));
-  }
-  if (thread.information_requests.length) {
-    box.append(text("div", "card-label", "Information requested"), list(thread.information_requests.map((r) => `${r.text} (${r.role}, ${shortWhen(r.time)})`)));
-  }
-  if (thread.decision) {
-    box.append(text("div", "brief-decision", `Decision recorded: ${thread.decision.option_title}${thread.decision.was_recommended ? " (the recommendation)" : ""} · ${thread.decision.role} · ${thread.decision.date.slice(0, 10)}. Nothing is applied by Threadline; carrying it out is up to the team.`));
-  }
-  if (thread.outcome) {
-    box.append(text("div", "brief-decision", `Outcome: ${thread.outcome.helped}. ${thread.outcome.what_happened} (${thread.outcome.role}, ${thread.outcome.date.slice(0, 10)})`));
-  }
-
-  box.append(managerActions(thread));
-  return box;
+// Redraw, then put keyboard focus back on the control that was pressed.
+function rerenderKeepingFocus(focusKey) {
+  renderSignals();
+  $("signals-detail").querySelector(`[data-focus="${focusKey}"]`)?.focus();
 }
 
-// The manager's buttons, each active only where the spec allows.
-function managerActions(thread) {
-  const box = document.createElement("div");
-  const manager = role === "Manager";
-  const validated = thread.status === "Validated pattern";
-  const actions = document.createElement("div");
-  actions.className = "card-actions";
-  const opts = current(thread).steps.options;
-  actions.append(
-    button("Send for front-line validation", "primary", !(manager && canMove(thread, "Under review")),
-      () => act(thread, () => sendForValidation(thread, role), "Sent for front-line validation")),
-    button("Accept recommendation", "primary", !(manager && validated),
-      () => act(thread, () => recordDecision(thread, role, opts.recommendation.leading_option_id), "Decision recorded (nothing is applied automatically)")),
-    button("Choose another option", "", !(manager && validated), () => openForm(thread, "choose")),
-    button("Request more information", "", !(manager && isOpen(thread)), () => openForm(thread, "info")),
-    button("Not a real pattern", "", !(manager && canMove(thread, "Not confirmed")), () => openForm(thread, "notreal")),
-  );
-  box.append(actions);
-
-  const why = !manager
-    ? "Switch your role to Manager to act on the brief."
-    : !validated && ["Inferred", "Flagged", "Under review"].includes(thread.status)
-      ? "Accept and Choose another option unlock once a front-line lead confirms the pattern."
-      : "";
-  if (why) box.append(text("p", "card-why-disabled", why));
-
-  if (thread.status === "Decision recorded") {
-    box.append(text("p", "brief-small", `Outcome review due ${thread.outcome_review_due}. Revisit or stop if: ${thread.decision?.revisit_or_stop_if || "not stated"}`));
-    actions.append(button("Start outcome review", "primary", !manager,
-      () => act(thread, () => startOutcomeReview(thread, role), "Outcome review started")));
-  }
-  if (thread.status === "Outcome review due") {
-    box.append(text("p", "brief-small", `Outcome review due ${thread.outcome_review_due}. Revisit or stop if: ${thread.decision?.revisit_or_stop_if || "not stated"}`));
-    actions.append(button("Record outcome", "primary", !manager, () => openForm(thread, "outcome")));
-  }
-  if (discussInThread) {
-    const discuss = button("Discuss in a thread", "", false, () => discussSignal(thread));
-    discuss.title = "Open these records in a chat thread, with citations and Find gaps";
-    actions.append(discuss);
-  }
-
-  if (form?.threadId === thread.id && form.kind === "info") {
-    box.append(inlineForm({ label: "What information would help?", submit: "Add request",
-      onSubmit: (v) => act(thread, () => requestMoreInformation(thread, role, v), "Request added") }));
-  }
-  if (form?.threadId === thread.id && form.kind === "notreal") {
-    box.append(inlineForm({ label: "Why isn't this a real pattern? (Saved to help tune the trigger.)", submit: "Mark not confirmed",
-      onSubmit: (v) => act(thread, () => notARealPattern(thread, role, v), "Marked as not a real pattern") }));
-  }
-  if (form?.threadId === thread.id && form.kind === "choose") box.append(chooseOptionForm(thread));
-  if (form?.threadId === thread.id && form.kind === "outcome") box.append(outcomeForm(thread));
-  return box;
-}
-
+// ---------- Forms opened from the header ----------
 function chooseOptionForm(thread) {
   const { options, recommendation } = current(thread).steps.options;
   const box = document.createElement("div");
@@ -704,24 +1547,6 @@ async function discussSignal(thread) {
   }
 }
 
-// ---------- History ----------
-function renderHistory(thread) {
-  const box = document.createElement("details");
-  box.className = "signals-history";
-  box.append(text("summary", "", `History (${thread.history.length})`));
-  for (const h of [...thread.history].reverse()) {
-    const row = text("div", "history-row", h.note);
-    row.prepend(text("span", "history-when", `${shortWhen(h.time)} · ${h.by} · ${h.status}`));
-    box.append(row);
-  }
-  const log = current(thread).log;
-  if (log.length) {
-    box.append(text("div", "card-label", `Code checks on the latest run (${log.length})`));
-    for (const l of log) box.append(text("div", "history-row history-log", `${l.step}: ${l.detail}`));
-  }
-  return box;
-}
-
 // ---------- Acting on a Thread ----------
 function openForm(thread, kind) {
   form = form?.threadId === thread.id && form.kind === kind ? null : { threadId: thread.id, kind };
@@ -778,12 +1603,18 @@ export function updateBadge() {
 }
 
 // ---------- Small helpers ----------
-// The Thread's time windows: a short line, with the full list on hover.
-function windowsSpan(windows) {
-  const { short, full } = windowsText(windows);
-  const span = text("span", "", short);
-  span.title = full;
-  return span;
+// When it happened: one tag per time window (the first three; the rest as a count, listed on hover).
+const WHEN_TAGS = 3;
+function whenTags(windows) {
+  const row = document.createElement("div");
+  row.className = "signals-facts";
+  for (const w of windows.slice(0, WHEN_TAGS)) row.append(whenTag(w));
+  if (windows.length > WHEN_TAGS) {
+    const more = text("span", "meta-updated", `and ${windows.length - WHEN_TAGS} more`);
+    more.title = windows.slice(WHEN_TAGS).map((w) => whenText(w)).join("; ");
+    row.append(more);
+  }
+  return row;
 }
 
 function text(tag, className, content) {
@@ -803,20 +1634,14 @@ function button(label, kind, disabled, onClick) {
   return b;
 }
 
-function statusPill(status) {
-  return text("span", `status-pill status-${status.toLowerCase().replace(/[^a-z]+/g, "-")}`, status);
-}
-
 function list(items) {
   const ul = document.createElement("ul");
   for (const item of items) ul.append(text("li", "", item));
   return ul;
 }
 
-// A small coloured label for a trust label (dashed for Inferred and Suggested).
-function trustChip(label) {
-  return text("span", `trust-chip trust-${String(label).toLowerCase()}`, label);
-}
+// Source of a claim: the shared tag (signals-parts.js).
+const trustChip = trustTag;
 
 function sourceIds(ids) {
   return text("span", "brief-sources", ids.length ? ` ${ids.join(", ")}` : " no source (unconfirmed)");

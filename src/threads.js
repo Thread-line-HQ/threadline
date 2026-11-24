@@ -233,3 +233,115 @@ export function pipelineStatus(thread, status, note, now = new Date()) {
   thread.status = status;
   thread.history.push({ time: now.toISOString(), status, by: "Threadline", note });
 }
+
+// ---------------------------------------------------------------------------
+// Corrections (stage 5): docs/specs/2026-11-23-corrections-storage.md
+// ---------------------------------------------------------------------------
+// Staff input saved beside the Thread: "add a cause" and "mark a record's relevance". A
+// correction is signed with the role and the time, needs a reason, and is always Experiential.
+// It never changes a record, a pipeline run, the windows or the status, and the pipeline never
+// reads it. Undo stamps it instead of removing it, so the history stays complete.
+
+// Each role has one permission kind. Today there are two roles; later the list comes from the
+// customer's own setup (see the design), and only this function needs to read it.
+const PERMISSIONS = { "Manager": "manager", "Front-line lead": "front-line" };
+export const permissionOf = (role) => PERMISSIONS[role] ?? null;
+
+const RELEVANCE = ["supports", "points_other_way", "possibly_related", "unrelated"];
+export const RELEVANCE_WORDS = {
+  supports: "supports", points_other_way: "points the other way", possibly_related: "possibly related", unrelated: "unrelated",
+};
+const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+function requireCorrectable(thread, role) {
+  if (!permissionOf(role)) throw new Error("Choose your role before acting on a Thread.");
+  if (!isOpen(thread)) throw new Error(`This Thread is ${thread.status}, so it can't be corrected. Reopen it first.`);
+}
+
+function saveCorrection(thread, role, kind, reason, details, note, now) {
+  const why = requireText(reason, "a reason");
+  thread.corrections ??= [];
+  const used = thread.corrections.map((c) => Number(c.id.replace("COR-", ""))).filter(Number.isFinite);
+  const correction = {
+    id: `COR-${Math.max(0, ...used) + 1}`, kind, role, time: now.toISOString(), reason: why,
+    trust_label: "Experiential", run: thread.runs.length, ...details, undone: null,
+  };
+  thread.corrections.push(correction);
+  thread.updated_at = now.toISOString();
+  thread.history.push({ time: now.toISOString(), status: thread.status, by: role, type: "correction", note: `Correction ${correction.id}: ${note}` });
+  return correction;
+}
+
+/** Add a cause the records don't show. Time range optional; it goes in the primary or secondary drivers. */
+export function addCause(thread, role, { text, timeRange = null, driver = "primary", reason }, now = new Date()) {
+  requireCorrectable(thread, role);
+  const words = String(text ?? "").trim().slice(0, 200);
+  if (!words) throw new Error("Please say what the cause is.");
+  if (!["primary", "secondary"].includes(driver)) throw new Error("A cause goes with the primary or secondary drivers.");
+  let range = null;
+  if (timeRange && (timeRange.start || timeRange.end)) {
+    if (!STAMP.test(timeRange.start ?? "") || !STAMP.test(timeRange.end ?? "")) throw new Error("Give the time range as a date and time, like 2026-09-20T15:00.");
+    if (timeRange.start > timeRange.end) throw new Error("The time range starts after it ends.");
+    range = { start: timeRange.start, end: timeRange.end };
+  }
+  requireText(reason, "a reason");
+  return saveCorrection(thread, role, "add_cause", reason, { cause: { text: words, time_range: range, driver } }, `added a cause: ${words}`, now);
+}
+
+/** Mark how a record relates to the pattern: supports, points the other way, possibly related, unrelated. */
+export function markRelevance(thread, role, { sourceId, relevance, reason }, now = new Date()) {
+  requireCorrectable(thread, role);
+  const id = String(sourceId ?? "").trim();
+  if (!id) throw new Error("Please choose which record you are marking.");
+  if (!RELEVANCE.includes(relevance)) throw new Error("A record supports, points the other way, is possibly related, or is unrelated.");
+  requireText(reason, "a reason");
+  return saveCorrection(thread, role, "mark_relevance", reason, { record: { source_id: id, relevance } }, `marked ${id} ${RELEVANCE_WORDS[relevance]}`, now);
+}
+
+/** Undo a correction: either role, any correction. It is kept, stamped with who undid it and when. */
+export function undoCorrection(thread, role, id, now = new Date()) {
+  if (!permissionOf(role)) throw new Error("Choose your role before acting on a Thread.");
+  const correction = (thread.corrections ?? []).find((c) => c.id === id);
+  if (!correction) throw new Error(`There's no correction ${id} on this Thread.`);
+  if (correction.undone) throw new Error(`${id} is already undone.`);
+  correction.undone = { role, time: now.toISOString() };
+  thread.updated_at = now.toISOString();
+  thread.history.push({ time: now.toISOString(), status: thread.status, by: role, type: "correction", note: `Undid correction ${id}` });
+}
+
+/** The corrections that haven't been undone, oldest first. Threads saved before stage 5 have none. */
+export const activeCorrections = (thread) => (thread.corrections ?? []).filter((c) => !c.undone);
+
+/** For each record, the mark that shows: the latest one not undone. */
+export function relevanceMarks(thread) {
+  const marks = new Map();
+  for (const c of activeCorrections(thread)) if (c.kind === "mark_relevance") marks.set(c.record.source_id, c);
+  return marks;
+}
+
+/**
+ * Reopen a Closed or Not confirmed Thread: back to Under review, so a front-line lead looks
+ * again. Needs manager permission and a reason. Nothing is wiped: the earlier decision and
+ * outcome move to earlier_decisions, and rejection reasons stay. (This is its own rule: the
+ * usual status table still doesn't allow leaving Closed or Not confirmed.)
+ */
+export function reopenThread(thread, role, reason, now = new Date()) {
+  if (!permissionOf(role)) throw new Error("Choose your role before acting on a Thread.");
+  if (permissionOf(role) !== "manager") throw new Error('"Reopen Thread" needs manager permission.');
+  if (!["Closed", "Not confirmed"].includes(thread.status)) throw new Error("Only Closed or Not confirmed Threads can be reopened.");
+  const why = requireText(reason, "a reason for reopening");
+  const time = now.toISOString();
+  if (thread.decision || thread.outcome) {
+    thread.earlier_decisions ??= [];
+    thread.earlier_decisions.push({
+      decision: thread.decision ?? null, outcome: thread.outcome ?? null, outcome_review_due: thread.outcome_review_due ?? null,
+      reopened: { role, time, reason: why },
+    });
+  }
+  thread.decision = null;
+  thread.outcome = null;
+  thread.outcome_review_due = null;
+  thread.status = "Under review";
+  thread.updated_at = time;
+  thread.history.push({ time, status: "Under review", by: role, note: `Reopened: ${why}` });
+}
