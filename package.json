@@ -21,7 +21,6 @@
     "mammoth": "^1.12.3",
     "marked": "^15.0.12",
     "pdfjs-dist": "^4.10.38",
-    "vite": "6.4.6",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "vite": "6.4.6"
   }
 }
