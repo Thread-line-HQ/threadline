@@ -1,10 +1,10 @@
-# Threadline status (2026-11-13)
+# Threadline status (2026-11-23)
 
 A one-page summary for picking the work back up. Pull request #1 (`verify-card-map`) was merged
 into `main` on 2026-11-09, and branch `safety-record-not-fit` on 2026-11-10 (merge commit
-`693b354`). This branch: `numbers-check-false-alarms`, pushed, scored on 2026-11-12, **not merged** (the
-founder decides). A separate branch, `signals-redesign`, holds the Signals screen redesign
-(stages 1 and 2 of 5; see `docs/specs/2026-11-12-signals-redesign.md` on that branch). All data
+`693b354`), and `numbers-check-false-alarms` on 2026-11-13 (merge commit `e13b3d6`). This
+branch: `safety-record-left-out` (issue 12), **not merged**. A separate branch, `signals-redesign`,
+holds the Signals screen redesign (stages 1 to 3 of 5; see `docs/specs/2026-11-12-signals-redesign.md` on that branch). All data
 is synthetic.
 
 ## What's built
@@ -103,8 +103,8 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 5. **The leading option varies between runs** (33–67% agreement), while confidence agrees 100%.
 6. **Speed:** about 12–22 minutes per run, slower than the original 7–8 minutes, because of the
    extra checks and retries.
-7. **The numbers check was too strict** on times, dates and labels. **Changed on branch
-   `numbers-check-false-alarms` and scored on 2026-11-12:** no numbers complaint, and nothing
+7. ~~**The numbers check was too strict**~~ **Fixed** (branch `numbers-check-false-alarms`, merged
+   2026-11-13) on times, dates and labels. **Scored on 2026-11-12:** no numbers complaint, and nothing
    removed or replaced by the numbers check, in 9 runs (table above). Side effect to judge: full
    timestamps in the model's wording ("between 2026-09-20T15:00 and…") are now kept as written,
    where before they cost a retry or were replaced by a plain line. In the 44 saved runs every
@@ -123,9 +123,9 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
    its retry every time. Replaying the saved runs, all 20 items that were removed or replaced
    for these reasons would have been kept. Known limits: a range with no "am" or "pm" ("between
    3 and 6") is still refused; with numbers by reference on, nothing changes.
-   One reading to confirm with the founder: wording about the whole Thread (the pattern
-   statement, the vignette) may use the category phrase when one of the Thread's records was
-   matched to the condition.
+   Confirmed by the founder (2026-11-13): wording about the whole Thread (the pattern statement,
+   the vignette) may use the category phrase when one of the Thread's records was matched to
+   the condition by code.
 8. **Duplicate citation:** every healthcare run cites HC-FLOW-20260920-1500 twice. This is harmless,
    and the fix is deferred to its own change.
 9. **Numbers by reference:** not yet clearly better on this model. It stays off.
@@ -146,7 +146,15 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
     run 2, HC-INC-99102 was neither cited nor listed as not fitting; the run still passed, because
     update runs have no "must cite" check and the not-fit rule only looks at records that are
     listed. Since the fixes of 2026-11-09 and 10 this is 1 of 12 healthcare runs. Not caused by
-    the issue 7 change (the numbers check raised nothing in that run). No fix designed yet.
+    the issue 7 change (the numbers check raised nothing in that run). **Design approved by the
+    founder (2026-11-23):** an incident or complaint record that code matched to a safety
+    condition must be cited as support or listed as not fitting; for a number-based condition,
+    one cited flow row is enough. Otherwise one retry, saying why; this applies to update runs
+    too. If it is still left out after the retry, or the record drops out because the retry is
+    already used, the answer is kept as the model wrote it and the gap is recorded (evidence
+    checks in the app, the log, a scorecard row). No second retry, no answer key change.
+    Tried on all 65 saved runs: 7 final answers had the gap (3 healthcare pack, 4 update,
+    0 energy); in all 7 the step's one retry had already been used for something else.
 13. **What retries are spent on now** (`2026-11-12`, `2026-11-12-2`): a policy quote shorter than
     four words ("immediate access") in 8 of 9 runs; the second time window not cited on the first
     answer in 3 of 3 update runs (still uncited after the retry in one); a three-sentence
@@ -156,8 +164,9 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 
 ## Next steps
 
-1. The founder decides whether to merge `numbers-check-false-alarms` into `main`, and confirms
-   the one reading noted under issue 7 (whole-Thread wording may use the category phrase).
-2. When the founder asks: a design for issue 12 (a safety record left out).
-3. Signals redesign: stage 3 (the map) on branch `signals-redesign`.
+1. Issue 12 (a safety record left out): design approved 2026-11-23; built on branch
+   `safety-record-left-out`, to be scored overnight.
+2. Signals redesign: finish the stage 3 browser check, then stage 4, on branch
+   `signals-redesign` (another session).
+3. Issue 13 (what retries are spent on) waits.
 4. Still not done: the app walkthrough (issue 10).
