@@ -1,0 +1,19 @@
+/* Web build only (web/main.js): the "Sample data" label, and the controls that need the Mac
+   app hidden. Uses the app's own colour tokens from src/styles.css, so light and dark both work. */
+.sample-data-pill {
+  margin-left: 8px;
+  vertical-align: 2px;
+  background: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+}
+.sample-data-note {
+  margin: 0 0 0;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+  font-size: 12.5px;
+}
+/* Checking for new signals, the incoming folder and the benchmark packs all need the engine. */
+body[data-sample-data] #signals-check,
+body[data-sample-data] .signals-tools { display: none; }

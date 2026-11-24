@@ -31,7 +31,19 @@ merged). Base44 rejected the repository because `@tauri-apps/cli` was in the roo
   `pipeline.js`, `monitor.js`, `storage.js`, `passages.js`, `extract.js`, `prompts/` or
   `schemas/` is pulled in. It also keeps only the Threads from saved runs (no answer-key grading),
   and drops any passcode from `data/roles.json`.
+- **Retry messages in the web build** (founder's decision, 2026-11-24): each exact retry
+  message in the sample Threads (run logs, and the reasons on removed items) becomes a short
+  label at build time, e.g. "Quote too short; retried once" (`web/retry-labels.js`, build time
+  only). The same applies to the messages in the web build's copy of the quote check
+  (`verify.js`). The Mac app keeps the full messages. All 223 messages in the 44 saved runs get
+  a specific label (`tests/retryLabels.test.js`). The review card question stays as is.
+- **Step 4, data adapter (done 2026-11-24):** the adapter works at build time. The Mac app's
+  build uses `src/storage.js` and the engine as before; the web build swaps in the sample
+  stand-ins above. In the browser, a "Sample data" label and a one-line note show at the top
+  (`web/main.js`, `web/sample.css`), and "Check now", the incoming folder and the benchmark
+  pack buttons are hidden. Checked in the browser, light and dark, 900 px and wider.
 - **Commands:** see the README, "Run it".
+- **Branch:** `repo-restructure` is pushed to GitHub (not merged).
 
 ## What's built
 
@@ -198,8 +210,9 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 
 1. Repository restructure for Base44 (in progress, 2026-11-24). Steps 0 to 6 are in the
    founder's brief. Done: step 0 (remote), step 1 (report), step 2 (already done and merged on
-   2026-11-23), step 3 (branch `repo-restructure`). Next: step 4 (the "Sample data" label and
-   browser mode for the rest of the screens), step 5 (guardrails), step 6 (verify).
+   2026-11-23), step 3 (branch `repo-restructure`), the retry-message labels, step 4 (sample-data
+   adapter and label). Next: step 5 (guardrails, including stand-ins for the two check
+   functions the web build borrows), then step 6 (verify).
 2. The founder confirms the one reading noted under issue 7 (whole-Thread wording may use the
    category phrase). Issue 7 itself is merged.
 3. When the founder asks: a design for issue 12 (a safety record left out).
