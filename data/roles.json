@@ -1,0 +1,9 @@
+{
+  "note": "Role names only, never people's names. Each role has one permission: manager or front-line. Set by whoever sets Threadline up for this customer, on the Roles setup screen (behind the setup passcode) or here before shipping. See docs/specs/2026-11-23-roles-per-customer.md.",
+  "default": [
+    { "name": "Manager", "permission": "manager" },
+    { "name": "Front-line lead", "permission": "front-line" }
+  ],
+  "domains": {},
+  "changes": []
+}

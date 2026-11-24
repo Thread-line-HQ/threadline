@@ -11,6 +11,7 @@
 
 import { CURRENT_SPLIT_VERSION } from "./passages.js";
 import { parseRecordFile } from "./records.js";
+import { mergeRoleSetups } from "./roles.js";
 
 const fs = window.__TAURI__.fs;
 const inAppData = { baseDir: fs.BaseDirectory.AppData };
@@ -164,6 +165,40 @@ export async function loadDomainRules() {
 
 export async function saveDomainRules(rules) {
   await fs.writeTextFile("domain_rules.json", JSON.stringify(rules, null, 2), inAppData);
+}
+
+// ---------- Roles (roles.json): docs/specs/2026-11-23-roles-per-customer.md ----------
+// The shipped data/roles.json is the starting list. Once someone saves on the Roles setup
+// screen, roles.json in the app's data folder is used instead (the newer passcode wins; see
+// mergeRoleSetups). Only the setup screen writes it.
+
+/**
+ * The role setup to read with readRoleSetup, and any problem finding it.
+ * @returns {Promise<{ raw: object|null, problems: string[] }>}
+ */
+export async function loadRoleSetup() {
+  const problems = [];
+  const read = async (path, where, what) => {
+    let text;
+    try {
+      text = await fs.readTextFile(path, where);
+    } catch {
+      return null; // not there (the saved copy only exists after the first save)
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      problems.push(`The ${what} role setup couldn't be read, so it was left out.`);
+      return null;
+    }
+  };
+  const saved = await read("roles.json", inAppData, "saved");
+  const shipped = await read("data/roles.json", inResources, "shipped");
+  return { raw: mergeRoleSetups(saved, shipped), problems };
+}
+
+export async function saveRoleSetup(setup) {
+  await fs.writeTextFile("roles.json", JSON.stringify(setup, null, 2), inAppData);
 }
 
 // ---------- Signals: Threads, incoming records, packaged data ----------

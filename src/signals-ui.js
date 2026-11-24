@@ -7,7 +7,8 @@
 // signalsData.js and signalsFormat.js, worked out by code from the records.
 //
 // Guardrails in the interface:
-//  • Every button records the ROLE that pressed it (never a name).
+//  • Every button records the ROLE that pressed it (never a name). Roles are set up per
+//    customer (roles.js); what a role may do follows its permission kind, never its name.
 //  • Buttons are only active in the statuses and roles the spec allows; otherwise they're
 //    greyed out with a line saying why. The status rules themselves live in threads.js.
 //  • Model text is always shown as plain text (textContent), never as HTML.
@@ -15,7 +16,7 @@
 import * as storage from "./storage.js";
 import { checkForSignals, startMonitorTimer } from "./monitor.js";
 import {
-  current, ROLES, rejectionCounts, isOpen, permissionOf, RELEVANCE_WORDS,
+  current, rejectionCounts, isOpen, permissionOf, setRoleSetup, RELEVANCE_WORDS,
   addCause, markRelevance, undoCorrection, activeCorrections, reopenThread,
   confirmPattern, addContext, doesNotMatch,
   sendForValidation, notARealPattern, requestMoreInformation, recordDecision, startOutcomeReview, closeWithOutcome,
@@ -29,6 +30,8 @@ import { contextLine, titleLine, whenTag, updatedNote, statusPill, confidenceMet
 import { overviewData } from "./signalsOverview.js";
 import { timelineData, driversData, recordDetails } from "./signalsMap.js";
 import { markOf, dayOfAction } from "./signalsData.js";
+import { readRoleSetup, pickableRoles, DEFAULT_ROLES } from "./roles.js";
+import { openRolesSetup } from "./roles-setup-ui.js";
 import { numberTiles, chartData, keyQuotes, recordsThatDontFit, headerActions, historySummary } from "./signalsData.js";
 
 const $ = (id) => document.getElementById(id);
@@ -50,6 +53,49 @@ let view = readSetting("signalsView", "overview"); // "overview" or "threads" (r
 let tab = readSetting("signalsTab", "summary"); // the open tab on the Thread page
 const openOptions = new Set(); // options whose full reasoning is open
 let rules, schemas, evidenceLibrary, toast, discussInThread;
+
+// ---------- Roles (set up per customer: docs/specs/2026-11-23-roles-per-customer.md) ----------
+let roleSetup = readRoleSetup({ default: DEFAULT_ROLES }).setup; // the roles in use
+let roleProblems = []; // problems found reading them (shown on the setup screen)
+
+/** The picked role's permission kind for this Thread ("manager", "front-line"), or null. */
+const kindHere = (thread) => permissionOf(role, thread.domain);
+
+async function loadRoles() {
+  try {
+    const { raw, problems } = await storage.loadRoleSetup();
+    const read = readRoleSetup(raw);
+    useRoles(read.setup, [...problems, ...read.problems]);
+  } catch (err) {
+    useRoles(readRoleSetup({ default: DEFAULT_ROLES }).setup, [`The roles couldn't be loaded (${err?.message ?? err}), so Threadline uses today's two roles.`]);
+  }
+  if (roleProblems.length) toast(`The role setup has ${plural(roleProblems.length, "problem")}. Open "Set up roles…" to see them.`);
+}
+
+/** Use these roles from now on. A picked role that's no longer set up goes back to "Choose a role…". */
+function useRoles(setup, problems) {
+  roleSetup = setup;
+  roleProblems = problems;
+  setRoleSetup(setup);
+  if (role && !pickableRoles(setup).some((g) => g.names.includes(role))) {
+    role = "";
+    saveSetting("signalsRole", "");
+    form = null;
+    editMode = false;
+    causeFormOpen = false;
+  }
+  const select = $("signals-role");
+  select.innerHTML = "";
+  select.add(new Option("Choose a role…", ""));
+  const groups = pickableRoles(setup);
+  for (const group of groups) {
+    // One list: plain options. Several (per domain): one group each.
+    const parent = groups.length > 1 ? Object.assign(document.createElement("optgroup"), { label: group.label }) : select;
+    for (const name of group.names) parent.append(new Option(name, name));
+    if (parent !== select) select.append(parent);
+  }
+  select.value = role;
+}
 
 // ---------- Setup ----------
 export async function initSignals({ domainRules, showToast, discuss }) {
@@ -77,10 +123,16 @@ export async function initSignals({ domainRules, showToast, discuss }) {
     }
   };
 
+  // The roles this customer set up (roles.js); the picker reads them.
+  await loadRoles();
+  $("signals-roles-setup").onclick = () => openRolesSetup({
+    setup: roleSetup, problems: roleProblems, domains: Object.keys(rules ?? {}), showToast: toast,
+    onSave: (next) => {
+      useRoles(next, []);
+      renderSignals();
+    },
+  });
   const roleSelect = $("signals-role");
-  roleSelect.add(new Option("Choose a role…", ""));
-  for (const r of ROLES) roleSelect.add(new Option(r, r));
-  roleSelect.value = role;
   roleSelect.onchange = () => {
     role = roleSelect.value;
     saveSetting("signalsRole", role);
@@ -248,7 +300,7 @@ function renderDetail() {
   const openForm_ = renderOpenForm(thread);
   if (openForm_) detail.append(openForm_);
   const parts = {
-    summary: () => [role === "Front-line lead" ? renderCard(thread) : null, noticedSection(thread), contextNotes(thread), tilesSection(thread), chartAndQuotes(thread), optionsSection(thread)],
+    summary: () => [kindHere(thread) === "front-line" ? renderCard(thread) : null, noticedSection(thread), contextNotes(thread), tilesSection(thread), chartAndQuotes(thread), optionsSection(thread)],
     evidence: () => [chartAndQuotes(thread), policySection(thread), dontFitSection(thread)],
     map: () => [renderMapSection(thread)],
     options: () => [optionsSection(thread)],
@@ -594,7 +646,7 @@ function optionsSection(thread) {
     if (e.synthetic_placeholder) item.append(placeholderTag());
     library.append(item);
   }
-  const note = role === "Manager" ? headerActions(thread, role).note : "";
+  const note = kindHere(thread) === "manager" ? headerActions(thread, role).note : "";
   return section("tp-approaches", "Possible approaches", "Drafts for a person to decide on. Nothing is applied automatically.",
     strength, row, note ? text("p", "brief-small", note) : null, library);
 }
@@ -677,7 +729,7 @@ function detailSection(thread) {
     row("What was checked", removed.length ? `${removed.length} removed or replaced as unverified` : "nothing removed", ...checks),
     row("History", historySummary(thread), ...history),
   ];
-  if (role !== "Front-line lead") rows.push(row("Front-line review card", "what a front-line lead is asked", renderCard(thread)));
+  if (kindHere(thread) !== "front-line") rows.push(row("Front-line review card", "what a front-line lead is asked", renderCard(thread)));
   if (thread.information_requests.length) {
     rows.push(row("Information requested", String(thread.information_requests.length), list(thread.information_requests.map((r) => `${r.text} (${r.role}, ${shortWhen(r.time)})`))));
   }
@@ -984,7 +1036,7 @@ const CORRECTIONS_USED = [
   "They stay with this Thread and are shown again after every update. Threadline's analysis doesn't use them yet.",
   "Nothing you write here is sent to the AI.",
 ];
-const canCorrect = (thread) => Boolean(permissionOf(role)) && isOpen(thread);
+const canCorrect = (thread) => Boolean(kindHere(thread)) && isOpen(thread);
 
 // The row under the map heading: Edit mode, Add a cause, and "Show Threadline's original".
 function mapTools(thread) {
@@ -1026,7 +1078,7 @@ function mapTools(thread) {
       row.append(add);
     }
   } else if (!isOpen(thread)) {
-    row.append(text("span", "brief-small", `This Thread is ${thread.status}, so it can't be corrected. ${permissionOf(role) === "manager" ? "Reopen it first (top right)." : "A manager can reopen it."}`));
+    row.append(text("span", "brief-small", `This Thread is ${thread.status}, so it can't be corrected. ${kindHere(thread) === "manager" ? "Reopen it first (top right)." : "A manager can reopen it."}`));
   } else {
     row.append(text("span", "brief-small", "Choose a role (top right) to correct this map."));
   }
