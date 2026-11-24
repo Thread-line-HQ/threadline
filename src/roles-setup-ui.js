@@ -81,7 +81,7 @@ function lockedView() {
     if (!unlocked) $("roles-passcode")?.focus();
   };
   open.onclick = tryOpen;
-  input.onkeydown = (e) => e.key === "Enter" && tryOpen();
+  onEnter(input, tryOpen);
   return [
     el("p", "roles-note", "Only whoever sets Threadline up for this site can change the roles. Enter the setup passcode to continue."),
     row(input, open),
@@ -228,7 +228,7 @@ function listEditor() {
     render();
     $("roles-new-name")?.focus();
   };
-  newName.onkeydown = (e) => e.key === "Enter" && add.onclick();
+  onEnter(newName, () => add.onclick());
   parts.push(row(newName, kind, add), el("p", "roles-small", "Role names only, never people's names."));
   parts.push(list(PERMISSION_KINDS.map((k) => `${KIND_WORDS[k]}: ${PERMISSION_HELP[k]}`), "roles-help"));
 
@@ -333,6 +333,16 @@ function recentChanges() {
 }
 
 // ---------- Small helpers ----------
+
+/**
+ * Run `action` when Enter is pressed in `input`. (Not `input.onkeydown = (e) => e.key === "Enter"
+ * && …`: an on-handler that returns false cancels the key, so nothing else could be typed.)
+ */
+function onEnter(input, action) {
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") action();
+  });
+}
 
 function permissionSelect(value, onChange) {
   const select = document.createElement("select");
