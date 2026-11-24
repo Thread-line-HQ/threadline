@@ -25,6 +25,7 @@ import { confidenceText, byPriority } from "./recurrence.js";
 import { whenText, plainTimes } from "./signalsFormat.js";
 import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels } from "./evidenceView.js";
 import { contextLine, titleLine, whenTag, updatedNote, statusPill, confidenceMeter, occasionMarks, trustTag, reference, measure, actionButton } from "./signals-parts.js";
+import { overviewData } from "./signalsOverview.js";
 import { timelineData, driversData, recordDetails } from "./signalsMap.js";
 import { numberTiles, chartData, keyQuotes, recordsThatDontFit, headerActions, historySummary } from "./signalsData.js";
 
@@ -40,6 +41,7 @@ let mapView = readSetting("signalsMapView", "timeline"); // the Map tab: "timeli
 let mapSelected = null;    // the box on the map whose records are shown beside it ("view:key")
 const toggledOccasions = new Set(); // timeline occasions opened or closed by hand (the first starts open)
 let records = [];          // processed records: the tiles, chart, quotes and side panel are worked out from these
+let view = readSetting("signalsView", "overview"); // "overview" or "threads" (remembered)
 let tab = readSetting("signalsTab", "summary"); // the open tab on the Thread page
 const openOptions = new Set(); // options whose full reasoning is open
 let rules, schemas, evidenceLibrary, toast, discussInThread;
@@ -168,6 +170,14 @@ export function renderSignals() {
   $("signals-volume").textContent = `This week: ${plural(volume.flags, "flag")} · ${plural(volume.digest, "digest item")}`;
   $("signals-volume").title = "Alert volume: flags raised and digest items in the last 7 days";
   $("signals-digest").classList.toggle("is-active", showingDigest);
+  renderViewSwitch();
+  const overview = view === "overview" && !showingDigest;
+  $("signals-overview").hidden = !overview;
+  document.querySelector(".signals-body").hidden = overview;
+  if (overview) {
+    renderOverview();
+    return;
+  }
   renderList();
   renderTuning();
   renderDetail();
@@ -729,6 +739,225 @@ function contextNotes(thread) {
     notes.append(note);
   }
   return notes;
+}
+
+// ---------- Overview (spec section 2; every number is counted in signalsOverview.js) ----------
+const SIGNALS_VIEWS = [["overview", "Overview"], ["threads", "Threads"]];
+
+// The Overview | Threads switch in the toolbar. They navigate, so they are flat.
+function renderViewSwitch() {
+  const box = $("signals-views");
+  box.innerHTML = "";
+  for (const [id, label] of SIGNALS_VIEWS) {
+    const b = text("button", "mode-option", label);
+    b.type = "button";
+    b.dataset.focus = `signals-view-${id}`;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(view === id));
+    b.onclick = () => {
+      view = id;
+      saveSetting("signalsView", id);
+      renderSignals();
+      box.querySelector(`[data-focus="signals-view-${id}"]`)?.focus();
+    };
+    box.append(b);
+  }
+}
+
+function openThreadFromOverview(id) {
+  view = "threads";
+  saveSetting("signalsView", view);
+  selectedId = id;
+  tab = "summary";
+  saveSetting("signalsTab", tab);
+  form = null;
+  mapSelected = null;
+  showingDigest = false;
+  renderSignals();
+  $("signals-detail").scrollTop = 0;
+  $("signals-detail").querySelector(".meta-title")?.setAttribute("tabindex", "-1");
+  $("signals-detail").querySelector(".meta-title")?.focus();
+}
+
+function renderOverview() {
+  const box = $("signals-overview");
+  box.innerHTML = "";
+  const data = overviewData(threads, records, rules, alertState, SIGNALS_CONFIG);
+
+  const head = document.createElement("div");
+  head.className = "ov-head";
+  const titles = document.createElement("div");
+  titles.append(text("div", "meta-context", "Overview"), titleLine(data.headline, "h2"));
+  head.append(titles);
+  if (data.strip.range) head.append(dayTag(data.strip.range));
+  box.append(head);
+
+  // The four counts
+  const counts = document.createElement("section");
+  counts.className = "ov-counts";
+  counts.setAttribute("aria-label", "Counts");
+  for (const c of data.counts) {
+    const tile = document.createElement("div");
+    tile.className = `tp-tile ov-count ov-count-${c.id}`;
+    const label = text("div", "meta-context", c.label);
+    label.append(helpDot(c.help));
+    tile.append(label, measure(c.value, "", c.under));
+    counts.append(tile);
+  }
+  box.append(counts);
+
+  // Needs your attention: one row per open Thread, one button that opens it
+  const list = document.createElement("div");
+  list.className = "ov-rows";
+  if (data.attention.length === 0) list.append(text("p", "brief-small", "No open Threads."));
+  for (const r of data.attention) {
+    const row = document.createElement("div");
+    row.className = "ov-row";
+    const about = document.createElement("div");
+    about.className = "ov-about";
+    const facts = document.createElement("span");
+    facts.className = "signals-facts";
+    facts.append(statusPill(r.status), confidenceMeter(r.confidence), occasionMarks(r.occasions));
+    if (r.safety) {
+      const tag = text("span", "tag tag-inferred", "Safety-relevant");
+      tag.title = "Matches a safety condition in the domain rules, checked by code.";
+      facts.append(tag);
+    }
+    about.append(contextLine(r.domain, r.location), titleLine(r.title, "h3"), facts);
+    const when = document.createElement("div");
+    when.className = "ov-when";
+    when.append(dayTag(r.when));
+    const trend = document.createElement("div");
+    trend.className = "ov-trend";
+    trend.append(text("span", "meta-context", r.trend.label || "Trend"), trendLine(r.trend));
+    const act = document.createElement("div");
+    act.className = "ov-act";
+    act.append(actionButton(r.action, { primary: r.status === "Flagged", onClick: () => openThreadFromOverview(r.id) }));
+    row.append(about, when, trend, act);
+    list.append(row);
+  }
+  const openAll = text("button", "text-button", "Open all Threads");
+  openAll.type = "button";
+  openAll.onclick = () => {
+    view = "threads";
+    saveSetting("signalsView", view);
+    renderSignals();
+  };
+  box.append(section("ov-attention", "Needs your attention", "Every open Thread, flagged ones first. The line shows the trigger measure hour by hour; the dashed line is the trigger.", list, openAll));
+
+  // When patterns occurred, and decisions and follow-ups, side by side
+  const pair = document.createElement("div");
+  pair.className = "ov-pair";
+  const strip = document.createElement("div");
+  strip.className = "ov-strip";
+  if (data.strip.days.length) {
+    strip.style.setProperty("--days", data.strip.days.length);
+    const dayRow = document.createElement("div");
+    dayRow.className = "ov-strip-row ov-strip-days";
+    dayRow.setAttribute("aria-hidden", "true");
+    dayRow.append(text("span", "", ""));
+    data.strip.days.forEach((d, i) => {
+      // With many days, label every few so the words don't collide.
+      const every = data.strip.days.length > 14 ? 7 : data.strip.days.length > 7 ? 2 : 1;
+      dayRow.append(text("span", "ov-strip-day", i % every === 0 || i === data.strip.days.length - 1 ? d : ""));
+    });
+    strip.append(dayRow);
+    for (const r of data.strip.rows) {
+      const row = document.createElement("div");
+      row.className = "ov-strip-row";
+      const total = r.dots.reduce((a, b) => a + b, 0);
+      row.setAttribute("aria-label", `${r.title}, ${r.location}: ${r.dots.map((n, i) => (n ? `${data.strip.days[i]} (${n})` : "")).filter(Boolean).join(", ") || "no occasions in these days"}`);
+      const name = text("span", "ov-strip-name", r.title);
+      name.append(text("span", "meta-ref", ` ${r.location}`));
+      name.title = `${r.title}, ${r.location}`;
+      row.append(name);
+      r.dots.forEach((n) => {
+        const cell = document.createElement("span");
+        cell.className = "ov-strip-cell";
+        cell.setAttribute("aria-hidden", "true");
+        for (let i = 0; i < n; i++) cell.append(text("span", "meta-dot", ""));
+        row.append(cell);
+      });
+      if (total === 0) row.classList.add("is-empty");
+      strip.append(row);
+    }
+  } else strip.append(text("p", "brief-small", "No occasions yet."));
+  const stripNote = [data.strip.note, "One dot per occasion. A pattern seen 10 or more times is flagged for review whatever its confidence."].filter(Boolean).join(" ");
+  pair.append(section("ov-when-section", "When patterns occurred", "Each dot is one time a Thread's triggers were crossed, on the day it happened.", strip, text("p", "brief-small", stripNote)));
+
+  const follow = document.createElement("div");
+  follow.className = "ov-follow";
+  for (const f of data.followUps) {
+    const row = document.createElement("div");
+    row.className = "ov-follow-row";
+    row.append(text("span", "", f.label), text("span", "ov-follow-value", String(f.value)));
+    follow.append(row);
+  }
+  pair.append(section("ov-follow-section", "Decisions and follow-ups", "Where decided Threads stand. Counted from each Thread's status and review date.", follow,
+    text("p", "brief-small", "When a decision is made, its review date shows here so nothing is left open.")));
+  box.append(pair, text("p", "ov-footnote", data.footnote));
+}
+
+// A blue "when" tag for words already worked out ("Sep 20 and 22", "Sep 16 to 22").
+function dayTag(words) {
+  const tag = whenTag("2000-01-01");
+  tag.lastChild.textContent = words;
+  return tag;
+}
+
+// The small trend line: the trigger measure hour by hour, one stretch per occasion, with the
+// trigger as a dashed line and the hours that crossed every trigger as darker points.
+function trendLine(trend) {
+  const SVG = "http://www.w3.org/2000/svg";
+  const W = 180, H = 44, PAD = 4, GAP = 10;
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W);
+  svg.setAttribute("height", H);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", trend.text);
+  svg.classList.add("ov-spark");
+  const title = document.createElementNS(SVG, "title");
+  title.textContent = trend.text;
+  svg.append(title);
+  const points = trend.occasions.reduce((n, o) => n + o.length, 0);
+  if (points === 0 || !trend.max) {
+    const t = document.createElementNS(SVG, "text");
+    t.setAttribute("x", 0);
+    t.setAttribute("y", H / 2 + 4);
+    t.setAttribute("class", "ov-spark-none");
+    t.textContent = "No flow records found";
+    svg.append(t);
+    return svg;
+  }
+  const y = (v) => H - PAD - (v / trend.max) * (H - 2 * PAD);
+  const step = (W - 2 * PAD - GAP * (trend.occasions.length - 1)) / Math.max(1, points - trend.occasions.length);
+  const line = document.createElementNS(SVG, "line");
+  line.setAttribute("x1", 0);
+  line.setAttribute("x2", W);
+  line.setAttribute("y1", y(trend.trigger));
+  line.setAttribute("y2", y(trend.trigger));
+  line.setAttribute("class", "ov-spark-trigger");
+  svg.append(line);
+  let x = PAD;
+  for (const o of trend.occasions) {
+    const coords = o.map((p, i) => [x + i * step, y(p.value)]);
+    const path = document.createElementNS(SVG, "polyline");
+    path.setAttribute("points", coords.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" "));
+    path.setAttribute("class", "ov-spark-line");
+    svg.append(path);
+    o.forEach((p, i) => {
+      if (!p.crossed) return;
+      const dot = document.createElementNS(SVG, "circle");
+      dot.setAttribute("cx", coords[i][0].toFixed(1));
+      dot.setAttribute("cy", coords[i][1].toFixed(1));
+      dot.setAttribute("r", 2.5);
+      dot.setAttribute("class", "ov-spark-dot");
+      svg.append(dot);
+    });
+    x += (o.length - 1) * step + GAP;
+  }
+  return svg;
 }
 
 // ---------- Map: Timeline | Drivers (spec section 4; the data is worked out in signalsMap.js) ----------

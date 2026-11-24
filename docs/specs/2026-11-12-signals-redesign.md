@@ -265,5 +265,43 @@ selects it, the focus ring shows). At 1024 the records panel moves under the map
 Left over:
 
 - Staff input lane on the timeline comes with stage 5.
-- Stages 4 (overview) and 5 (corrections: storage design first, wait for the founder's OK) are
-  not started.
+
+### Stage 4: Overview — done (2026-11-23)
+
+What was built:
+
+- `src/signalsOverview.js` (tested in `tests/signalsOverview.test.js`, 14 tests): the headline,
+  the four counts, the "Needs your attention" rows with their trend lines, the "When patterns
+  occurred" strip, and the decisions and follow-ups. All counted by code from the Threads and
+  the records.
+- `src/signals-ui.js` and `src/index.html`: an Overview | Threads switch in the Signals toolbar,
+  remembered between visits (Overview the first time). A row's button opens that Thread on its
+  Summary tab. Opening the digest shows the Threads view.
+- `src/styles.css`, section "Signals: the Overview".
+
+Decisions made where the spec was silent:
+
+1. "Needs your review" counts Flagged Threads ("Flagged and not yet sent on"). "Safety-relevant"
+   and "Recurring" count open Threads only (not Closed or Not confirmed). Recurring = 2 or more
+   occasions, as in the mockup.
+2. "Flags today" counts flags raised today from the saved alert state, out of the daily limit in
+   `config.js` (3).
+3. Rows: Flagged Threads first, then the rest in the Thread list's order. The button reads
+   "Review pattern" (blue, as in the mockup) on a Flagged Thread and "Open Thread" otherwise.
+   A Safety-relevant tag is added to the row when code found a safety condition.
+4. The trend line is the same data as the Thread page's chart (the leading trigger measure by
+   hour, with the hour before and after), one stretch per occasion; darker points crossed every
+   trigger. Its full figures are read out for screen readers.
+5. The strip shows the 7 days ending on the latest occasion, because the test records are
+   from September, so "the last 7 days" would be empty. If the occasions spread over more than
+   a week it covers them all, up to 31 days, and says how many earlier ones aren't shown.
+6. "Decisions recorded" counts Threads in that status; "Outcome reviews due in 14 days" also
+   counts overdue ones still open; "Closed, with outcome recorded" needs an outcome.
+7. The headline says "your review" for both roles; only managers can send a Thread on.
+
+Checked in the preview (1440 and 1024 wide): light and dark mode, Manager and Front-line lead,
+the button opens the right Thread with keyboard focus on its title, no sideways page scroll.
+
+Left over:
+
+- Stage 5 (corrections: storage design first, wait for the founder's OK) is not started.
