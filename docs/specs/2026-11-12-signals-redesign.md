@@ -120,7 +120,8 @@ UI, then `npm test`, then a browser check against the mockup, then commit.
 
 ## Progress
 
-Handoff note, updated after each stage. Branch: `signals-redesign` (from `main`), not merged.
+Handoff note, updated after each stage. Branch: `signals-redesign` (from `main`), merged into
+`main` on 2026-11-23 (pull request #2, merge commit `208bbb6`).
 
 ### Stage 1: information styles — done (2026-11-12)
 
@@ -203,8 +204,8 @@ Decisions made where the spec was silent or didn't fit the data:
 Left over:
 
 - Checked later the same day in the preview: the hover help appears on hover, and the Evidence
-  and Options tabs read well in dark mode. Not checked: the Detail tab in dark mode, and the
-  hover help by keyboard focus (it uses the same style rule as hover).
+  and Options tabs read well in dark mode. The Detail tab in dark mode and the hover help by
+  keyboard focus were checked in the tidy-up (below).
 - Stages 3 (map), 4 (overview) and 5 (corrections: storage design first, wait for the founder's
   OK) are not started.
 
@@ -349,5 +350,20 @@ inputs and radio buttons).
 
 Left over:
 
-- Roles set up per customer (see the design): a separate piece of work after the redesign.
-- The redesign branch is not merged into `main`.
+- Roles set up per customer: done separately, pull request #3
+  (`docs/specs/2026-11-23-roles-per-customer.md`).
+- Not checked: a narrow window with the cause form open, and every step by keyboard alone.
+
+### Tidy-up after the merge (2026-11-23)
+
+Branch `redesign-tidy-up`, from `main` after pull requests #2 and #3.
+
+1. Checked in the preview, dark mode: the Detail tab with every section open (lowest text
+   contrast 4.81:1), and the hover help by keyboard (Tab reaches the "i", it shows a focus ring
+   and the help line).
+2. Fixed: in a window about 800 px wide the Signals toolbar squeezed the title "System signals"
+   into a column one word wide, because the toolbar couldn't wrap and had gained the
+   Overview/Threads switch and "Set up roles…". The toolbar now wraps, the title keeps the first
+   line, and the controls go underneath. At full width it is one line, as before.
+3. `docs/STATUS.md` gained a short section on the redesign and roles.
+4. 415 tests pass.
