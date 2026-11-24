@@ -243,3 +243,63 @@ test("record details: a record that isn't in the processed folder says so; repea
     { source_id: "HC-GONE-1", found: false, kind: "", when: "", title: "Record not found in the processed folder", text: "", values: [] },
   ]);
 });
+
+// ---------- Corrections (stage 5): staff input on the map ----------
+
+import { addCause, markRelevance, undoCorrection } from "../src/threads.js";
+const CORRECTED_AT = new Date("2026-11-12T09:14:00");
+function corrected() {
+  const t = thread();
+  t.history = [];
+  addCause(t, "Front-line lead", { text: "One physician short", timeRange: { start: "2026-09-20T15:00", end: "2026-09-20T18:00" }, reason: "Sick call not backfilled." }, CORRECTED_AT);
+  addCause(t, "Manager", { text: "Triage nurse covering two areas", driver: "secondary", reason: "Seen on the rota." }, CORRECTED_AT);
+  markRelevance(t, "Manager", { sourceId: "HC-CMP-4480", relevance: "unrelated", reason: "Machine repaired before 5 pm." }, CORRECTED_AT);
+  return t;
+}
+
+test("corrections: a marked record keeps its card, shows the mark, and says who marked it", () => {
+  const [first] = timelineData(corrected(), records, rules, NOW).occasions;
+  const parking = lane(first, "complaints").items.find((i) => i.source_ids[0] === "HC-CMP-4480");
+  assert.deepEqual(parking.mark, { id: "COR-3", relevance: "unrelated", words: "Unrelated", by: "Marked unrelated by Manager · Nov 12", reason: "Machine repaired before 5 pm." });
+  assert.equal(parking.relation, "not-cited", "the original relation is kept, to show faded");
+  const unmarked = lane(first, "complaints").items.find((i) => i.source_ids[0] === "HC-CMP-4471");
+  assert.equal(unmarked.mark, null);
+});
+
+test("corrections: a cause with a time range gets a Staff input lane, spanning its hours", () => {
+  const [first, second] = timelineData(corrected(), records, rules, NOW).occasions;
+  const staff = lane(first, "staff");
+  assert.equal(staff.label, "Staff input");
+  assert.deepEqual(staff.items.map(({ key, at, span, title, note, relation, correction_id }) => ({ key, at, span, title, note, relation, correction_id })), [
+    { key: "COR-1", at: 2, span: 4, title: "One physician short", note: "Added by Front-line lead · Nov 12 · not in the records", relation: "staff", correction_id: "COR-1" },
+  ]);
+  assert.equal(lane(second, "staff"), undefined, "no lane on an occasion the cause doesn't touch");
+  assert.equal(lane(first, "flow").items.length, 5);
+});
+
+test("corrections: 'Show Threadline's original' leaves every correction out", () => {
+  const [first] = timelineData(corrected(), records, rules, NOW, { original: true }).occasions;
+  assert.equal(lane(first, "staff"), undefined);
+  assert.ok(lane(first, "complaints").items.every((i) => i.mark === null));
+  const { columns } = driversData(corrected(), records, rules, NOW, { original: true });
+  assert.ok(columns.flatMap((c) => c.items).every((i) => i.trust_label !== "Experiential"));
+});
+
+test("corrections: added causes show in their drivers column, as staff input", () => {
+  const { columns } = driversData(corrected(), records, rules, NOW);
+  const primary = columns[1].items.at(-1);
+  const secondary = columns[2].items.at(-1);
+  assert.deepEqual({ id: primary.id, title: primary.title, sub: primary.sub, trust_label: primary.trust_label, dashed: primary.dashed, correction_id: primary.correction_id },
+    { id: "cause-COR-1", title: "One physician short", sub: "Added by Front-line lead · Nov 12 · not in the records", trust_label: "Experiential", dashed: false, correction_id: "COR-1" });
+  assert.equal(secondary.title, "Triage nurse covering two areas");
+});
+
+test("corrections: an undone correction disappears from the map", () => {
+  const t = corrected();
+  undoCorrection(t, "Manager", "COR-1", CORRECTED_AT);
+  undoCorrection(t, "Manager", "COR-3", CORRECTED_AT);
+  const [first] = timelineData(t, records, rules, NOW).occasions;
+  assert.equal(lane(first, "staff"), undefined);
+  assert.ok(lane(first, "complaints").items.every((i) => i.mark === null));
+  assert.ok(!driversData(t, records, rules, NOW).columns[1].items.some((i) => i.correction_id === "COR-1"));
+});

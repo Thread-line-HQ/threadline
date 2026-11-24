@@ -10,7 +10,7 @@
 
 import { isFlow, isPolicy, isQualitative, fieldName, safetyConditionsIn, SOURCE_TYPE_NAMES } from "./records.js";
 import { quoteProblem } from "./verify.js";
-import { isOpen, current } from "./threads.js";
+import { isOpen, current, relevanceMarks, RELEVANCE_WORDS } from "./threads.js";
 import { whenText } from "./signalsFormat.js";
 
 const HOUR = 60 * 60 * 1000;
@@ -173,6 +173,25 @@ export function keyQuotes(thread, records, rules, now = new Date()) {
   return quotes.sort((a, b) => Number(b.safety) - Number(a.safety) || a.time - b.time).map(({ time, ...q }) => q);
 }
 
+// The day a person did something, in plain words ("Nov 12"), from its saved time (local day).
+export function dayOfAction(iso, now = new Date()) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return whenText(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, now);
+}
+
+/**
+ * A person's mark on a record (stage 5), as the screens show it, or null if there is none, or
+ * if "Show Threadline's original" is on. The latest mark not undone wins (threads.js).
+ */
+export function markOf(thread, sourceId, now = new Date(), { original = false } = {}) {
+  if (original || !sourceId) return null;
+  const c = relevanceMarks(thread).get(sourceId);
+  if (!c) return null;
+  const words = RELEVANCE_WORDS[c.record.relevance];
+  return { id: c.id, relevance: c.record.relevance, words: capital(words), by: `Marked ${words} by ${c.role} · ${dayOfAction(c.time, now)}`, reason: c.reason };
+}
+
 const LOOKS_LIKE_AN_ID = /^[A-Z]{2,}(?:-[A-Za-z0-9]+)+$/;
 const NOT_FIT_TAG = "Not counted as support";
 
@@ -183,7 +202,7 @@ const NOT_FIT_TAG = "Not counted as support";
  * is known: it wasn't counted as support. (People mark relevance in the corrections stage.)
  * @returns {Array<{source_id, kind, title, text, when, note, tag}>}
  */
-export function recordsThatDontFit(thread, records, now = new Date()) {
+export function recordsThatDontFit(thread, records, now = new Date(), { original = false } = {}) {
   const byId = new Map(records.map((r) => [r.source_id, r]));
   const named = (entry) => records.filter((r) => new RegExp(`(?<![\\w-])${r.source_id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(entry)).map((r) => r.source_id);
   const rows = [];
@@ -210,7 +229,11 @@ export function recordsThatDontFit(thread, records, now = new Date()) {
       });
     }
   }
-  return rows;
+  // A person's mark (stage 5) replaces the neutral tag, shown as staff input.
+  return rows.map((row) => {
+    const mark = markOf(thread, row.source_id, now, { original });
+    return { ...row, tag: mark ? mark.words : row.tag, mark };
+  });
 }
 
 const ACTIONS = {
@@ -224,6 +247,7 @@ const ACTIONS = {
   confirm: "Confirm pattern",
   context: "Add context",
   mismatch: "Doesn't match what I see",
+  reopen: "Reopen Thread",
 };
 const MANAGER = {
   "Inferred": ["send", "info", "notreal"],
@@ -232,6 +256,8 @@ const MANAGER = {
   "Validated pattern": ["accept", "choose", "info"],
   "Decision recorded": ["review", "info"],
   "Outcome review due": ["outcome", "info"],
+  "Closed": ["reopen"],
+  "Not confirmed": ["reopen"],
 };
 const MAIN = new Set(["send", "accept", "review", "outcome", "confirm"]);
 
@@ -250,7 +276,8 @@ export function headerActions(thread, role) {
   if (role === "Front-line lead") {
     if (thread.status === "Under review") return { actions: list(["confirm", "context", "mismatch"]), note: "" };
     const waiting = ["Inferred", "Flagged"].includes(thread.status);
-    return { actions: list(isOpen(thread) ? ["context"] : []), note: waiting ? "Waiting for a manager to send this for front-line validation." : "" };
+    const shut = !isOpen(thread) ? `This Thread is ${thread.status}. Only a manager can reopen it.` : "";
+    return { actions: list(isOpen(thread) ? ["context"] : []), note: waiting ? "Waiting for a manager to send this for front-line validation." : shut };
   }
   return { actions: [], note: "Choose a role (top right) to act on this Thread." };
 }

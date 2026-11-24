@@ -1,6 +1,6 @@
 # Corrections: how they are stored (stage 5 design)
 
-Status: **founder's answers recorded (2026-11-23); the reopening rule still needs an OK.** No code is written for this yet.
+Status: **approved by the founder, 2026-11-23** (including the reopening rule). Built in stage 5.
 Parent spec: `docs/specs/2026-11-12-signals-redesign.md`, section 5. Mockup: `MapEdit.dc.html`.
 
 ## What this has to guarantee
@@ -127,23 +127,46 @@ Thread's status as it is.
 3. **Either role can undo any correction.** The undo is recorded with the role that pressed it.
 4. **Reword the mockup's lines** so they say what this build does. See "Wording" below.
 
-## Adding roles later (recommendation)
+## Roles set up per customer (later)
 
 Keep roles as a short **fixed list in one place**, not free text. A role does two jobs: it
 signs actions, and it decides what someone may do (only a Manager can send a Thread for
 validation; only a Front-line lead can confirm it). Free text would also let people type names,
 which the rules forbid.
 
-So, for later:
+Founder's direction (2026-11-23): across industries, **each customer (or the seller setting them
+up) will define their own roles, and change them over time.** So roles become setup data, like
+the trigger rules in `domain_rules.json`, rather than something written into the code.
 
-- Each new role, such as "Charge nurse", is one entry in the list, saying which of the two kinds
-  of permission it has (manager or front-line). The role picker reads the list.
-- A correction already stores the role as a plain word. A Thread signed "Charge nurse" later
-  needs no change to this shape, and old corrections stay as they are.
-- Nothing changes in this build. I'd add the list when there is a real third role to put in it,
-  because building the mechanism with nothing in it adds code nobody uses yet.
+How that should work, when it is built:
 
-## Reopening a Thread (proposal: needs your OK)
+- **A role list per site or domain**, kept with the rest of the setup. Each role has a name
+  ("Charge nurse", "Permit coordinator") and **one permission kind**: `manager` (sends Threads on,
+  decides, reopens) or `front-line` (confirms or rejects a pattern, adds context). The role picker
+  reads the list.
+- **The code checks the permission kind, never the role's name.** That is the one change needed
+  in `threads.js` and `signalsData.js`, where actions are gated today by the names "Manager" and
+  "Front-line lead".
+- **Only whoever sets the site up can change the list**, not anyone using the app; otherwise
+  someone could give themselves manager rights.
+- **Renaming or removing a role never rewrites the past.** Corrections and history keep the word
+  they were signed with. A removed role is still shown on old entries; it just can't be picked
+  any more.
+- **Role names, not people's names.** The setup screen says so, and a new role is checked the
+  same way other text is.
+- **Rules stay with permission kinds.** For example, "only someone with manager permission can
+  reopen" holds however many roles there are.
+
+What stage 5 does now to make this easy later:
+
+- Corrections store the role as a plain word, so a correction signed "Charge nurse" later fits
+  the same shape.
+- The new checks (who can correct, undo and reopen) go through one small helper that turns a role
+  into its permission kind. Today it knows the two roles; later it reads the list.
+- The role list itself, the setup screen and moving the existing checks over are a separate
+  piece of work after the redesign: it touches every role check, not only the Signals screens.
+
+## Reopening a Thread (approved)
 
 Today a Closed or Not confirmed Thread can't move at all (`threads.js`). Reopening is a new
 status rule. I propose:
@@ -162,8 +185,10 @@ status rule. I propose:
   one-line reason form, like "Not a real pattern" does.
 
 Detail for the build: today `decision` and `outcome` each hold one value. To keep the earlier
-one, a reopened Thread moves them into `earlier_decisions` (a list) when the new decision is
-recorded. The Thread file stays readable for older Threads that don't have the list.
+one, a reopened Thread moves them into `earlier_decisions` (a list) **at the moment it is
+reopened**, together with the review date and who reopened it, when and why. (Built this way
+rather than waiting for the next decision, so a reopened Thread never shows an old decision as
+if it were current.) The Thread file stays readable for older Threads that don't have the list.
 
 ## Wording
 

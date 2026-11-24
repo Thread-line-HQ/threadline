@@ -304,7 +304,50 @@ the button opens the right Thread with keyboard focus on its title, no sideways 
 
 Left over:
 
-- Stage 5 (corrections): the storage design is drafted in
-  `docs/specs/2026-11-23-corrections-storage.md`. The founder has answered its questions; the new
-  rule for reopening a Thread still needs an OK. No code
-  until it is approved.
+- Stage 5 is below.
+
+### Stage 5: Corrections and reopening — done (2026-11-23)
+
+Storage design, approved by the founder: `docs/specs/2026-11-23-corrections-storage.md`.
+
+What was built:
+
+- `src/threads.js` (tested in `tests/corrections.test.js`, 18 tests): `addCause`, `markRelevance`,
+  `undoCorrection`, `activeCorrections`, `relevanceMarks` and `reopenThread`, plus
+  `permissionOf` (each role's permission kind, so roles set up per customer can come later).
+  Corrections are a `corrections` list on the Thread. They never touch records, runs, windows,
+  files or the status, and they survive updates. Undo stamps a correction instead of removing it.
+- `src/signalsMap.js` and `src/signalsData.js` (6 more tests): a person's mark shows on the
+  timeline card (original faded, "Edited: marked unrelated by Manager · Nov 12") and replaces
+  "Not counted as support" on the Evidence tab. A cause with a time range gets a Staff input lane
+  spanning its hours, and every cause shows in its drivers column, in amber. "Show Threadline's
+  original" leaves all of them out.
+- `src/signals-ui.js`: on the Map tab, an Edit mode button for either role on open Threads, with
+  "+ Add a cause" (what, optional from and to, primary or secondary driver, reason). Selecting
+  a record in Edit mode offers the four marks with a reason. There's a Corrections list under the map
+  with Undo, the reworded "How corrections are used", and "Show Threadline's original" (a
+  per-person setting). On Closed and Not confirmed Threads, a manager sees "Reopen Thread", with
+  a reason form; it goes back to Under review.
+- `src/styles.css`, section "Signals: corrections on the Map tab".
+
+Decisions made where the design was silent:
+
+1. Edit mode is off whenever the page opens, and when you switch Thread or role.
+2. The earlier decision and outcome move to `earlier_decisions` at the moment of reopening
+   (noted in the design). The header lists them as "Before it was reopened…".
+3. "Reopen Thread" is a plain raised button, not blue: it is the only button there, and
+   reopening shouldn't look like the expected next step.
+4. A front-line lead on a closed Thread is told "Only a manager can reopen it."
+5. One test from stage 2 expected no buttons at all on Closed and Not confirmed Threads; it now
+   expects "Reopen Thread" for managers.
+
+Checked in the preview (1440 wide, light and dark): add a cause, mark a record, Undo, "Show
+Threadline's original" on and off, the drivers view, the mark on the Evidence tab, and
+Not confirmed, then Reopen, then Under review, with Edit mode back. Not checked: a narrow window
+with the cause form open, and every step by keyboard alone (the controls are ordinary buttons,
+inputs and radio buttons).
+
+Left over:
+
+- Roles set up per customer (see the design): a separate piece of work after the redesign.
+- The redesign branch is not merged into `main`.

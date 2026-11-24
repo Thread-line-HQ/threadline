@@ -11,9 +11,9 @@
 // Plain code, no AI, no drawing: signals-ui.js draws what these return.
 
 import { isFlow, isPolicy, isQualitative, fieldName, policiesFor, safetyConditionsIn, SOURCE_TYPE_NAMES } from "./records.js";
-import { current } from "./threads.js";
+import { current, activeCorrections } from "./threads.js";
 import { whenText, trustKind } from "./signalsFormat.js";
-import { metricsOf, triggerConditions, holds, recordsThatDontFit } from "./signalsData.js";
+import { metricsOf, triggerConditions, holds, recordsThatDontFit, markOf, dayOfAction } from "./signalsData.js";
 
 const HOUR = 60 * 60 * 1000;
 const HOURS_AROUND = 2;   // hours shown before and after a window (the engine looks this far for nearby records)
@@ -61,7 +61,7 @@ function intoRows(items) {
  * @returns {{ occasions: Array<{ when, hours, ticks, window: {from, to, label}, summary,
  *   lanes: Array<{ id, label, rows, items: Array<{ key, at, row, title, text, time, note, relation, safety, source_ids, value?, label?, others?, crossed? }> }> }> }}
  */
-export function timelineData(thread, records, rules, now = new Date()) {
+export function timelineData(thread, records, rules, now = new Date(), { original = false } = {}) {
   const conditions = triggerConditions(thread, rules);
   const [lead, ...rest] = metricsOf(thread, rules);
   const pack = rules?.[thread.domain] ?? {};
@@ -72,6 +72,9 @@ export function timelineData(thread, records, rules, now = new Date()) {
   const here = (r) => r.domain === thread.domain && r.location === thread.location;
   const nearMisses = records.some((r) => here(r) && r.source_type === "near_miss");
   const policies = policiesFor(thread.domain, thread.location, records);
+  // Staff input (stage 5): causes people added with a time range. Left out for "Show Threadline's original".
+  const causes = original ? [] : activeCorrections(thread).filter((c) => c.kind === "add_cause" && c.cause.time_range);
+  const addedBy = (c) => `Added by ${c.role} · ${dayOfAction(c.time, now)} · not in the records`;
 
   const occasions = thread.windows.map((w) => {
     const from = hourStart(w.start) - HOURS_AROUND * HOUR;
@@ -91,6 +94,7 @@ export function timelineData(thread, records, rules, now = new Date()) {
         others: rest.filter((m) => typeof r[m.metric] === "number").map((m) => `${m.text(r[m.metric])} ${m.label.toLowerCase()}`),
         crossed: conditions.every((c) => holds(r, c)),
         time: clockText(timeOf(r)), text: "", note: "", safety: false, source_ids: [r.source_id],
+        mark: markOf(thread, r.source_id, now, { original }),
       }));
 
     const events = records.filter((r) => shown(r) && isQualitative(r)).sort((a, b) => timeOf(a) - timeOf(b));
@@ -101,15 +105,35 @@ export function timelineData(thread, records, rules, now = new Date()) {
         title: r.title ?? capital(kindOf(r)), text: r.text ?? "", time: clockText(timeOf(r)),
         note: relation === "cited" ? r.source_id : relation === "not-fit" ? "Not counted as support" : "Not cited in the draft",
         safety: safetyConditionsIn([r], pack).length > 0, source_ids: [r.source_id],
+        mark: markOf(thread, r.source_id, now, { original }),
       };
     };
     const incidents = events.filter((r) => r.source_type !== "complaint").map(eventItem);
     const complaints = events.filter((r) => r.source_type === "complaint").map(eventItem);
     const policy = like ? policies.map((r) => ({
       key: r.source_id, at: 0, row: 0, relation: "policy", title: r.title ?? "Policy", text: r.text ?? "", time: "",
-      note: "Applies throughout", safety: false, source_ids: [r.source_id],
+      note: "Applies throughout", safety: false, source_ids: [r.source_id], mark: null,
     })) : [];
     policy.forEach((p, i) => { p.row = i; });
+
+    // A cause spans its hours (to the end of its last hour), clipped to the hours shown.
+    const staff = [];
+    const rowEnds = [];
+    for (const c of causes) {
+      const cs = hourStart(c.cause.time_range.start);
+      const ce = hourStart(c.cause.time_range.end) + HOUR;
+      if (ce <= from || cs >= to) continue;
+      const at = (Math.max(cs, from) - from) / HOUR;
+      const span = (Math.min(ce, to) - Math.max(cs, from)) / HOUR;
+      let row = rowEnds.findIndex((end) => end <= at);
+      if (row === -1) row = rowEnds.length;
+      rowEnds[row] = at + span;
+      staff.push({
+        key: c.id, at, span, row, relation: "staff", title: c.cause.text, text: c.reason,
+        time: whenText(c.cause.time_range, now), note: addedBy(c), safety: false, source_ids: [],
+        correction_id: c.id, trust_label: "Experiential", mark: null,
+      });
+    }
 
     const crossed = flow.filter((f) => f.crossed).length;
     const citedNearby = events.filter((r) => cited.has(r.source_id)).length;
@@ -130,6 +154,7 @@ export function timelineData(thread, records, rules, now = new Date()) {
         { id: "incidents", label: nearMisses ? "Incidents and near misses" : "Incidents", rows: intoRows(incidents), items: incidents },
         { id: "complaints", label: "Complaints", rows: intoRows(complaints), items: complaints },
         { id: "policy", label: "Policy", rows: Math.max(1, policy.length), items: policy },
+        ...(staff.length ? [{ id: "staff", label: "Staff input", rows: rowEnds.length, items: staff }] : []),
       ],
     };
   });
@@ -153,12 +178,12 @@ function recordsLine(ids, byId) {
  * anything Inferred or Suggested, are dashed.
  * @returns {{ columns: Array<{ id, label, items: Array<{ id, title, sub, trust_label, dashed, source_ids, option_id?, evidence_ids?, recommended? }> }> }}
  */
-export function driversData(thread, records, rules, now = new Date()) {
+export function driversData(thread, records, rules, now = new Date(), { original = false } = {}) {
   const run = current(thread);
   const analysis = run.steps.analysis ?? {};
   const byId = new Map(records.map((r) => [r.source_id, r]));
   const item = (id, title, sub, trust_label, source_ids = [], more = {}) => ({
-    id, title, sub, trust_label, dashed: trustKind(trust_label).dashed || (source_ids.length === 0 && !more.option_id), source_ids, ...more,
+    id, title, sub, trust_label, dashed: trustKind(trust_label).dashed || (source_ids.length === 0 && !more.option_id && !more.correction_id), source_ids, ...more,
   });
 
   const [lead] = metricsOf(thread, rules);
@@ -179,6 +204,13 @@ export function driversData(thread, records, rules, now = new Date()) {
     ...(analysis.compounding_factors ?? []).map((words, i) =>
       item(`compounding-${i}`, words, "Where small variations combine · no record cited", "Inferred")),
   ];
+
+  // Causes people added (stage 5), in the column they chose, as staff input.
+  for (const c of original ? [] : activeCorrections(thread).filter((x) => x.kind === "add_cause")) {
+    const added = item(`cause-${c.id}`, c.cause.text, `Added by ${c.role} · ${dayOfAction(c.time, now)} · not in the records`, "Experiential", [],
+      { correction_id: c.id, reason: c.reason, time_range: c.cause.time_range });
+    (c.cause.driver === "secondary" ? secondary : primary).push(added);
+  }
 
   const { options = [], recommendation } = run.steps.options ?? {};
   const changes = options.map((o) => {

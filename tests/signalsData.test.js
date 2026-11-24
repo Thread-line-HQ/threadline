@@ -160,14 +160,14 @@ test("don't fit: the draft's own wording is kept as a note; scoring labels in th
   const rows = recordsThatDontFit(worded, records, NOW);
   assert.equal(rows[0].source_id, "HC-CMP-4475");
   assert.equal(rows[0].note, "HC-CMP-4475: a compliment, the patient was seen quickly");
-  assert.deepEqual(rows[1], { source_id: null, kind: "", title: "", text: "", when: "", note: "Staffing that day is unknown", tag: "Not counted as support" });
+  assert.deepEqual(rows[1], { source_id: null, kind: "", title: "", text: "", when: "", note: "Staffing that day is unknown", tag: "Not counted as support", mark: null });
   assert.ok(!JSON.stringify(recordsThatDontFit(thread(), records, NOW)).includes("counter_evidence"));
   assert.ok(!JSON.stringify(rows).includes("eval_role"));
 });
 
 test("don't fit: an ID whose record can't be found is shown as it is, saying so", () => {
   const rows = recordsThatDontFit(thread({ notFit: ["HC-CMP-4480"] }), [], NOW);
-  assert.deepEqual(rows, [{ source_id: "HC-CMP-4480", kind: "", title: "Record not found in the processed folder", text: "", when: "", note: "", tag: "Not counted as support" }]);
+  assert.deepEqual(rows, [{ source_id: "HC-CMP-4480", kind: "", title: "Record not found in the processed folder", text: "", when: "", note: "", tag: "Not counted as support", mark: null }]);
 });
 
 // ---------- The header's actions: the current role's, with one main action at most ----------
@@ -181,8 +181,8 @@ test("actions: a manager's buttons follow the status, and only one is the main a
   assert.deepEqual(ids(thread({ status: "Validated pattern" }), "Manager"), ["accept*", "choose", "info"]);
   assert.deepEqual(ids(thread({ status: "Decision recorded" }), "Manager"), ["review*", "info"]);
   assert.deepEqual(ids(thread({ status: "Outcome review due" }), "Manager"), ["outcome*", "info"]);
-  assert.deepEqual(ids(thread({ status: "Closed" }), "Manager"), []);
-  assert.deepEqual(ids(thread({ status: "Not confirmed" }), "Manager"), []);
+  assert.deepEqual(ids(thread({ status: "Closed" }), "Manager"), ["reopen"]); // stage 5: reopening (approved 2026-11-23)
+  assert.deepEqual(ids(thread({ status: "Not confirmed" }), "Manager"), ["reopen"]);
   for (const status of ["Inferred", "Flagged", "Under review", "Validated pattern", "Decision recorded", "Outcome review due", "Closed"]) {
     for (const role of ["Manager", "Front-line lead"]) {
       assert.ok(headerActions(thread({ status }), role).actions.filter((a) => a.primary).length <= 1, `${status}, ${role}`);
@@ -214,4 +214,30 @@ test("history: when it was flagged and how often it was updated, from the Thread
   twice.history.push({ time: "2026-11-11T12:00:00.000Z", status: "Flagged", by: "Threadline", type: "update", note: "New records" });
   assert.equal(historySummary(twice, NOW), "flagged Nov 10 · updated twice");
   assert.equal(historySummary(thread({ history: [{ time: "2026-11-10T12:00:00.000Z", status: "Inferred", by: "Threadline", note: "Noticed" }] }), NOW), "noticed Nov 10 · not updated yet");
+});
+
+// ---------- Corrections (stage 5): a person's mark replaces the neutral tag ----------
+
+import { markRelevance } from "../src/threads.js";
+
+test("records that don't fit: a person's mark replaces 'Not counted as support', shown as staff input", () => {
+  const t = thread();
+  markRelevance(t, "Front-line lead", { sourceId: "HC-CMP-4475", relevance: "points_other_way", reason: "A quiet hour before the surge." }, new Date("2026-11-12T10:00:00"));
+  const rows = recordsThatDontFit(t, records, NOW);
+  const marked = rows.find((r) => r.source_id === "HC-CMP-4475");
+  assert.equal(marked.tag, "Points the other way");
+  assert.deepEqual(marked.mark, { id: "COR-1", relevance: "points_other_way", words: "Points the other way", by: "Marked points the other way by Front-line lead · Nov 12", reason: "A quiet hour before the surge." });
+  assert.equal(rows.find((r) => r.source_id === "HC-CMP-4480").tag, "Not counted as support");
+  assert.equal(rows.find((r) => r.source_id === "HC-CMP-4480").mark, null);
+  const original = recordsThatDontFit(t, records, NOW, { original: true }).find((r) => r.source_id === "HC-CMP-4475");
+  assert.equal(original.tag, "Not counted as support");
+  assert.equal(original.mark, null);
+});
+
+test("header: a Closed or Not confirmed Thread offers a manager 'Reopen Thread', and nothing to a front-line lead", () => {
+  for (const status of ["Closed", "Not confirmed"]) {
+    assert.deepEqual(headerActions(thread({ status }), "Manager").actions, [{ id: "reopen", label: "Reopen Thread", primary: false }]);
+    assert.deepEqual(headerActions(thread({ status }), "Front-line lead").actions, []);
+    assert.match(headerActions(thread({ status }), "Front-line lead").note, /Only a manager can reopen/);
+  }
 });
