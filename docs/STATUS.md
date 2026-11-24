@@ -14,9 +14,9 @@ private repository can't have branch protection or rulesets.
 (pull request #2), roles per customer (#3) and the tidy-up (#4), described below. All data is
 synthetic.
 
-**Now:** repository restructure for Base44 (Base Code), on branch `repo-restructure` (not
-merged). Base44 rejected the repository because `@tauri-apps/cli` was in the root
-`package.json`. Step 3 (done 2026-11-24, awaiting the founder's review):
+**Repository restructure for Base44 (Base Code): merged into `main` on 2026-11-24** (branch
+`repo-restructure`). The founder chose to merge without a 3-run healthcare pass. Base44 had
+rejected the repository because `@tauri-apps/cli` was in the root `package.json`. What changed:
 
 - **Layout:** the root is a plain web project (Vite; no Tauri). The Mac app setup is in
   `desktop/` (`package.json` with `@tauri-apps/cli`, `src-tauri/`, `scripts/set-setup-passcode.js`).
@@ -66,7 +66,7 @@ merged). Base44 rejected the repository because `@tauri-apps/cli` was in the roo
 - **Root dependencies are registry-only (2026-11-24):** the unused `xlsx` package (from
   cdn.sheetjs.com) was removed; `src/extract.js` uses the vendored `src/vendor/xlsx.mjs`. A clean
   `npm ci`, web build and `npm test` in a fresh copy all work.
-- **Branch:** `repo-restructure` is pushed to GitHub (not merged).
+- **Branch:** `repo-restructure`, merged into `main` on 2026-11-24.
 - **Step 6, verify (2026-11-24, on `99a566b`):**
   - Saved tests: 420 of 420 pass, locally and on GitHub Actions.
   - Mac app: `cd desktop && npm run build` makes Threadline.app; it opens, shows Signals with
@@ -290,13 +290,14 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 
 ## Next steps
 
-1. Repository restructure for Base44 (in progress, 2026-11-24). Steps 0 to 6 are in the
-   founder's brief. Done: step 0 (remote), step 1 (report), step 2 (already done and merged on
-   2026-11-23), step 3 (branch `repo-restructure`), the retry-message labels, step 4 (sample-data
-   adapter and label), step 5 (guardrails), step 6 (verify; one healthcare pack run came back
-   Low, see above). Waiting on the founder: whether to run a 3-run healthcare pass before
-   merging, and the merge of `repo-restructure` into `main`. Also open: the check-function
-   stand-ins, and whether the sample names in the history scan are invented.
+1. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
+   without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
+   repository again. Still open: the check-function stand-ins
+   (`docs/specs/2026-11-24-web-check-stand-ins.md`); whether the sample names in the history
+   scan are invented; whether to rerun the healthcare scorecard (one pack run came back Low on
+   2026-11-24); and `safety-record-left-out` (issue 12, not merged) predates the restructure,
+   so it will need `main` merged into it before it can be merged (no engine file moved, so no
+   conflicts are expected).
 2. The founder confirms the one reading noted under issue 7 (whole-Thread wording may use the
    category phrase). Issue 7 itself is merged.
 3. When the founder asks: a design for issue 12 (a safety record left out).
