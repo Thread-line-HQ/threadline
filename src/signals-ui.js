@@ -866,7 +866,7 @@ function drawTimeline(main, thread, select) {
       for (const item of lane.items) {
         const b = lane.id === "flow"
           ? mapItem(item, `tm-flow${item.crossed ? " is-crossed" : ""}`, select,
-            stack(text("b", "tm-big", item.value), text("span", "", ` ${item.label}`)), ...item.others.map((v) => text("span", "tm-sub", v)))
+            text("b", "tm-big", item.value), ...item.others.map((v) => text("span", "tm-sub", v)))
           : mapItem(item, `tm-event tm-${item.relation}`, select, barMark(),
             stack(text("span", "tm-title", item.title), item.text ? text("span", "tm-sub", item.text) : null,
               reference([item.time, item.note, item.safety ? "safety-relevant" : ""].filter(Boolean).join(" · "))));
@@ -877,7 +877,10 @@ function drawTimeline(main, thread, select) {
         area.append(b);
         if (b.classList.contains("is-selected")) found = item;
       }
-      row.append(text("div", "tm-lane-label", lane.label), area);
+      const name = text("div", "tm-lane-label", lane.label);
+      // The flow cards show only figures; the lane says which measure the big number is.
+      if (lane.id === "flow" && lane.items.length) name.append(text("span", "tm-lane-note", `Big number: ${lane.items[0].label}`));
+      row.append(name, area);
       track.append(row);
     }
 

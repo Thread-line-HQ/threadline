@@ -225,7 +225,7 @@ Left over:
   also reworded ("Sep 20"); record IDs and file names that contain a date are left alone.
 - `main` (with the issue 7 change) was merged in first; all tests passed.
 
-### Stage 3: Map — built, browser check not finished (2026-11-13)
+### Stage 3: Map — done (2026-11-13; browser check finished 2026-11-23)
 
 What was built:
 
@@ -253,12 +253,17 @@ Decisions made where the spec was silent or didn't fit the data:
    to which.
 6. The old Cytoscape map is no longer shown. `src/threadMap.js` and the package are still there.
 7. The mockup's "Open the records" button in the side panel is not built.
+8. Flow cards show only figures ("130 min", "9 permits per inspector"); the lane label names
+   the measure the big number is ("Big number: mean inspection wait"). Repeating a long measure
+   name on every card cut the number off. Each hour gets at least 84 px; the timeline scrolls
+   sideways when the window is narrower.
 
-Left over (do these before calling stage 3 done):
+Checked in the preview (2026-11-23, 1440 and 1024 wide): drivers and timeline in light and dark
+mode, the second occasion opened, the Energy Thread, keyboard (Tab reaches each box, Enter
+selects it, the focus ring shows). At 1024 the records panel moves under the map.
 
-- Browser check: the timeline was checked in light mode and the drivers view in dark mode
-  (1440 wide). Not yet checked after the last layout change: drivers in light mode, timeline in
-  dark mode, the second occasion opened, the Energy Thread, a narrow window, keyboard use.
+Left over:
+
 - Staff input lane on the timeline comes with stage 5.
 - Stages 4 (overview) and 5 (corrections: storage design first, wait for the founder's OK) are
   not started.
