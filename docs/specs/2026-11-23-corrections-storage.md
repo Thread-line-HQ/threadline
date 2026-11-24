@@ -1,6 +1,6 @@
 # Corrections: how they are stored (stage 5 design)
 
-Status: **draft, waiting for the founder's OK.** No code is written for this yet.
+Status: **founder's answers recorded (2026-11-23); the reopening rule still needs an OK.** No code is written for this yet.
 Parent spec: `docs/specs/2026-11-12-signals-redesign.md`, section 5. Mockup: `MapEdit.dc.html`.
 
 ## What this has to guarantee
@@ -117,30 +117,72 @@ Thread's status as it is.
   stays visible, faded.
 - **Drivers.** An added cause shows in its chosen column in amber, as Experiential.
 
-## Questions for you
+## Founder's answers (2026-11-23)
 
-1. **Roles.** The mockup signs a correction "Charge nurse". The app has only two roles, Manager
-   and Front-line lead. Should corrections use those two, as I've assumed, or do you want more
-   specific roles? That would also change the role picker.
-2. **Which Threads can be corrected.** I suggest open Threads only, and read-only once a Thread is
-   Closed or Not confirmed. Or should corrections be allowed at any status?
-3. **Who can undo.** I suggest either role can undo any correction, and the undo is recorded with
-   the role that undid it. The alternative is that only the same role that made it can undo it.
-4. **The mockup's wording under "How corrections are used".** Two lines promise more than this
-   build does:
-   - "the next update starts from them": in this build, corrections carry forward and stay
-     shown, but the analysis doesn't use them.
-   - "becomes a reviewed example to test and improve the engine": that is future work.
+1. **Roles: the two existing roles, Manager and Front-line lead,** with room to add roles
+   later. See "Adding roles later" below.
+2. **Open Threads only.** Closed and Not confirmed Threads are read-only, **with a way to reopen
+   a Thread.** See "Reopening a Thread" below. This one changes the status rules, so it needs
+   your OK on the details.
+3. **Either role can undo any correction.** The undo is recorded with the role that pressed it.
+4. **Reword the mockup's lines** so they say what this build does. See "Wording" below.
 
-   I'd reword both to say what happens today, unless you want to keep them as a statement of
-   intent.
+## Adding roles later (recommendation)
+
+Keep roles as a short **fixed list in one place**, not free text. A role does two jobs: it
+signs actions, and it decides what someone may do (only a Manager can send a Thread for
+validation; only a Front-line lead can confirm it). Free text would also let people type names,
+which the rules forbid.
+
+So, for later:
+
+- Each new role, such as "Charge nurse", is one entry in the list, saying which of the two kinds
+  of permission it has (manager or front-line). The role picker reads the list.
+- A correction already stores the role as a plain word. A Thread signed "Charge nurse" later
+  needs no change to this shape, and old corrections stay as they are.
+- Nothing changes in this build. I'd add the list when there is a real third role to put in it,
+  because building the mechanism with nothing in it adds code nobody uses yet.
+
+## Reopening a Thread (proposal: needs your OK)
+
+Today a Closed or Not confirmed Thread can't move at all (`threads.js`). Reopening is a new
+status rule. I propose:
+
+- **Who:** Managers only. Moving Threads on is already the manager's job, and a front-line lead
+  who disagrees can ask a manager. Or both roles, if you prefer.
+- **Where it goes:** back to **Under review**, for both Closed and Not confirmed. A front-line
+  lead then looks at it again, and from there the usual path applies.
+- **A reason is required,** as for every other change of mind. It goes in the history with the
+  role and the time.
+- **Nothing is wiped.** The earlier decision, outcome and rejection reasons stay, in the Thread
+  and in its history. A new decision is added after them, rather than overwriting them.
+- **New records** can be added again once it's reopened, the same as any open Thread. The pipeline
+  still can't reopen a Thread by itself; only a person can.
+- **Button:** "Reopen Thread", in the header of a Closed or Not confirmed Thread. It opens a
+  one-line reason form, like "Not a real pattern" does.
+
+Detail for the build: today `decision` and `outcome` each hold one value. To keep the earlier
+one, a reopened Thread moves them into `earlier_decisions` (a list) when the new decision is
+recorded. The Thread file stays readable for older Threads that don't have the list.
+
+## Wording
+
+The mockup's panel "How corrections are used", reworded to say only what happens today:
+
+- Saved as staff input, signed with your role and the time. The records and Threadline's draft
+  are never changed.
+- They stay with this Thread and are shown again after every update. Threadline's analysis
+  doesn't use them yet.
+- Nothing you write here is sent to the AI.
 
 ## Tests to write first (once this is approved)
 
 - Each kind saves with role, time, reason and `Experiential`, and adds a history line.
 - Rejected: no role, a role outside `ROLES`, no reason, empty cause text, an unknown relevance,
-  a time range with start after end, or a correction on a closed Thread (if question 2 goes
-  that way).
+  a time range with start after end, or a correction on a Closed or Not confirmed Thread.
+- Reopening: only from Closed or Not confirmed, only by a Manager, reason required, goes to
+  Under review, keeps the earlier decision, outcome and rejections, and corrections can be
+  made again afterwards.
 - Runs, windows, files and records are unchanged after saving and after undo.
 - Corrections survive `updateThread`, and their IDs keep counting after an undo.
 - Undo sets `undone`, never removes the correction, and can't undo the same one twice.

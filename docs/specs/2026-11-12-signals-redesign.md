@@ -305,5 +305,6 @@ the button opens the right Thread with keyboard focus on its title, no sideways 
 Left over:
 
 - Stage 5 (corrections): the storage design is drafted in
-  `docs/specs/2026-11-23-corrections-storage.md`, with four questions for the founder. No code
+  `docs/specs/2026-11-23-corrections-storage.md`. The founder has answered its questions; the new
+  rule for reopening a Thread still needs an OK. No code
   until it is approved.
