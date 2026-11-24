@@ -53,6 +53,11 @@ export function verificationSummary(v) {
   }
   if (v.rationale === "shortened") parts.push("recommendation shortened to two sentences");
   if (v.learn_more === "relabelled") parts.push('a "Learn more" option that changed something was relabelled');
+  for (const s of v.safety_left_out?.left ?? []) {
+    parts.push(s.source_ids.length === 1
+      ? `${s.source_ids[0]} describes a safety-relevant condition (${s.label}) but the draft neither cites it nor lists it as not fitting`
+      : `none of the ${s.source_ids.length} records that show a safety-relevant condition (${s.label}) is cited in the draft`);
+  }
   for (const s of v.safety_not_fit?.left ?? []) {
     parts.push(`${s.source_id} describes a safety-relevant condition (${s.label}) but was listed as not fitting, even after a retry`);
   }
