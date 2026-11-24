@@ -58,12 +58,74 @@ merged). Base44 rejected the repository because `@tauri-apps/cli` was in the roo
     `samples/pharmacy-audit.xlsx`, and "RN J. Miller" in `samples/HC_Log_Shift_Change_2026-09-12.txt`.
     They look invented, to exercise the names check; to confirm.
     (ii) The founder's personal Gmail address is the author and committer email on most
-    commits, and was visible while the repository was public. Not a secret. Going forward,
-    the GitHub no-reply address could be used instead. History not rewritten.
+    commits, and was visible while the repository was public. Not a secret. History not
+    rewritten. Since 2026-11-24 this repository's own git settings use the name "Mohamed Elandry"
+    and an Outlook address for new commits (global git settings unchanged).
   - **Stand-ins proposed, not applied:** `docs/specs/2026-11-24-web-check-stand-ins.md`
     (the quote check worked out at build time; Roles setup hidden in the web build).
-- **Commands:** see the README, "Run it".
+- **Root dependencies are registry-only (2026-11-24):** the unused `xlsx` package (from
+  cdn.sheetjs.com) was removed; `src/extract.js` uses the vendored `src/vendor/xlsx.mjs`. A clean
+  `npm ci`, web build and `npm test` in a fresh copy all work.
 - **Branch:** `repo-restructure` is pushed to GitHub (not merged).
+- **Step 6, verify (2026-11-24, on `99a566b`):**
+  - Saved tests: 420 of 420 pass, locally and on GitHub Actions.
+  - Mac app: `cd desktop && npm run build` makes Threadline.app; it opens, shows Signals with
+    the saved Threads, and the chat view (Standard) renders with citations and sources.
+    `cd desktop && npm run dev` starts too: the debug app runs and Vite serves its page on
+    port 1420 (harmless warnings: two vendored libraries point to source-map files that aren't
+    vendored).
+  - Web build: `npm run build`, served with `npm run preview`. It shows the "Sample data"
+    label, has no console errors, and loads nothing but its own files. `dist/` has no prompt,
+    schema or exact retry wording.
+  - **One healthcare scorecard pass** (`docs/eval/2026-11-24`, 1 run) against the Nov 12
+    baseline (`docs/eval/2026-11-12`, 3 runs):
+
+    | | Nov 12 (3 runs) | Nov 24 (1 run) |
+    | --- | --- | --- |
+    | Hard pass: pack / update | 3 of 3 / 3 of 3 | **0 of 1** / 1 of 1 |
+    | Failed hard check | none | pack: pattern confidence **Low** (answer key: Medium) |
+    | HC-INC-99102 cited (pack and update) | 5 of 6 | 2 of 2 |
+    | Safety record listed as not fitting, fixed on the retry | 1 / 1 | 1 / 0 |
+    | Decoys cited; counter-evidence cited as support | 0; 0 | 0; 0 |
+    | Retries per run: pack / update | 1.3 / 3.0 | 3.0 / 2.0 |
+    | Time windows with a cited record (update) | 5 of 6 | 2 of 2 |
+    | Seconds per run: pack / update | 645 / 775 | 889 / 918 |
+
+    The Low is the first non-Medium first answer in 24 saved healthcare runs. The model gave
+    it after the safety-record retry ("…the other incident and complaint records do not fit
+    the pattern"); no code check lowered it. The restructure changed no engine file. Since
+    Nov 12, the engine changed only in the Nov 23 merges: the names check moved to
+    `src/names.js` (same patterns, checked) and `src/threads.js` gained corrections and
+    reopening. Neither touches the prompts or what the model is sent. So model variance is
+    the likely cause, but one run can't show it. A 3-run healthcare pass (about 75 minutes)
+    would compare like for like.
+
+## Layout and commands (since 2026-11-24)
+
+| Folder | What it is |
+| --- | --- |
+| `/` (root) | A plain web project (Vite). No Tauri. |
+| `src/` | The screens and the engine, together. `AGENTS.md` lists which files are which |
+| `web/` | The web build's entry: Signals screens with saved sample results, no engine |
+| `desktop/` | The Mac app: `package.json` (Tauri tools), `src-tauri/`, `scripts/set-setup-passcode.js` |
+| `tests/`, `data/`, `docs/eval/`, `scripts/eval/` | Saved tests, synthetic data and packs, scorecards |
+
+```bash
+npm install && (cd desktop && npm install)   # first time only
+
+npm test                       # the saved tests (no AI); also run by GitHub Actions on every push
+npm run eval -- --pack healthcare --runs 1   # one scorecard pass (needs Ollama with command-r)
+
+npm run dev                    # web, sample data: http://localhost:5173
+npm run build                  # web: dist/ (the build stops if engine code gets in)
+npm run preview                # serve the built dist/
+
+cd desktop && npm run dev      # the Mac app, live-reloading src/
+cd desktop && npm run build    # Threadline.app in desktop/src-tauri/target/release/bundle/macos/
+cd desktop && npm run set-passcode   # the seller sets the Roles setup passcode
+```
+
+`dist/` holds whichever build ran last (web or the Mac app's page). It isn't committed.
 
 ## What's built
 
@@ -231,8 +293,10 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 1. Repository restructure for Base44 (in progress, 2026-11-24). Steps 0 to 6 are in the
    founder's brief. Done: step 0 (remote), step 1 (report), step 2 (already done and merged on
    2026-11-23), step 3 (branch `repo-restructure`), the retry-message labels, step 4 (sample-data
-   adapter and label), step 5 (guardrails). Next: step 6 (verify), after the founder's OK. Open
-   founder decisions: the check-function stand-ins, and the two history-scan items.
+   adapter and label), step 5 (guardrails), step 6 (verify; one healthcare pack run came back
+   Low, see above). Waiting on the founder: whether to run a 3-run healthcare pass before
+   merging, and the merge of `repo-restructure` into `main`. Also open: the check-function
+   stand-ins, and whether the sample names in the history scan are invented.
 2. The founder confirms the one reading noted under issue 7 (whole-Thread wording may use the
    category phrase). Issue 7 itself is merged.
 3. When the founder asks: a design for issue 12 (a safety record left out).
