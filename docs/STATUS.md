@@ -1,9 +1,10 @@
-# Threadline status (2026-11-23)
+# Threadline status (2026-11-24)
 
 A one-page summary for picking the work back up. Pull request #1 (`verify-card-map`) was merged
 into `main` on 2026-11-09, and branch `safety-record-not-fit` on 2026-11-10 (merge commit
 `693b354`), and `numbers-check-false-alarms` on 2026-11-13 (merge commit `e13b3d6`). This
-branch: `safety-record-left-out` (issue 12), **not merged**. A separate branch, `signals-redesign`,
+branch: `safety-record-left-out` (issue 12), scored 2026-11-24, **not merged** (one energy run
+failed; see issue 14). A separate branch, `signals-redesign`,
 holds the Signals screen redesign (stages 1 to 3 of 5; see `docs/specs/2026-11-12-signals-redesign.md` on that branch). All data
 is synthetic.
 
@@ -77,6 +78,26 @@ Wording the old check would have refused and the new one kept: 13 pieces in 9 ru
 the kinds approved in the design, and none is a wrong figure: 4 map labels ("Flow Record
 1500"), 5 full timestamps ("between 2026-09-20T15:00 and 2026-09-20T18:00"), 2 years after a
 date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99102.
+
+On branch `safety-record-left-out` (issue 12), scored 2026-11-24 (`2026-11-24-2` healthcare,
+`2026-11-24-3` energy; `2026-11-24` is another session's 1-run check of main, without issue 12):
+
+| | Before (`2026-11-12`, `2026-11-12-2`) | With the issue 12 check |
+| --- | --- | --- |
+| Hard pass: healthcare pack / update / energy | 3 / 3 / 3 of 3 | 3 / 3 / **2** of 3 (energy run 1: confidence Low) |
+| Step errors | 0 | 0 |
+| HC-INC-99102 cited (pack and update) | 5 of 6 | **6 of 6** |
+| Safety record in neither list: asked on a first answer / left at the end | (no check) | 0 / 0 in all 12 runs |
+| Safety record listed as not fitting: asked (healthcare / energy) | 2 / 0 | 0 / 4 (all 4 fixed, energy run 1) |
+| Findings removed (healthcare / energy) | 0 / 1 | 0 / 0 |
+| Map labels removed; other wording replaced or removed | 0; 0 | 0; 0 |
+| Retries per run: pack / update / energy | 1.3 / 3.0 / 2.0 | 1.7 / 2.3 / 2.3 |
+| Minutes per run: pack / update / energy | 11 / 13 / 15 | 12 / 14 / 15 |
+| Good catch cited as support / named as not fitting | 0 of 3 / 2 of 3 | 0 of 3 / 2 of 3 |
+
+The new check never fired, so it changed nothing in these runs: the differences are the model
+varying from run to run. The merge conditions agreed with the founder (3 of 3 everywhere, retries
+and minutes no worse) were not met, so the branch is not merged.
 
 ## Open issues
 
@@ -161,11 +182,18 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
     rationale in 4 of 9. In energy, the good-catch report was cited for "Work started before
     zero-energy verification" on the first answer in 3 of 3 runs; the check from issue 11 caught
     each one (two fixed on the retry, one finding removed).
+14. **Confidence drops to Low after the not-fit retry (not sure yet).** Two runs failed the
+    confidence check on 2026-11-24, both with pattern confidence Low: `2026-11-24-3` energy run 1
+    (issue 12 code, though its check didn't fire) and `2026-11-24` healthcare run 1 (another
+    session, code `99a566b`, without issue 12). In both, the not-fit rule (issue 1) had asked
+    about safety records listed as not fitting on the first answer (4 in energy, 1 in
+    healthcare). Two cases only; not yet looked into.
 
 ## Next steps
 
-1. Issue 12 (a safety record left out): design approved 2026-11-23; built on branch
-   `safety-record-left-out`, to be scored overnight.
+1. Issue 12 (a safety record left out): built and scored on branch `safety-record-left-out`
+   (2026-11-24); not merged, because energy passed 2 of 3. Founder to decide: merge anyway,
+   or look into issue 14 first.
 2. Signals redesign: finish the stage 3 browser check, then stage 4, on branch
    `signals-redesign` (another session).
 3. Issue 13 (what retries are spent on) waits.
