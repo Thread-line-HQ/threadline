@@ -24,10 +24,23 @@ is synthetic.
   that describes it.
 - **Recurrence:** counts how often a pattern has been seen, and flags it for review at 10+
   occasions.
-- **Tests and scorecard:** 293 saved tests (`npm test`, no AI needed). `npm run eval` runs the
+- **Tests and scorecard:** 415 saved tests (`npm test`, no AI needed). `npm run eval` runs the
   benchmark packs through the real model and writes a scorecard to `docs/eval/<date>/`.
 - **Switches, off by default:** "numbers by reference" (the model writes figures as references and
   code fills in the values) and the stricter "Learn more" check.
+
+## Signals redesign and roles (merged into `main` on 2026-11-23)
+
+- **Signals redesign, all 5 stages:** pull request #2, merge commit `208bbb6`. An Overview
+  first; a Thread page with tabs (Summary, Evidence, Map, Options, Detail); the Map tab drawn
+  from the records as a timeline and a drivers view, in place of the old graph; corrections
+  (add a cause, mark how a record relates) saved as staff input beside the Thread and never sent
+  to the AI; and "Reopen Thread" for managers. Design and progress notes:
+  `docs/specs/2026-11-12-signals-redesign.md` and `docs/specs/2026-11-23-corrections-storage.md`.
+- **Roles set up per customer:** pull request #3. A role list per site, each role with a
+  permission kind (manager or front-line), a Roles setup screen locked with a passcode, and
+  every check by permission kind instead of role name. Design: `docs/specs/2026-11-23-roles-per-customer.md`.
+- 415 saved tests pass on `main` after both merges.
 
 ## Latest scorecard results (Command R, 3 runs per pack, numbers by reference off)
 
