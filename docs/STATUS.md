@@ -42,6 +42,26 @@ merged). Base44 rejected the repository because `@tauri-apps/cli` was in the roo
   stand-ins above. In the browser, a "Sample data" label and a one-line note show at the top
   (`web/main.js`, `web/sample.css`), and "Check now", the incoming folder and the benchmark
   pack buttons are hidden. Checked in the browser, light and dark, 900 px and wider.
+- **Step 5, guardrails (done 2026-11-24):**
+  - `AGENTS.md` (and `CLAUDE.md`, which points to it) lists by exact path what's protected
+    (engine, prompts, schemas, tests, eval packs, answer key, the retry-label mapping, build
+    guard and setup) and what other AI tools may change (screens, styles, sample-data display).
+    Anything on neither list needs the founder's approval. These rules are advisory only: GitHub
+    Free can't enforce them on a private repository.
+  - `.github/workflows/tests.yml` runs `npm test` on every push and pull request. These are
+    the saved tests only: no AI, no model, no installed packages.
+  - `.gitignore` now covers `.env` files, key files, local model files and build output.
+  - **History scan** (all 104 commits, all branches, 578 unique file versions): no keys,
+    tokens, private keys or credentials found. No file was ever committed and later deleted
+    (apart from the 2026-11-24 moves). Two things for the founder:
+    (i) person-like names in two sample files: "R. Okafor" and "L. Chen" in
+    `samples/pharmacy-audit.xlsx`, and "RN J. Miller" in `samples/HC_Log_Shift_Change_2026-09-12.txt`.
+    They look invented, to exercise the names check; to confirm.
+    (ii) The founder's personal Gmail address is the author and committer email on most
+    commits, and was visible while the repository was public. Not a secret. Going forward,
+    the GitHub no-reply address could be used instead. History not rewritten.
+  - **Stand-ins proposed, not applied:** `docs/specs/2026-11-24-web-check-stand-ins.md`
+    (the quote check worked out at build time; Roles setup hidden in the web build).
 - **Commands:** see the README, "Run it".
 - **Branch:** `repo-restructure` is pushed to GitHub (not merged).
 
@@ -211,8 +231,8 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 1. Repository restructure for Base44 (in progress, 2026-11-24). Steps 0 to 6 are in the
    founder's brief. Done: step 0 (remote), step 1 (report), step 2 (already done and merged on
    2026-11-23), step 3 (branch `repo-restructure`), the retry-message labels, step 4 (sample-data
-   adapter and label). Next: step 5 (guardrails, including stand-ins for the two check
-   functions the web build borrows), then step 6 (verify).
+   adapter and label), step 5 (guardrails). Next: step 6 (verify), after the founder's OK. Open
+   founder decisions: the check-function stand-ins, and the two history-scan items.
 2. The founder confirms the one reading noted under issue 7 (whole-Thread wording may use the
    category phrase). Issue 7 itself is merged.
 3. When the founder asks: a design for issue 12 (a safety record left out).

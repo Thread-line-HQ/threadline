@@ -1,5 +1,28 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
 **/src-tauri/target/
 **/src-tauri/gen/
+
+# Secrets and local settings: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local model files (Ollama and others): large, and never part of the repository
+*.gguf
+*.safetensors
+*.ggml
+*.onnx
+*.pt
+*.pth
+*.ckpt
+models/
+.ollama/
+
+# Mac
 .DS_Store
