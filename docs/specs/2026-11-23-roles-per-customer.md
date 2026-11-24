@@ -84,7 +84,7 @@ like the house-rules window people already know.
 ### Setting the passcode
 
 - The seller sets it while preparing the setup: the shipped `data/roles.json` carries its hash
-  (a small script, `scripts/set-setup-passcode.js`, writes it; no new dependencies).
+  (a small script, `scripts/set-setup-passcode.js`, now `desktop/scripts/set-setup-passcode.js`, writes it; no new dependencies).
 - A passcode needs at least 8 characters.
 - If the shipped setup has no passcode, the screen's first opening asks to create one, and warns
   that whoever creates it controls the roles.
@@ -143,7 +143,7 @@ could still edit them. SSO (below) is the real fix.
   entry is already signed with the role).
 - The people's-names check moved from `llm.js` into `src/names.js`, so model output and role
   names use the same one.
-- The browser preview (`scripts/preview/`) has the setup screen too; `?roles=healthcare` tries a
+- The browser preview (`scripts/preview/`, now `web/`) has the setup screen too; `?roles=healthcare` tries a
   Healthcare list of its own. Nothing there is saved to disk.
 - No new dependencies. Roles found in the records themselves (pressures, suggested reviewers)
   are a different thing and are not touched.

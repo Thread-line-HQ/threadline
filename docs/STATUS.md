@@ -1,11 +1,37 @@
-# Threadline status (2026-11-13)
+# Threadline status (2026-11-24)
 
-A one-page summary for picking the work back up. Pull request #1 (`verify-card-map`) was merged
-into `main` on 2026-11-09, and branch `safety-record-not-fit` on 2026-11-10 (merge commit
-`693b354`). This branch: `numbers-check-false-alarms`, pushed, scored on 2026-11-12, **not merged** (the
-founder decides). A separate branch, `signals-redesign`, holds the Signals screen redesign
-(stages 1 and 2 of 5; see `docs/specs/2026-11-12-signals-redesign.md` on that branch). All data
-is synthetic.
+A one-page summary for picking the work back up.
+
+**Repository:** <https://github.com/Thread-line-HQ/threadline> (private). It moved on 2026-11-24
+from the founder's personal account (`i-am-m-e/threadline`, which GitHub now redirects) to the
+holding organization Thread-line-HQ. The local checkout's `origin` points at the new address,
+and fetch and push both work there. The organization is on GitHub's Free plan, and on Free a
+private repository can't have branch protection or rulesets.
+
+**Merged into `main`:** pull request #1 (`verify-card-map`) on 2026-11-09;
+`safety-record-not-fit` on 2026-11-10 (merge commit `693b354`); `numbers-check-false-alarms`
+(issue 7) on 2026-11-13 (merge commit `e13b3d6`); and on 2026-11-23, the Signals redesign
+(pull request #2), roles per customer (#3) and the tidy-up (#4), described below. All data is
+synthetic.
+
+**Now:** repository restructure for Base44 (Base Code), on branch `repo-restructure` (not
+merged). Base44 rejected the repository because `@tauri-apps/cli` was in the root
+`package.json`. Step 3 (done 2026-11-24, awaiting the founder's review):
+
+- **Layout:** the root is a plain web project (Vite; no Tauri). The Mac app setup is in
+  `desktop/` (`package.json` with `@tauri-apps/cli`, `src-tauri/`, `scripts/set-setup-passcode.js`).
+  `src/` (screens and engine), `tests/`, `data/`, `docs/eval` and `scripts/eval` didn't move.
+- **One build path:** `vite.config.js` builds `dist/` in two modes. `npm run build` is the web
+  build (entry `web/`); `npm run build:desktop` is the Mac app's page (entry `src/index.html`).
+  Tauri's `frontendDist` is `../../dist`, and `desktop/`'s `npm run dev` / `npm run build` run the
+  root Vite through `beforeDevCommand` / `beforeBuildCommand`.
+- **The web build has no engine:** `src/storage.js` and `src/monitor.js` are swapped for
+  `web/sample-storage.js` (saved scorecard Threads and the synthetic packs; this replaces
+  `scripts/preview/`) and `web/no-engine.js`. The build stops if any of `src/model.js`, `llm.js`,
+  `pipeline.js`, `monitor.js`, `storage.js`, `passages.js`, `extract.js`, `prompts/` or
+  `schemas/` is pulled in. It also keeps only the Threads from saved runs (no answer-key grading),
+  and drops any passcode from `data/roles.json`.
+- **Commands:** see the README, "Run it".
 
 ## What's built
 
@@ -71,7 +97,7 @@ From branch `safety-record-not-fit`, now merged (healthcare; energy re-scored on
 | Retries per run (pack / update) | 2.7 / 2.7 | 2.7 / 2.7 |
 | Time per run | about 14–16 minutes | about 13–16 minutes |
 
-On branch `numbers-check-false-alarms` (issue 7), scored 2026-11-12 (`2026-11-12` healthcare,
+On branch `numbers-check-false-alarms` (issue 7, merged 2026-11-13), scored 2026-11-12 (`2026-11-12` healthcare,
 `2026-11-12-2` energy), against the last scorecards before it:
 
 | | Before (`2026-11-10`, `2026-11-09-2`) | With the issue 7 change |
@@ -117,7 +143,8 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 6. **Speed:** about 12–22 minutes per run, slower than the original 7–8 minutes, because of the
    extra checks and retries.
 7. **The numbers check was too strict** on times, dates and labels. **Changed on branch
-   `numbers-check-false-alarms` and scored on 2026-11-12:** no numbers complaint, and nothing
+   `numbers-check-false-alarms`, scored on 2026-11-12, merged into `main` on 2026-11-13
+   (`e13b3d6`):** no numbers complaint, and nothing
    removed or replaced by the numbers check, in 9 runs (table above). Side effect to judge: full
    timestamps in the model's wording ("between 2026-09-20T15:00 and…") are now kept as written,
    where before they cost a retry or were replaced by a plain line. In the 44 saved runs every
@@ -169,8 +196,11 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 
 ## Next steps
 
-1. The founder decides whether to merge `numbers-check-false-alarms` into `main`, and confirms
-   the one reading noted under issue 7 (whole-Thread wording may use the category phrase).
-2. When the founder asks: a design for issue 12 (a safety record left out).
-3. Signals redesign: stage 3 (the map) on branch `signals-redesign`.
+1. Repository restructure for Base44 (in progress, 2026-11-24). Steps 0 to 6 are in the
+   founder's brief. Done: step 0 (remote), step 1 (report), step 2 (already done and merged on
+   2026-11-23), step 3 (branch `repo-restructure`). Next: step 4 (the "Sample data" label and
+   browser mode for the rest of the screens), step 5 (guardrails), step 6 (verify).
+2. The founder confirms the one reading noted under issue 7 (whole-Thread wording may use the
+   category phrase). Issue 7 itself is merged.
+3. When the founder asks: a design for issue 12 (a safety record left out).
 4. Still not done: the app walkthrough (issue 10).

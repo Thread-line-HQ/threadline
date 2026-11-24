@@ -133,7 +133,7 @@ git push origin verify-card-map
 ## 5. The app (the founder clicks; Claude can't see the window)
 
 ```bash
-npm run dev
+cd desktop && npm run dev   # since 2026-11-24 the Mac app lives in desktop/
 ```
 
 This opens the Threadline window. Walk the founder through these, one at a time, and write down
