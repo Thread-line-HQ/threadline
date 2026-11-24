@@ -4,7 +4,16 @@
   "version": "0.1.0",
   "identifier": "com.threadline.desktop",
   "build": {
-    "frontendDist": "../src"
+    "frontendDist": "../../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": {
+      "script": "npm run dev:desktop",
+      "cwd": "../.."
+    },
+    "beforeBuildCommand": {
+      "script": "npm run build:desktop",
+      "cwd": "../.."
+    }
   },
   "app": {
     "withGlobalTauri": true,
@@ -35,7 +44,7 @@
       "icons/icon.png"
     ],
     "resources": {
-      "../data/": "data/"
+      "../../data/": "data/"
     }
   }
 }

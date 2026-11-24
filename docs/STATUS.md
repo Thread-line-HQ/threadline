@@ -1,11 +1,131 @@
-# Threadline status (2026-11-13)
+# Threadline status (2026-11-24)
 
-A one-page summary for picking the work back up. Pull request #1 (`verify-card-map`) was merged
-into `main` on 2026-11-09, and branch `safety-record-not-fit` on 2026-11-10 (merge commit
-`693b354`). This branch: `numbers-check-false-alarms`, pushed, scored on 2026-11-12, **not merged** (the
-founder decides). A separate branch, `signals-redesign`, holds the Signals screen redesign
-(stages 1 and 2 of 5; see `docs/specs/2026-11-12-signals-redesign.md` on that branch). All data
-is synthetic.
+A one-page summary for picking the work back up.
+
+**Repository:** <https://github.com/Thread-line-HQ/threadline> (private). It moved on 2026-11-24
+from the founder's personal account (`i-am-m-e/threadline`, which GitHub now redirects) to the
+holding organization Thread-line-HQ. The local checkout's `origin` points at the new address,
+and fetch and push both work there. The organization is on GitHub's Free plan, and on Free a
+private repository can't have branch protection or rulesets.
+
+**Merged into `main`:** pull request #1 (`verify-card-map`) on 2026-11-09;
+`safety-record-not-fit` on 2026-11-10 (merge commit `693b354`); `numbers-check-false-alarms`
+(issue 7) on 2026-11-13 (merge commit `e13b3d6`); and on 2026-11-23, the Signals redesign
+(pull request #2), roles per customer (#3) and the tidy-up (#4), described below. All data is
+synthetic.
+
+**Repository restructure for Base44 (Base Code): merged into `main` on 2026-11-24** (branch
+`repo-restructure`). The founder chose to merge without a 3-run healthcare pass. Base44 had
+rejected the repository because `@tauri-apps/cli` was in the root `package.json`. What changed:
+
+- **Layout:** the root is a plain web project (Vite; no Tauri). The Mac app setup is in
+  `desktop/` (`package.json` with `@tauri-apps/cli`, `src-tauri/`, `scripts/set-setup-passcode.js`).
+  `src/` (screens and engine), `tests/`, `data/`, `docs/eval` and `scripts/eval` didn't move.
+- **One build path:** `vite.config.js` builds `dist/` in two modes. `npm run build` is the web
+  build (entry `web/`); `npm run build:desktop` is the Mac app's page (entry `src/index.html`).
+  Tauri's `frontendDist` is `../../dist`, and `desktop/`'s `npm run dev` / `npm run build` run the
+  root Vite through `beforeDevCommand` / `beforeBuildCommand`.
+- **The web build has no engine:** `src/storage.js` and `src/monitor.js` are swapped for
+  `web/sample-storage.js` (saved scorecard Threads and the synthetic packs; this replaces
+  `scripts/preview/`) and `web/no-engine.js`. The build stops if any of `src/model.js`, `llm.js`,
+  `pipeline.js`, `monitor.js`, `storage.js`, `passages.js`, `extract.js`, `prompts/` or
+  `schemas/` is pulled in. It also keeps only the Threads from saved runs (no answer-key grading),
+  and drops any passcode from `data/roles.json`.
+- **Retry messages in the web build** (founder's decision, 2026-11-24): each exact retry
+  message in the sample Threads (run logs, and the reasons on removed items) becomes a short
+  label at build time, e.g. "Quote too short; retried once" (`web/retry-labels.js`, build time
+  only). The same applies to the messages in the web build's copy of the quote check
+  (`verify.js`). The Mac app keeps the full messages. All 223 messages in the 44 saved runs get
+  a specific label (`tests/retryLabels.test.js`). The review card question stays as is.
+- **Step 4, data adapter (done 2026-11-24):** the adapter works at build time. The Mac app's
+  build uses `src/storage.js` and the engine as before; the web build swaps in the sample
+  stand-ins above. In the browser, a "Sample data" label and a one-line note show at the top
+  (`web/main.js`, `web/sample.css`), and "Check now", the incoming folder and the benchmark
+  pack buttons are hidden. Checked in the browser, light and dark, 900 px and wider.
+- **Step 5, guardrails (done 2026-11-24):**
+  - `AGENTS.md` (and `CLAUDE.md`, which points to it) lists by exact path what's protected
+    (engine, prompts, schemas, tests, eval packs, answer key, the retry-label mapping, build
+    guard and setup) and what other AI tools may change (screens, styles, sample-data display).
+    Anything on neither list needs the founder's approval. These rules are advisory only: GitHub
+    Free can't enforce them on a private repository.
+  - `.github/workflows/tests.yml` runs `npm test` on every push and pull request. These are
+    the saved tests only: no AI, no model, no installed packages.
+  - `.gitignore` now covers `.env` files, key files, local model files and build output.
+  - **History scan** (all 104 commits, all branches, 578 unique file versions): no keys,
+    tokens, private keys or credentials found. No file was ever committed and later deleted
+    (apart from the 2026-11-24 moves). Two things for the founder:
+    (i) person-like names in two sample files: "R. Okafor" and "L. Chen" in
+    `samples/pharmacy-audit.xlsx`, and "RN J. Miller" in `samples/HC_Log_Shift_Change_2026-09-12.txt`.
+    They look invented, to exercise the names check; to confirm.
+    (ii) The founder's personal Gmail address is the author and committer email on most
+    commits, and was visible while the repository was public. Not a secret. History not
+    rewritten. Since 2026-11-24 this repository's own git settings use the name "Mohamed Elandry"
+    and an Outlook address for new commits (global git settings unchanged).
+  - **Stand-ins proposed, not applied:** `docs/specs/2026-11-24-web-check-stand-ins.md`
+    (the quote check worked out at build time; Roles setup hidden in the web build).
+- **Root dependencies are registry-only (2026-11-24):** the unused `xlsx` package (from
+  cdn.sheetjs.com) was removed; `src/extract.js` uses the vendored `src/vendor/xlsx.mjs`. A clean
+  `npm ci`, web build and `npm test` in a fresh copy all work.
+- **Branch:** `repo-restructure`, merged into `main` on 2026-11-24.
+- **Step 6, verify (2026-11-24, on `99a566b`):**
+  - Saved tests: 420 of 420 pass, locally and on GitHub Actions.
+  - Mac app: `cd desktop && npm run build` makes Threadline.app; it opens, shows Signals with
+    the saved Threads, and the chat view (Standard) renders with citations and sources.
+    `cd desktop && npm run dev` starts too: the debug app runs and Vite serves its page on
+    port 1420 (harmless warnings: two vendored libraries point to source-map files that aren't
+    vendored).
+  - Web build: `npm run build`, served with `npm run preview`. It shows the "Sample data"
+    label, has no console errors, and loads nothing but its own files. `dist/` has no prompt,
+    schema or exact retry wording.
+  - **One healthcare scorecard pass** (`docs/eval/2026-11-24`, 1 run) against the Nov 12
+    baseline (`docs/eval/2026-11-12`, 3 runs):
+
+    | | Nov 12 (3 runs) | Nov 24 (1 run) |
+    | --- | --- | --- |
+    | Hard pass: pack / update | 3 of 3 / 3 of 3 | **0 of 1** / 1 of 1 |
+    | Failed hard check | none | pack: pattern confidence **Low** (answer key: Medium) |
+    | HC-INC-99102 cited (pack and update) | 5 of 6 | 2 of 2 |
+    | Safety record listed as not fitting, fixed on the retry | 1 / 1 | 1 / 0 |
+    | Decoys cited; counter-evidence cited as support | 0; 0 | 0; 0 |
+    | Retries per run: pack / update | 1.3 / 3.0 | 3.0 / 2.0 |
+    | Time windows with a cited record (update) | 5 of 6 | 2 of 2 |
+    | Seconds per run: pack / update | 645 / 775 | 889 / 918 |
+
+    The Low is the first non-Medium first answer in 24 saved healthcare runs. The model gave
+    it after the safety-record retry ("…the other incident and complaint records do not fit
+    the pattern"); no code check lowered it. The restructure changed no engine file. Since
+    Nov 12, the engine changed only in the Nov 23 merges: the names check moved to
+    `src/names.js` (same patterns, checked) and `src/threads.js` gained corrections and
+    reopening. Neither touches the prompts or what the model is sent. So model variance is
+    the likely cause, but one run can't show it. A 3-run healthcare pass (about 75 minutes)
+    would compare like for like.
+
+## Layout and commands (since 2026-11-24)
+
+| Folder | What it is |
+| --- | --- |
+| `/` (root) | A plain web project (Vite). No Tauri. |
+| `src/` | The screens and the engine, together. `AGENTS.md` lists which files are which |
+| `web/` | The web build's entry: Signals screens with saved sample results, no engine |
+| `desktop/` | The Mac app: `package.json` (Tauri tools), `src-tauri/`, `scripts/set-setup-passcode.js` |
+| `tests/`, `data/`, `docs/eval/`, `scripts/eval/` | Saved tests, synthetic data and packs, scorecards |
+
+```bash
+npm install && (cd desktop && npm install)   # first time only
+
+npm test                       # the saved tests (no AI); also run by GitHub Actions on every push
+npm run eval -- --pack healthcare --runs 1   # one scorecard pass (needs Ollama with command-r)
+
+npm run dev                    # web, sample data: http://localhost:5173
+npm run build                  # web: dist/ (the build stops if engine code gets in)
+npm run preview                # serve the built dist/
+
+cd desktop && npm run dev      # the Mac app, live-reloading src/
+cd desktop && npm run build    # Threadline.app in desktop/src-tauri/target/release/bundle/macos/
+cd desktop && npm run set-passcode   # the seller sets the Roles setup passcode
+```
+
+`dist/` holds whichever build ran last (web or the Mac app's page). It isn't committed.
 
 ## What's built
 
@@ -71,7 +191,7 @@ From branch `safety-record-not-fit`, now merged (healthcare; energy re-scored on
 | Retries per run (pack / update) | 2.7 / 2.7 | 2.7 / 2.7 |
 | Time per run | about 14–16 minutes | about 13–16 minutes |
 
-On branch `numbers-check-false-alarms` (issue 7), scored 2026-11-12 (`2026-11-12` healthcare,
+On branch `numbers-check-false-alarms` (issue 7, merged 2026-11-13), scored 2026-11-12 (`2026-11-12` healthcare,
 `2026-11-12-2` energy), against the last scorecards before it:
 
 | | Before (`2026-11-10`, `2026-11-09-2`) | With the issue 7 change |
@@ -117,7 +237,8 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 6. **Speed:** about 12–22 minutes per run, slower than the original 7–8 minutes, because of the
    extra checks and retries.
 7. **The numbers check was too strict** on times, dates and labels. **Changed on branch
-   `numbers-check-false-alarms` and scored on 2026-11-12:** no numbers complaint, and nothing
+   `numbers-check-false-alarms`, scored on 2026-11-12, merged into `main` on 2026-11-13
+   (`e13b3d6`):** no numbers complaint, and nothing
    removed or replaced by the numbers check, in 9 runs (table above). Side effect to judge: full
    timestamps in the model's wording ("between 2026-09-20T15:00 and…") are now kept as written,
    where before they cost a retry or were replaced by a plain line. In the 44 saved runs every
@@ -169,8 +290,15 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
 
 ## Next steps
 
-1. The founder decides whether to merge `numbers-check-false-alarms` into `main`, and confirms
-   the one reading noted under issue 7 (whole-Thread wording may use the category phrase).
-2. When the founder asks: a design for issue 12 (a safety record left out).
-3. Signals redesign: stage 3 (the map) on branch `signals-redesign`.
+1. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
+   without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
+   repository again. Still open: the check-function stand-ins
+   (`docs/specs/2026-11-24-web-check-stand-ins.md`); whether the sample names in the history
+   scan are invented; whether to rerun the healthcare scorecard (one pack run came back Low on
+   2026-11-24); and `safety-record-left-out` (issue 12, not merged) predates the restructure,
+   so it will need `main` merged into it before it can be merged (no engine file moved, so no
+   conflicts are expected).
+2. The founder confirms the one reading noted under issue 7 (whole-Thread wording may use the
+   category phrase). Issue 7 itself is merged.
+3. When the founder asks: a design for issue 12 (a safety record left out).
 4. Still not done: the app walkthrough (issue 10).

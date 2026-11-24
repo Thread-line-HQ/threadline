@@ -2,9 +2,15 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "signals-preview",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["scripts/preview/server.js"],
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--strictPort"],
+      "port": 5173
+    },
+    {
+      "name": "web-build",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview", "--", "--port", "4173", "--strictPort"],
       "port": 4173
     }
   ]

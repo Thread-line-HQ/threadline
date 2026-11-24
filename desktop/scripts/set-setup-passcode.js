@@ -1,15 +1,15 @@
 // set-setup-passcode.js — the seller sets the Roles setup passcode before shipping.
 //
-//   node scripts/set-setup-passcode.js
+//   cd desktop && npm run set-passcode     (or: node desktop/scripts/set-setup-passcode.js)
 //
 // Asks for the passcode twice (it isn't shown, and isn't kept in your shell history), then
 // writes only its salted hash into data/roles.json. A passcode set here is newer than the one
 // on a customer's computer, so shipping it also resets a forgotten one. The roles themselves
 // are left as they are. See docs/specs/2026-11-23-roles-per-customer.md.
 import { readFileSync, writeFileSync } from "node:fs";
-import { setPasscode, readRoleSetup } from "../src/roles.js";
+import { setPasscode, readRoleSetup } from "../../src/roles.js";
 
-const FILE = new URL("../data/roles.json", import.meta.url);
+const FILE = new URL("../../data/roles.json", import.meta.url);
 
 /** Read one line from the terminal without showing what's typed. */
 function askHidden(question) {

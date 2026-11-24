@@ -68,10 +68,19 @@ The theme button (bottom of the sidebar, bottom of the rail, or Review's top bar
 
 Needs: Ollama running with `command-r` and `qwen3:8b` pulled (`ollama pull command-r`), Node.js, and Rust.
 
+The Mac app (the full product) lives in `desktop/`; the repository root is a plain web
+project. Both use one Vite build of the screens in `src/`.
+
 ```bash
-npm install        # first time only
-npm run dev        # opens the app window; edits to src/ reload it
-npm run build      # makes Threadline.app in src-tauri/target/release/bundle/macos/
+npm install                    # first time only, at the root
+(cd desktop && npm install)    # first time only: the Mac app's tools (Tauri)
+
+cd desktop && npm run dev      # opens the app window; edits to src/ reload it
+cd desktop && npm run build    # makes Threadline.app in desktop/src-tauri/target/release/bundle/macos/
+
+npm run dev        # web: the Signals screens with saved sample results, http://localhost:5173
+npm run build      # web: writes dist/ (no engine, prompts or schemas; the build checks this)
+npm test           # the saved tests (no AI needed)
 ```
 
 ## Checking findings against their records
@@ -193,7 +202,9 @@ them only with his approval. The design is in `docs/specs/2026-11-04-step1-tests
 | `src/config.js` | Signals settings: model, temperatures, monitor interval, daily flag cap |
 | `data/` | Synthetic benchmark packs, placeholder evidence, domain rules (packaged with the app) |
 | `src/vendor/` | Copied in as-is: pdf.js, mammoth, SheetJS, marked (Markdown → HTML), DOMPurify (strips unsafe HTML), Cytoscape + dagre, Geist fonts |
-| `src-tauri/` | The native Mac window wrapper (Rust, rarely needs touching) |
+| `desktop/` | The Mac app: `package.json` (Tauri tools), `src-tauri/` (the native window wrapper, Rust, rarely needs touching), `scripts/set-setup-passcode.js` |
+| `web/` | The web build's entry: the Signals screens with saved sample results, and stand-ins for `src/storage.js` and `src/monitor.js` so no engine code is bundled |
+| `vite.config.js` | One build for both: `npm run build` (web) and `npm run build:desktop` (the Mac app's page, run by `desktop/`) |
 
 ## How citations work
 

@@ -137,7 +137,7 @@ What was built:
 - `src/icons.js`: pin, calendar and info icons.
 - The Thread list and the Thread header already use the new pieces. The rest of the Thread page
   is unchanged until stage 2.
-- `scripts/preview/`: a browser preview of the real Signals screen, using Threads saved by
+- `scripts/preview/` (since 2026-11-24: `web/`, started with `npm run dev`, http://localhost:5173): a browser preview of the real Signals screen, using Threads saved by
   earlier scorecard runs and no model. Start it with `node scripts/preview/server.js`, then open
   `http://localhost:4173/scripts/preview/` (add `?theme=dark` or `?role=Manager`). Nothing is
   saved. No new packages.

@@ -102,9 +102,6 @@ export async function initSignals({ domainRules, showToast, discuss }) {
   rules = domainRules;
   toast = showToast;
   discussInThread = discuss;
-  schemas = Object.fromEntries(await Promise.all(
-    ["pattern", "analysis", "options", "reviewCard"].map(async (n) => [n, await (await fetch(`schemas/${n}.schema.json`)).json()])
-  ));
   try {
     evidenceLibrary = await storage.loadEvidenceLibrary();
   } catch {
@@ -184,6 +181,11 @@ async function checkNow({ quiet = false } = {}) {
   showProgress("Checking the incoming folder…");
   renderSignals();
   try {
+    // The step schemas are loaded on the first check, not at start-up: the web build has no
+    // engine and no schemas, and never runs a check.
+    schemas ??= Object.fromEntries(await Promise.all(
+      ["pattern", "analysis", "options", "reviewCard"].map(async (n) => [n, await (await fetch(`schemas/${n}.schema.json`)).json()])
+    ));
     const summary = await checkForSignals({
       io: storage.monitorIO, rules, schemas, config: SIGNALS_CONFIG, evidenceLibrary, onProgress: showProgress,
     });
