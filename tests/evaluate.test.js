@@ -126,3 +126,17 @@ test("the scorecard says how often a safety record was listed as not fitting, an
   assert.match(card, /## Healthcare pack[\s\S]*?\| Safety records listed as not fitting \| 2 asked about on a retry \(1 fixed; 1 left as the model wrote it: HC-INC-99102 in run 1\) \|/);
   assert.match(card, /## Healthcare update[\s\S]*\| Safety records listed as not fitting \| none \|/);
 });
+
+test("the scorecard says how often a safety record was left out of both lists, and where it was still left out (issue 12)", async () => {
+  const dir = outDir();
+  const leftOut = () => {
+    const p = fixtureSteps("rooming", 0).pattern;
+    return { ...p, supporting_evidence: p.supporting_evidence.filter((e) => e.source_id !== "HC-INC-99102") };
+  };
+  // Run 1: left out on both answers. Run 2: left out, then fixed on the retry.
+  const replay = replayAsk([leftOut(), leftOut(), ...four(0).slice(1), ...update(), leftOut(), ...four(0), ...update()]);
+  await runEvaluation(options(replay.ask, dir));
+  const card = readFileSync(join(dir, "scorecard.md"), "utf8");
+  assert.match(card, /## Healthcare pack[\s\S]*?\| Safety records in neither list \| 2 on a first answer; still in neither list at the end: HC-INC-99102 in run 1 \|/);
+  assert.match(card, /## Healthcare update[\s\S]*\| Safety records in neither list \| none \|/);
+});

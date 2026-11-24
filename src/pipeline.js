@@ -85,6 +85,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     rationale: "ok",
     learn_more: config.learnMoreCheck ? "ok" : "not checked",
     safety_not_fit: { asked: 0, left: [] },
+    safety_left_out: { asked: 0, left: [] },
   };
 
   // "Learn more" options must gather information (only when config.learnMoreCheck is on): the
@@ -223,6 +224,44 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       };
     });
   };
+  // Issue 12: a record that code matched to a safety-relevant condition must be accounted for.
+  // For a word-based condition (incident and complaint records), each matched record must be
+  // cited as support or listed as not fitting (by its ID, or in the condition's words: the
+  // not-fit rule above judges those). For a number-based condition, one cited flow row is
+  // enough. Otherwise one retry; after it, the answer is kept as the model wrote it and noted.
+  const isMetric = new Set((pack.safety_relevant_conditions ?? []).filter((c) => c.metric).map((c) => c.id));
+  const safetyLeftOut = (o) => {
+    const cited = new Set(o.supporting_evidence.map((e) => e.source_id));
+    const listed = new Set(o.evidence_that_does_not_fit.flatMap(namedIn));
+    const listedByWords = new Set(o.evidence_that_does_not_fit.flatMap((entry) => safetyConditionsClaimedBy(entry, pack).map((c) => c.id)));
+    return safetyHits.flatMap((h) => {
+      if (isMetric.has(h.id)) return h.source_ids.some((id) => cited.has(id)) ? [] : [{ source_ids: h.source_ids, label: h.label, metric: true }];
+      if (listedByWords.has(h.id)) return [];
+      return h.source_ids.filter((id) => !cited.has(id) && !listed.has(id)).map((id) => ({ source_ids: [id], label: h.label, metric: false }));
+    });
+  };
+  const leftOutPerAnswer = []; // how many each answer checked had
+  const leftOutLogged = new Set(); // already noted by remove() after the retry
+  const verifySafetyLeftOut = (o) => {
+    const gaps = safetyLeftOut(o);
+    leftOutPerAnswer.push(gaps.length);
+    return gaps.map((g) => {
+      const ids = g.source_ids.length > 3 ? `${g.source_ids.slice(0, 3).join(", ")} and ${g.source_ids.length - 3} more` : g.source_ids.join(", ");
+      return {
+        problem: g.metric
+          ? `None of the records that show a safety-relevant condition ("${g.label}") is cited (${ids}). ` +
+            "Cite at least one of them under supporting_evidence, with its values."
+          : `${ids} describes a safety-relevant condition ("${g.label}") and is in neither supporting_evidence nor evidence_that_does_not_fit. ` +
+            "Cite it under supporting_evidence, with its quote. List it under evidence_that_does_not_fit, by its ID, only if it shows the condition did not happen.",
+        remove: () => {
+          leftOutLogged.add(`${g.label}|${g.source_ids.join(",")}`);
+          return g.metric
+            ? `none of the records that show a safety-relevant condition ("${g.label}") is cited after the retry (${ids}; accepted as the model wrote it)`
+            : `${ids} describes a safety-relevant condition ("${g.label}") but is still in neither list after the retry (accepted as the model wrote it)`;
+        },
+      };
+    });
+  };
   const failingPerAnswer = []; // how many findings failed on each answer checked
   const verifyFindings = (o) => {
     failingPerAnswer.push(0);
@@ -259,6 +298,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       ...verifyFindings(o),
       ...verifyWindows(o),
       ...verifySafetyNotFit(o),
+      ...verifySafetyLeftOut(o),
       ...fieldIssues("pattern_statement", o, "pattern_statement", patternInputs, `Records suggest a possible pattern: ${pattern_type} at ${location}.`),
       ...VIGNETTE_PARTS.flatMap((key) =>
         fieldIssues(`possible_vignette.${key}`, o.possible_vignette, key, patternInputs, PLAIN)),
@@ -276,6 +316,18 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     // Safety records still listed as not fitting in the answer that was kept (one line per record and condition).
     const left = new Map(safetyNotFit(pattern).flatMap((h) => h.ids.map((id) => [`${id}|${h.label}`, { source_id: id, label: h.label }])));
     verification.safety_not_fit = { asked: notFitPerAnswer[0] ?? 0, left: [...left.values()] };
+  }
+  {
+    // Safety records in neither list in the answer that was kept: left out after the retry, or
+    // dropped when their finding was removed after it (the retry was already used).
+    const gaps = safetyLeftOut(pattern);
+    for (const g of gaps) {
+      if (leftOutLogged.has(`${g.label}|${g.source_ids.join(",")}`)) continue;
+      note("pattern", g.metric
+        ? `none of the records that show a safety-relevant condition ("${g.label}") is cited: they dropped out when findings were removed after the retry (accepted)`
+        : `${g.source_ids[0]} describes a safety-relevant condition ("${g.label}") but dropped out when its finding was removed after the retry; it is now in neither list (accepted)`);
+    }
+    verification.safety_left_out = { asked: leftOutPerAnswer[0] ?? 0, left: gaps.map(({ source_ids, label }) => ({ source_ids, label })) };
   }
   // Findings that failed on the answer before the last and didn't need removing from the last
   // one: the model fixed them or dropped them (it can't tell which).

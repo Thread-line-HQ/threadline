@@ -123,6 +123,15 @@ test("the summary says when a 'Learn more' option was relabelled", () => {
   assert.doesNotMatch(verificationSummary({ ...okVerification, learn_more: "ok" }), /Learn more/);
 });
 
+test("the summary notes a safety record left out of both lists after the retry (issue 12)", () => {
+  const one = { ...okVerification, safety_left_out: { asked: 1, left: [{ source_ids: ["HC-INC-99102"], label: "No monitored bed for a CTAS 1 or 2 arrival" }] } };
+  assert.match(verificationSummary(one), /; HC-INC-99102 describes a safety-relevant condition \(No monitored bed for a CTAS 1 or 2 arrival\) but the draft neither cites it nor lists it as not fitting\.$/);
+  const rows = { ...okVerification, safety_left_out: { asked: 1, left: [{ source_ids: ["HC-FLOW-20260920-1500", "HC-FLOW-20260920-1600"], label: "Waits after rooming over 60 minutes" }] } };
+  assert.match(verificationSummary(rows), /; none of the 2 records that show a safety-relevant condition \(Waits after rooming over 60 minutes\) is cited in the draft\.$/);
+  assert.doesNotMatch(verificationSummary({ ...okVerification, safety_left_out: { asked: 1, left: [] } }), /neither cites/);
+  assert.doesNotMatch(verificationSummary(okVerification), /neither cites/, "runs from before this check");
+});
+
 test("the summary notes a safety record still listed as not fitting after the retry", () => {
   const v = { ...okVerification, safety_not_fit: { asked: 1, left: [{ source_id: "HC-INC-99102", label: "No monitored bed for a CTAS 1 or 2 arrival" }] } };
   assert.match(verificationSummary(v), /; HC-INC-99102 describes a safety-relevant condition \(No monitored bed for a CTAS 1 or 2 arrival\) but was listed as not fitting, even after a retry\.$/);

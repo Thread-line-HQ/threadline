@@ -44,6 +44,7 @@ function mapAndCardLines(tallies, scored) {
     wordingLine(tallies),
     ...windowAndRationaleLines(scored),
     safetyNotFitLine(scored),
+    safetyLeftOutLine(scored),
     ...referenceLines(tallies),
   ];
 }
@@ -83,6 +84,21 @@ function safetyNotFitLine(scored) {
   const n = [...left.values()].reduce((sum, rs) => sum + rs.length, 0);
   const detail = n ? `: ${[...left].map(([id, rs]) => `${id} in run${rs.length === 1 ? "" : "s"} ${rs.join(", ")}`).join("; ")}` : "";
   return `| Safety records listed as not fitting | ${asked} asked about on a retry (${Math.max(0, asked - n)} fixed; ${n} left as the model wrote ${n === 1 ? "it" : "them"}${detail}) |`;
+}
+
+/** Safety records in neither list (issue 12): on a first answer, and still at the end. Run numbers count every run. */
+function safetyLeftOutLine(scored) {
+  const runs = scored.map((s, i) => ({ t: s.verification?.safety_left_out, run: i + 1 })).filter((x) => x.t);
+  if (runs.length === 0) return "| Safety records in neither list | n/a (runs from before this check) |";
+  const asked = runs.reduce((n, x) => n + x.t.asked, 0);
+  const left = new Map(); // record(s) → runs
+  for (const x of runs) for (const g of x.t.left) {
+    const key = g.source_ids.length === 1 ? g.source_ids[0] : `${g.source_ids.length} rows for "${g.label}"`;
+    left.set(key, [...(left.get(key) ?? []), x.run]);
+  }
+  if (asked === 0 && left.size === 0) return "| Safety records in neither list | none |";
+  const detail = left.size ? `still in neither list at the end: ${[...left].map(([id, rs]) => `${id} in run${rs.length === 1 ? "" : "s"} ${rs.join(", ")}`).join("; ")}` : "all fixed on the retry";
+  return `| Safety records in neither list | ${asked} on a first answer; ${detail} |`;
 }
 
 /** The rest of the text that describes the records (statement, vignette, lists, policy gap). */

@@ -111,6 +111,7 @@ test("findings that match their records pass, and the tally says so", async () =
     rationale: "ok",
     learn_more: "not checked",
     safety_not_fit: { asked: 0, left: [] },
+    safety_left_out: { asked: 0, left: [] },
   });
 });
 
@@ -706,6 +707,87 @@ test("safety record as not fitting (known limit): with no record id, a negative 
   const entry = "A crew waited and work was not started before zero-energy verification.";
   const { replay } = await runEnergy((s) => [withNotFit(s.pattern, entry), s.pattern]);
   assert.match(lastMessage(replay, 1), /describes a safety-relevant condition \("Work started before zero-energy verification"\), which EN-NM-20260920-01 records/);
+});
+
+// ---------- A safety record left out of both lists (issue 12, 2026-11-23) ----------
+// An incident or complaint record that safetyConditionsIn() matched to a word-based safety
+// condition must be cited as support or listed as not fitting. For a number-based condition one
+// cited flow row is enough. Otherwise one retry; if it is still left out (or drops out because
+// its finding was removed after the retry), the answer is kept as the model wrote it and noted.
+// In 2026-11-12 update run 2 the model left HC-INC-99102 out of both lists and no check noticed.
+
+/** The pattern with these records taken out of support (and not listed anywhere). */
+const leftOut = (pattern, ...ids) => ({ ...pattern, supporting_evidence: pattern.supporting_evidence.filter((e) => !ids.includes(e.source_id)) });
+const LONG_WAIT = "Waits after rooming over 60 minutes";
+const LONG_WAIT_ROWS = ["HC-FLOW-20260920-1500", "HC-FLOW-20260920-1600", "HC-FLOW-20260920-1700", "HC-FLOW-20260920-1800"];
+
+test("safety record left out: named in the retry with its condition; fixed on the retry, nothing is noted", async () => {
+  const { result, replay } = await run({ answers: (s) => [leftOut(s.pattern, "HC-INC-99102"), s.pattern, s.analysis, s.options, s.card] });
+  const retry = lastMessage(replay, 1);
+  assert.match(retry, /HC-INC-99102 describes a safety-relevant condition \("No monitored bed for a CTAS 1 or 2 arrival"\) and is in neither supporting_evidence nor evidence_that_does_not_fit\./);
+  assert.match(retry, /Cite it under supporting_evidence, with its quote\. List it under evidence_that_does_not_fit, by its ID, only if it shows the condition did not happen\./);
+  assert.ok(cites(result, "HC-INC-99102"));
+  assert.deepEqual(result.meta.verification.safety_left_out, { asked: 1, left: [] });
+});
+
+test("safety record left out: still left out after the retry, it is accepted as written and noted, and the run carries on", async () => {
+  const wrong = (s) => leftOut(s.pattern, "HC-INC-99102");
+  const { result } = await run({ answers: (s) => [wrong(s), wrong(s), s.analysis, s.options, s.card] });
+  assert.ok(!cites(result, "HC-INC-99102"), "code doesn't add the record itself");
+  assert.deepEqual(result.steps.pattern.evidence_that_does_not_fit, [], "nor list it as not fitting");
+  assert.deepEqual(result.meta.verification.safety_left_out, { asked: 1, left: [{ source_ids: ["HC-INC-99102"], label: MONITORED_BED }] });
+  assert.match(logText(result, "pattern"), /HC-INC-99102 describes a safety-relevant condition \("No monitored bed for a CTAS 1 or 2 arrival"\) but is still in neither list after the retry \(accepted as the model wrote it\)/);
+  assert.ok(result.steps.card, "the later steps still ran");
+});
+
+test("safety record left out: listed as not fitting, by its ID or in the condition's words, counts as accounted for", async () => {
+  // The not-fit rule (issue 1) asks about these; this check stays quiet.
+  const byId = await run({ answers: (s) => [listedNotFit(s.pattern, "HC-INC-99102"), s.pattern, s.analysis, s.options, s.card] });
+  assert.deepEqual(byId.result.meta.verification.safety_left_out, { asked: 0, left: [] });
+  assert.doesNotMatch(lastMessage(byId.replay, 1), /in neither supporting_evidence/);
+  const byWords = await run({ answers: (s) => [listedNotFit(s.pattern, "HC-INC-99102", "A CTAS 2 patient arrived, but there was no monitored bed available."), s.pattern, s.analysis, s.options, s.card] });
+  assert.deepEqual(byWords.result.meta.verification.safety_left_out, { asked: 0, left: [] });
+});
+
+test("safety record left out: for a number-based condition, one cited flow row is enough", async () => {
+  const oneRow = (s) => leftOut(s.pattern, ...LONG_WAIT_ROWS.filter((id) => id !== "HC-FLOW-20260920-1600"));
+  const { result, replay } = await run({ answers: (s) => [oneRow(s), s.analysis, s.options, s.card] });
+  assert.equal(replay.calls.length, 4, "no retry");
+  assert.deepEqual(result.meta.verification.safety_left_out, { asked: 0, left: [] });
+});
+
+test("safety record left out: a number-based condition with no cited row is named in the retry", async () => {
+  const { result, replay } = await run({ answers: (s) => [leftOut(s.pattern, ...LONG_WAIT_ROWS), s.pattern, s.analysis, s.options, s.card] });
+  assert.match(lastMessage(replay, 1), /None of the records that show a safety-relevant condition \("Waits after rooming over 60 minutes"\) is cited \(HC-FLOW-20260920-1500, HC-FLOW-20260920-1600, HC-FLOW-20260920-1700 and 1 more\)\. Cite at least one of them under supporting_evidence, with its values\./);
+  assert.deepEqual(result.meta.verification.safety_left_out, { asked: 1, left: [] });
+});
+
+test("safety record left out: a number-based condition still uncited after the retry is noted with all its rows", async () => {
+  const wrong = (s) => leftOut(s.pattern, ...LONG_WAIT_ROWS);
+  const { result } = await run({ answers: (s) => [wrong(s), wrong(s), s.analysis, s.options, s.card] });
+  assert.deepEqual(result.meta.verification.safety_left_out.left, [{ source_ids: LONG_WAIT_ROWS, label: LONG_WAIT }]);
+});
+
+test("safety record left out: its finding removed after the retry, it is noted as left out (the retry was already used)", async () => {
+  const invented = (s) => withEvidence(s.pattern, "HC-INC-99102", { finding: "3 patients waited for a monitored bed." });
+  const { result } = await run({ answers: (s) => [invented(s), invented(s), s.analysis, s.options, s.card] });
+  assert.equal(result.meta.verification.findings_removed[0].source_id, "HC-INC-99102");
+  assert.deepEqual(result.meta.verification.safety_left_out, { asked: 0, left: [{ source_ids: ["HC-INC-99102"], label: MONITORED_BED }] });
+  assert.match(logText(result, "pattern"), /HC-INC-99102 describes a safety-relevant condition \("No monitored bed for a CTAS 1 or 2 arrival"\) but dropped out when its finding was removed after the retry; it is now in neither list \(accepted\)/);
+});
+
+test("safety record left out: applies to update runs too", async () => {
+  const s = fixtureSteps("rooming", 1);
+  s.pattern = leftOut(s.pattern, "HC-INC-99102");
+  const { result } = await runUpdate(s); // the same answer again on the retry
+  assert.deepEqual(result.meta.verification.safety_left_out, { asked: 1, left: [{ source_ids: ["HC-INC-99102"], label: MONITORED_BED }] });
+  assert.match(logText(result, "pattern"), /HC-INC-99102 describes a safety-relevant condition .* still in neither list after the retry/);
+});
+
+test("safety record left out: records that match no safety condition can be left out freely (HC-CMP-4475, the decoys)", async () => {
+  const { result, replay } = await run();
+  assert.equal(replay.calls.length, 4, "no retry");
+  assert.deepEqual(result.meta.verification.safety_left_out, { asked: 0, left: [] });
 });
 
 // ---------- The safety condition's label as the finding (2026-11-09) ----------

@@ -11,8 +11,9 @@ private repository can't have branch protection or rulesets.
 **Merged into `main`:** pull request #1 (`verify-card-map`) on 2026-11-09;
 `safety-record-not-fit` on 2026-11-10 (merge commit `693b354`); `numbers-check-false-alarms`
 (issue 7) on 2026-11-13 (merge commit `e13b3d6`); and on 2026-11-23, the Signals redesign
-(pull request #2), roles per customer (#3) and the tidy-up (#4), described below. All data is
-synthetic.
+(pull request #2), roles per customer (#3) and the tidy-up (#4), described below; and on
+2026-11-24, `safety-record-left-out` (issue 12; energy passed 2 of 3, merged anyway by the
+founder's decision, see issue 14). All data is synthetic.
 
 **Repository restructure for Base44 (Base Code): merged into `main` on 2026-11-24** (branch
 `repo-restructure`). The founder chose to merge without a 3-run healthcare pass. Base44 had
@@ -211,6 +212,27 @@ the kinds approved in the design, and none is a wrong figure: 4 map labels ("Flo
 1500"), 5 full timestamps ("between 2026-09-20T15:00 and 2026-09-20T18:00"), 2 years after a
 date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99102.
 
+On branch `safety-record-left-out` (issue 12), scored 2026-11-24 (`2026-11-24-2` healthcare,
+`2026-11-24-3` energy; `2026-11-24` is another session's 1-run check of main, without issue 12):
+
+| | Before (`2026-11-12`, `2026-11-12-2`) | With the issue 12 check |
+| --- | --- | --- |
+| Hard pass: healthcare pack / update / energy | 3 / 3 / 3 of 3 | 3 / 3 / **2** of 3 (energy run 1: confidence Low) |
+| Step errors | 0 | 0 |
+| HC-INC-99102 cited (pack and update) | 5 of 6 | **6 of 6** |
+| Safety record in neither list: asked on a first answer / left at the end | (no check) | 0 / 0 in all 12 runs |
+| Safety record listed as not fitting: asked (healthcare / energy) | 2 / 0 | 0 / 4 (all 4 fixed, energy run 1) |
+| Findings removed (healthcare / energy) | 0 / 1 | 0 / 0 |
+| Map labels removed; other wording replaced or removed | 0; 0 | 0; 0 |
+| Retries per run: pack / update / energy | 1.3 / 3.0 / 2.0 | 1.7 / 2.3 / 2.3 |
+| Minutes per run: pack / update / energy | 11 / 13 / 15 | 12 / 14 / 15 |
+| Good catch cited as support / named as not fitting | 0 of 3 / 2 of 3 | 0 of 3 / 2 of 3 |
+
+The new check never fired, so it changed nothing in these runs: the differences are the model
+varying from run to run. The merge conditions agreed with the founder (3 of 3 everywhere, retries
+and minutes no worse) were not met; the founder chose to merge anyway (2026-11-24), since the
+check changed no answer, and to look into issue 14 next.
+
 ## Open issues
 
 1. ~~**HC-INC-99102 not cited**~~ **Fixed** (branch `safety-record-not-fit`, merged; cited in 6 of 6
@@ -257,9 +279,9 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
    its retry every time. Replaying the saved runs, all 20 items that were removed or replaced
    for these reasons would have been kept. Known limits: a range with no "am" or "pm" ("between
    3 and 6") is still refused; with numbers by reference on, nothing changes.
-   One reading to confirm with the founder: wording about the whole Thread (the pattern
-   statement, the vignette) may use the category phrase when one of the Thread's records was
-   matched to the condition.
+   Confirmed by the founder (2026-11-13): wording about the whole Thread (the pattern statement,
+   the vignette) may use the category phrase when one of the Thread's records was matched to
+   the condition by code.
 8. **Duplicate citation:** every healthcare run cites HC-FLOW-20260920-1500 twice. This is harmless,
    and the fix is deferred to its own change.
 9. **Numbers by reference:** not yet clearly better on this model. It stays off.
@@ -276,29 +298,43 @@ date ("September 20, 2026") and 2 uses of "CTAS 1 or 2 arrivals" about HC-INC-99
     so a negative finding ("work was not started before…") counts as a claim too. The
     prompt-wording change wasn't needed.
 
-12. **A safety record can be left out without any check noticing.** In `2026-11-12`, update
+12. ~~**A safety record can be left out without any check noticing.**~~ **Fixed** (branch
+    `safety-record-left-out`, merged 2026-11-24; scored in `2026-11-24-2` and `-3`, where the new
+    check never fired and HC-INC-99102 was cited in 6 of 6). In `2026-11-12`, update
     run 2, HC-INC-99102 was neither cited nor listed as not fitting; the run still passed, because
     update runs have no "must cite" check and the not-fit rule only looks at records that are
     listed. Since the fixes of 2026-11-09 and 10 this is 1 of 12 healthcare runs. Not caused by
-    the issue 7 change (the numbers check raised nothing in that run). No fix designed yet.
+    the issue 7 change (the numbers check raised nothing in that run). **Design approved by the
+    founder (2026-11-23):** an incident or complaint record that code matched to a safety
+    condition must be cited as support or listed as not fitting; for a number-based condition,
+    one cited flow row is enough. Otherwise one retry, saying why; this applies to update runs
+    too. If it is still left out after the retry, or the record drops out because the retry is
+    already used, the answer is kept as the model wrote it and the gap is recorded (evidence
+    checks in the app, the log, a scorecard row). No second retry, no answer key change.
+    Tried on all 65 saved runs: 7 final answers had the gap (3 healthcare pack, 4 update,
+    0 energy); in all 7 the step's one retry had already been used for something else.
 13. **What retries are spent on now** (`2026-11-12`, `2026-11-12-2`): a policy quote shorter than
     four words ("immediate access") in 8 of 9 runs; the second time window not cited on the first
     answer in 3 of 3 update runs (still uncited after the retry in one); a three-sentence
     rationale in 4 of 9. In energy, the good-catch report was cited for "Work started before
     zero-energy verification" on the first answer in 3 of 3 runs; the check from issue 11 caught
     each one (two fixed on the retry, one finding removed).
+14. **Confidence drops to Low after the not-fit retry (not sure yet).** Two runs failed the
+    confidence check on 2026-11-24, both with pattern confidence Low: `2026-11-24-3` energy run 1
+    (issue 12 code, though its check didn't fire) and `2026-11-24` healthcare run 1 (another
+    session, code `99a566b`, without issue 12). In both, the not-fit rule (issue 1) had asked
+    about safety records listed as not fitting on the first answer (4 in energy, 1 in
+    healthcare). Two cases only; not yet looked into.
 
 ## Next steps
 
-1. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
+1. Issue 14 (confidence drops to Low after the not-fit retry): look into it next (founder,
+   2026-11-24).
+2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins
    (`docs/specs/2026-11-24-web-check-stand-ins.md`); whether the sample names in the history
    scan are invented; whether to rerun the healthcare scorecard (one pack run came back Low on
-   2026-11-24); and `safety-record-left-out` (issue 12, not merged) predates the restructure,
-   so it will need `main` merged into it before it can be merged (no engine file moved, so no
-   conflicts are expected).
-2. The founder confirms the one reading noted under issue 7 (whole-Thread wording may use the
-   category phrase). Issue 7 itself is merged.
-3. When the founder asks: a design for issue 12 (a safety record left out).
+   2026-11-24; see issue 14).
+3. Issue 13 (what retries are spent on) waits.
 4. Still not done: the app walkthrough (issue 10).
