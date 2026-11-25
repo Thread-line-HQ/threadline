@@ -525,7 +525,8 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
 8. **Duplicate citation:** every healthcare run cites HC-FLOW-20260920-1500 twice. This is harmless,
    and the fix is deferred to its own change.
 9. **Numbers by reference:** not yet clearly better on this model. It stays off.
-10. **App walkthrough** (step 5 of `docs/TESTING-ON-MAC.md`) hasn't been done yet.
+10. **App walkthrough** (step 3 of `docs/TESTING-ON-MAC.md`) hasn't been done yet. The guide
+    was rewritten to the current screens on 2026-11-25 (branch `walkthrough-guide`).
 11. ~~**Good-catch report cited as support**~~ **Fixed** by `f98c201`. In `2026-11-05-2` the
     model cited EN-INC-20260920-06 in all 3 energy runs for "Work started before zero-energy
     verification"; the record says the crew did not begin work until sign-off was complete. The
@@ -655,5 +656,6 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    (`docs/specs/2026-11-24-web-check-stand-ins.md`); whether the sample names in the history
    scan are invented; whether to rerun the healthcare scorecard (one pack run came back Low on
    2026-11-24; see issue 14).
-3. Still not done: the app walkthrough (issue 10). The guide's step 5 is to be checked against
-   the new Signals screens (pull requests #5 to #9) first.
+3. Still not done: the app walkthrough (issue 10). The guide (`docs/TESTING-ON-MAC.md`) now
+   matches the current screens (rewritten 2026-11-25, branch `walkthrough-guide`). It needs about
+   35 to 45 minutes of model time, with the founder at the keyboard.
