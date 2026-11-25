@@ -33,6 +33,7 @@ import { markOf, dayOfAction } from "./signalsData.js";
 import { readRoleSetup, pickableRoles, DEFAULT_ROLES } from "./roles.js";
 import { openRolesSetup } from "./roles-setup-ui.js";
 import { numberTiles, chartData, keyQuotes, recordsThatDontFit, headerActions, historySummary } from "./signalsData.js";
+import guideText from "../docs/guide-signals.md?raw"; // the Help view shows the guide as written, so it can't drift
 
 const $ = (id) => document.getElementById(id);
 let threads = [];          // all Signals Threads, newest first
@@ -53,6 +54,7 @@ let view = readSetting("signalsView", "overview"); // "overview" or "threads" (r
 let tab = readSetting("signalsTab", "summary"); // the open tab on the Thread page
 const openOptions = new Set(); // options whose full reasoning is open
 let ovFilter = { domain: "", status: "", safety: false, ...readJsonSetting("signalsOverviewFilter") }; // Overview list filters (remembered)
+let activityWho = ""; // the Activity view: "" (everyone), "people" or "threadline"
 let rules, schemas, evidenceLibrary, toast, discussInThread;
 
 // ---------- Roles (set up per customer: docs/specs/2026-11-23-roles-per-customer.md) ----------
@@ -234,11 +236,12 @@ export function renderSignals() {
   $("signals-volume").title = "Alert volume: flags raised and digest items in the last 7 days";
   $("signals-digest").classList.toggle("is-active", showingDigest);
   renderViewSwitch();
-  const overview = view === "overview" && !showingDigest;
-  $("signals-overview").hidden = !overview;
-  document.querySelector(".signals-body").hidden = overview;
-  if (overview) {
-    renderOverview();
+  // Overview, Activity and Help fill the page; Threads is the list beside the Thread page.
+  const fullPage = ["overview", "activity", "help"].includes(view) && !showingDigest;
+  $("signals-overview").hidden = !fullPage;
+  document.querySelector(".signals-body").hidden = fullPage;
+  if (fullPage) {
+    ({ overview: renderOverview, activity: renderActivity, help: renderHelp })[view]();
     return;
   }
   // On a phone-sized window the list and the Thread page take turns (styles.css): this says which.
@@ -902,7 +905,7 @@ function contextNotes(thread) {
 }
 
 // ---------- Overview (spec section 2; every number is counted in signalsOverview.js) ----------
-const SIGNALS_VIEWS = [["overview", "Overview"], ["threads", "Threads"]];
+const SIGNALS_VIEWS = [["overview", "Overview"], ["threads", "Threads"], ["activity", "Activity"], ["help", "Help"]];
 
 // The Overview | Threads switch in the toolbar. They navigate, so they are flat.
 function renderViewSwitch() {
@@ -1060,6 +1063,149 @@ function renderOverview() {
   pair.append(section("ov-follow-section", "Decisions and follow-ups", "Where decided Threads stand. Counted from each Thread's status and review date.", follow,
     text("p", "brief-small", "When a decision is made, its review date shows here so nothing is left open.")));
   box.append(pair, text("p", "ov-footnote", data.footnote));
+}
+
+// ---------- Activity: everything that happened to every Thread, newest first ----------
+// Straight from each Thread's own history (threads.js writes it): who acted (a role, never a
+// name, or Threadline), what the status was, and the note. Nothing is summarised or counted.
+const ACTIVITY_WHO = [["", "Everyone"], ["people", "People"], ["threadline", "Threadline"]];
+function renderActivity() {
+  const box = $("signals-overview");
+  box.innerHTML = "";
+  const all = threads.flatMap((t) => (t.history ?? []).map((h) => ({ ...h, thread: t })))
+    .sort((a, b) => String(b.time).localeCompare(String(a.time)));
+  const shown = all.filter((h) => !activityWho || (activityWho === "threadline") === (h.by === "Threadline"));
+
+  const head = document.createElement("div");
+  head.className = "ov-head";
+  const titles = document.createElement("div");
+  titles.append(text("div", "meta-context", "Activity"), titleLine("What happened, and who did it", "h2"));
+  head.append(titles);
+  box.append(head, text("p", "brief-small", "Every step on every Thread, newest first, from each Thread's own history. People are shown by their role, never by name."));
+
+  const who = document.createElement("div");
+  who.className = "mode-switch ov-who";
+  who.setAttribute("role", "tablist");
+  who.setAttribute("aria-label", "Whose activity");
+  for (const [id, label] of ACTIVITY_WHO) {
+    const b = text("button", "mode-option", label);
+    b.type = "button";
+    b.dataset.focus = `activity-who-${id || "all"}`;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(activityWho === id));
+    b.onclick = () => {
+      activityWho = id;
+      renderSignals();
+      $("signals-overview").querySelector(`[data-focus="${b.dataset.focus}"]`)?.focus();
+    };
+    who.append(b);
+  }
+
+  const list = document.createElement("div");
+  list.className = "act-list";
+  if (shown.length === 0) list.append(text("p", "brief-small", all.length ? "Nothing here for this filter." : "No activity yet."));
+  let day = "";
+  for (const h of shown) {
+    const d = dayOfAction(h.time);
+    if (d !== day) {
+      day = d;
+      list.append(text("h3", "act-day", d || "Date not recorded"));
+    }
+    const row = document.createElement("div");
+    row.className = `act-row${h.by === "Threadline" ? " is-threadline" : ""}`;
+    const top = document.createElement("div");
+    top.className = "act-top";
+    top.append(text("span", "act-who", h.by === "Threadline" ? "Threadline" : h.by), statusPill(h.status), text("span", "act-when", timeOfDay(h.time)));
+    const open = text("button", "text-button act-thread", `${h.thread.pattern_type} · ${h.thread.location}`);
+    open.type = "button";
+    open.title = "Open this Thread";
+    open.onclick = () => openThreadFromOverview(h.thread.id);
+    row.append(top, open, text("p", "act-note", plainTimes(h.note ?? "")));
+    list.append(row);
+  }
+  box.append(section("act-section", "", "", who, list));
+}
+
+// ---------- Help: the Signals guide (docs/guide-signals.md), shown as written ----------
+// A small reader for the guide's own Markdown (headings, paragraphs, lists, tables, **bold**,
+// *italic*). Everything is built as text nodes, never as HTML.
+function inlineText(line) {
+  const frag = document.createDocumentFragment();
+  for (const part of line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/)) {
+    if (!part) continue;
+    if (part.startsWith("**")) frag.append(text("strong", "", part.slice(2, -2)));
+    else if (part.startsWith("*")) frag.append(text("em", "", part.slice(1, -1)));
+    else frag.append(document.createTextNode(part));
+  }
+  return frag;
+}
+function renderGuide(markdown) {
+  const article = document.createElement("article");
+  article.className = "help-guide";
+  const lines = markdown.replace(/\r/g, "").split("\n");
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    const heading = line.match(/^(#{1,3})\s+(.*)$/);
+    if (heading) {
+      const h = document.createElement(`h${heading[1].length + 1}`);
+      h.append(inlineText(heading[2]));
+      article.append(h);
+      i++;
+      continue;
+    }
+    if (line.startsWith("|")) {
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+      const cells = (r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const table = document.createElement("table");
+      const thead = table.createTHead().insertRow();
+      for (const c of cells(rows[0])) {
+        const th = document.createElement("th");
+        th.append(inlineText(c));
+        thead.append(th);
+      }
+      const body = table.createTBody();
+      for (const r of rows.slice(2)) {
+        const tr = body.insertRow();
+        for (const c of cells(r)) tr.insertCell().append(inlineText(c));
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "help-table";
+      wrap.append(table);
+      article.append(wrap);
+      continue;
+    }
+    if (/^- /.test(line)) {
+      // Each item may carry on over indented lines; join them first so **bold** can span lines.
+      const items = [];
+      while (i < lines.length && (/^- /.test(lines[i]) || /^\s{2,}\S/.test(lines[i]))) {
+        if (/^- /.test(lines[i])) items.push(lines[i].slice(2).trim());
+        else items[items.length - 1] += ` ${lines[i].trim()}`;
+        i++;
+      }
+      const ul = document.createElement("ul");
+      for (const item of items) {
+        const li = document.createElement("li");
+        li.append(inlineText(item));
+        ul.append(li);
+      }
+      article.append(ul);
+      continue;
+    }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !/^(#|\||- )/.test(lines[i])) para.push(lines[i++].trim());
+    const p = document.createElement("p");
+    p.append(inlineText(para.join(" ")));
+    article.append(p);
+  }
+  return article;
+}
+function renderHelp() {
+  const box = $("signals-overview");
+  box.innerHTML = "";
+  box.append(section("help-section", "", "", renderGuide(guideText)));
 }
 
 // Filters for "Needs your attention": they only narrow what's listed here; the counts above
@@ -1855,6 +2001,10 @@ function placeholderTag() {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+function timeOfDay(iso) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
 function shortWhen(iso) {
   const date = new Date(iso);
   return date.toDateString() === new Date().toDateString()

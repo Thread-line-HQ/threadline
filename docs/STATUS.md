@@ -18,8 +18,28 @@ founder's decision, see issue 14). All data is synthetic.
 Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; merge commit
 `b997607`), and pull request #5 (merge commit `0a11199`), described below.
 
-**This branch:** `ui-phone-layout` (phone-sized layout, the `?role=` fix, tests for the checks
-panel), described below.
+`ui-phone-layout` was merged on 2026-11-24 (pull request #6, merge commit `ce1f32b`).
+
+**This branch:** `ui-help-activity-look` (Help and Activity views, a calmer look), described
+below.
+
+**Branch `ui-help-activity-look` (2026-11-24, not merged):**
+
+- **Help view:** the Signals screen's view switch is now Overview · Threads · Activity · Help.
+  Help shows `docs/guide-signals.md` as written (read at build time with `?raw`, drawn as text
+  nodes by a small reader in `signals-ui.js`, never as HTML), so the guide and the screen can't
+  drift apart. Edit the guide to change the Help page.
+- **Activity view:** every entry in every Thread's own history, newest first, grouped by day,
+  with who acted (a role, or Threadline), the status, the note and a link to the Thread;
+  filter by Everyone, People or Threadline. Nothing is summarised or counted.
+- **A calmer look** (one block at the end of `styles.css`): the system typeface first (San
+  Francisco on Apple devices; Geist stays as a fallback), sentence-case labels instead of
+  uppercase mono in Signals (record ids stay mono), segmented controls for the view switch and
+  the Thread tabs, rounder flat surfaces with hairline borders, flat buttons. The font change
+  also applies to the chat screens in the Mac app. Colour meanings are unchanged.
+- Checked: `npm test` 445 of 445; web build guard passes; the Mac app's page builds
+  (`npm run build:desktop`); headless browser at 1280px (light and dark) and 390px: no raw
+  Markdown left in Help, Activity shows a step taken in the page, no console errors.
 
 **Signals screens from the Base44 prototype: merged on 2026-11-24 (pull request #5).** A
 separate Base44 app (UI only, synthetic sample data, nothing from this repository moved into

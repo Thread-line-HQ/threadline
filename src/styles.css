@@ -2344,3 +2344,87 @@ body[data-mode="signals"] .signals {
   .ov-row { grid-template-columns: minmax(0, 1fr); }
   .ov-when, .ov-trend, .ov-act { grid-column: 1; grid-row: auto; justify-self: start; }
 }
+
+/* ---------- Activity view ---------- */
+.ov-who { align-self: flex-start; }
+.act-list { display: flex; flex-direction: column; }
+.act-day { margin: 18px 0 4px; font: 600 13px var(--sans); color: var(--ink2); }
+.act-day:first-child { margin-top: 4px; }
+.act-row { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); }
+.act-day + .act-row { border-top: 0; }
+.act-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.act-who { font: 600 14px var(--sans); color: var(--ink); }
+.act-row.is-threadline .act-who { font-weight: 500; color: var(--ink2); }
+.act-when { margin-left: auto; font-size: 12.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.act-thread { align-self: flex-start; padding: 0; font-size: 13px; text-align: left; }
+.act-note { margin: 0; font-size: 14px; color: var(--ink2); }
+
+/* ---------- Help view: the Signals guide ---------- */
+.help-guide { max-width: 760px; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.help-guide h2 { margin: 0 0 6px; font: 700 26px/1.2 var(--sans); letter-spacing: -0.02em; }
+.help-guide h3 { margin: 26px 0 6px; font: 600 18px/1.3 var(--sans); }
+.help-guide p { margin: 0 0 12px; }
+.help-guide ul { margin: 0 0 12px; padding-left: 20px; }
+.help-guide li { margin: 4px 0; }
+.help-table { overflow-x: auto; margin: 4px 0 14px; }
+.help-guide table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.help-guide th, .help-guide td { padding: 9px 12px 9px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.help-guide th { border-top: 0; font-weight: 600; color: var(--ink2); }
+
+/* ==========================================================================
+   Signals: a calmer look (Apple-inspired principles, no Apple assets).
+   One system typeface, sentence-case labels, segmented controls, soft surfaces with hairline
+   borders and no lifted shadows. Colour meanings (trust labels, flags, safety, sample data)
+   are unchanged. Everything here sits in this one block, so it's easy to review or remove.
+   ========================================================================== */
+:root {
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Geist", system-ui, sans-serif;
+}
+.signals { font-family: var(--sans); }
+
+/* Labels: sentence case in the reading face, not uppercase mono. Record ids stay mono. */
+.signals .meta-context,
+.signals .card-kicker,
+.signals .card-label {
+  font: 500 12.5px/1.4 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink3);
+}
+.signals .card-label { margin-top: 10px; color: var(--ink2); }
+
+/* Titles: bolder and tighter, like large titles */
+.signals .meta-title { font-weight: 650; letter-spacing: -0.02em; }
+.signals .ov-head .meta-title { font-size: 28px; }
+.signals-heading h1 { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; }
+.tp-heading { font-size: 16px; letter-spacing: -0.01em; }
+
+/* Segmented controls: the view switch and the Thread tabs */
+.signals .mode-switch { padding: 2px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.signals .mode-option { padding: 6px 14px; border-radius: 7px; font: 500 13px var(--sans); }
+.signals .mode-option[aria-selected="true"] { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }
+.tp-tabs { align-self: flex-start; gap: 0; padding: 2px; border-bottom: 0; border-radius: 9px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.tp-tab { padding: 6px 14px; border: 0; border-radius: 7px; font: 500 13px var(--sans); color: var(--ink2); }
+.tp-tab:hover { background: transparent; color: var(--ink); }
+.tp-tab[aria-selected="true"] { border: 0; background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }
+
+/* Surfaces: rounder, hairline borders, flat */
+.tp-section, .tp-tile, .tp-stepper, .tp-option, .signals-row, .tp-form {
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 14px;
+  box-shadow: none;
+}
+.tp-card, .tp-quote { border-radius: 12px; }
+.signals-row { padding: 12px 14px; }
+.signals-row.is-selected { box-shadow: 0 0 0 1.5px var(--accent); border-color: transparent; }
+
+/* Buttons: flat, rounded, one filled primary */
+.signals-button { min-height: 38px; padding: 0 16px; border-radius: 10px; box-shadow: none; transition: background-color 0.15s ease, opacity 0.15s ease; }
+.signals-button:hover:not(:disabled) { box-shadow: none; transform: none; background: var(--hover); }
+.signals-button.is-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.signals .model-select { border-radius: 9px; }
+
+/* Motion: keep it gentle, and none at all when the device asks for less */
+@media (prefers-reduced-motion: reduce) {
+  .signals * { transition: none !important; animation: none !important; }
+}
