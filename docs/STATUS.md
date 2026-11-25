@@ -24,9 +24,36 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 
 `ui-help-and-clicks` was merged on 2026-11-24 (pull request #8, merge commit `dfa642e`).
 
-**This branch:** `ui-tour` (a short guided tour), described below.
+`ui-tour` was merged on 2026-11-24 (pull request #9, merge commit `4d62580`).
 
-**Branch `ui-tour` (2026-11-24, not merged):**
+**This branch:** `ui-fixes-sections` (fixes from trying the Mac app, and labels for where each
+part comes from), described below.
+
+**Branch `ui-fixes-sections` (2026-11-24, not merged):**
+
+- **Where each part comes from.** Every part of a Thread page carries a small label after its
+  heading and a coloured inner edge: *Threadline's draft* (purple: the AI's wording, checked
+  by code), *From the records* (brown: counted or quoted by code), *Checked by code* (teal),
+  *From people* (amber: staff context, corrections, information requests). A one-line key sits
+  under the tabs; rows in Detail are labelled the same way (History mixes Threadline's steps
+  and people's, so it has no label). The Map labels follow its view: Timeline is from the
+  records, Drivers is Threadline's draft.
+- **Toolbar in three groups**, with a thin rule between them: the views; Acting as and Set up
+  roles; Check now and Digest. "This week" moved under the heading.
+- **What you can do, as [role]**: the action buttons and the "why not yet" line sit in their
+  own panel, apart from the Thread's facts.
+- Fixes from trying the Mac app: Activity, Help and Overview open at their top instead of
+  where the last view was scrolled; the Map's side panel goes under the map whenever the map
+  itself is narrow (a container query), which removes the cut-off column and stray scroll bar
+  in the Mac window; the logo in the Mac app's top bar is no longer on the window edge; under
+  "Nothing needs your review right now" a line says when open Threads are further along; the
+  tour's "What was checked" step opens a Thread whose findings were checked, and a caption
+  that can't fit above or below a tall part goes, narrower, beside it.
+- Checked: `npm test` 445 of 445; web build guard passes; the Mac app's page builds; headless
+  Chrome at 1280×800, 1280×900 and phone size, light and dark: tour (all six captions inside
+  the window and clear of the sample note), labels, Activity scroll, Overview line.
+
+**Branch `ui-tour` (2026-11-24, merged as pull request #9):**
 
 - **A six-step tour, started only by "Take the tour"** (at the top of Help, and beside the
   Overview heading); it never starts on its own. One shared tour for every role: Acting as →

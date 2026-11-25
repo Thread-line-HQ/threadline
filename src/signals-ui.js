@@ -322,14 +322,17 @@ function renderDetail() {
     $("signals").scrollTop = 0;
     $("signals-threads").querySelector(".signals-row")?.focus();
   };
-  detail.append(back, renderHeader(thread), renderStepper(thread), renderTabs());
+  detail.append(back, renderHeader(thread), renderStepper(thread), renderTabs(), originKey());
   const openForm_ = renderOpenForm(thread);
   if (openForm_) detail.append(openForm_);
+  // Each part is labelled with where it comes from (ORIGINS): the AI's draft, the records, code's
+  // checks, or people. "The full detail" mixes all of them, so each of its rows says so instead.
   const parts = {
-    summary: () => [kindHere(thread) === "front-line" ? renderCard(thread) : null, noticedSection(thread), contextNotes(thread), tilesSection(thread), chartAndQuotes(thread), optionsSection(thread)],
-    evidence: () => [checksSection(thread), chartAndQuotes(thread), policySection(thread), dontFitSection(thread)],
+    summary: () => [kindHere(thread) === "front-line" ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("people", contextNotes(thread)),
+      from("records", tilesSection(thread)), from("records", chartAndQuotes(thread)), from("draft", optionsSection(thread))],
+    evidence: () => [from("checks", checksSection(thread)), from("records", chartAndQuotes(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread))],
     map: () => [renderMapSection(thread)],
-    options: () => [optionsSection(thread)],
+    options: () => [from("draft", optionsSection(thread))],
     detail: () => [detailSection(thread)],
   };
   detail.append(...(parts[tab] ?? parts.summary)().filter(Boolean));
@@ -375,6 +378,8 @@ function renderHeader(thread) {
     mismatch: () => openForm(thread, "mismatch"),
     reopen: () => openForm(thread, "reopen"),
   };
+  // The people's part of the page: what this role can do now, kept apart from the Thread's facts.
+  if (actions.length || note) side.append(text("div", "tp-actions-label", `What you can do, as ${role}`));
   if (actions.length) {
     const row = document.createElement("div");
     row.className = "card-actions";
@@ -567,6 +572,40 @@ function withHelp(node, words) {
   wrap.className = "tp-with-help";
   wrap.append(node, helpDot(words));
   return wrap;
+}
+// Where a part of the screen comes from, so a reader can tell the AI's wording from the records
+// and from what people did. Shown as a small label beside the heading and a coloured edge.
+const ORIGINS = {
+  draft: ["Threadline's draft", "Worded by Threadline's AI and checked by code against the records. A person judges it."],
+  records: ["From the records", "Counted or quoted by code, straight from the record files. No AI wording."],
+  checks: ["Checked by code", "Code compared what the AI wrote with the records. No AI judgement."],
+  people: ["From people", "Added or decided by a person, shown by their role."],
+};
+function originLabel(kind) {
+  const [label, about] = ORIGINS[kind];
+  const chip = text("span", `origin origin-${kind}`, label);
+  chip.title = about;
+  return chip;
+}
+// Marks a part with where it comes from: a label after its first heading (or above it, for the
+// number tiles), and data-origin for the coloured edge.
+function from(kind, box) {
+  if (!box) return box;
+  const inner = box.matches(".tp-section, .tp-tiles, .review-card") ? box : box.querySelector(".tp-section");
+  if (!inner) return box;
+  inner.dataset.origin = kind;
+  // The last heading: in the chart-and-quotes card that is the quotes' heading, at the top right.
+  const head = [...inner.querySelectorAll(".tp-heading, .card-kicker")].pop();
+  if (inner.matches(".tp-tiles")) inner.prepend(Object.assign(document.createElement("div"), { className: "origin-row" }));
+  (inner.querySelector(":scope > .origin-row") ?? head ?? inner).append(originLabel(kind));
+  return box;
+}
+// A one-line key under the Thread tabs.
+function originKey() {
+  const key = document.createElement("p");
+  key.className = "origin-key";
+  key.append(text("span", "", "Each part says where it comes from:"), ...Object.keys(ORIGINS).map(originLabel));
+  return key;
 }
 function section(className, heading, help, ...children) {
   const box = document.createElement("section");
@@ -956,15 +995,17 @@ function detailSection(thread) {
     return item;
   });
 
+  // Each row says where it comes from (History mixes Threadline's steps and people's, so it has no label).
+  const rowFrom = (kind, d) => { d.querySelector("summary").append(originLabel(kind)); return d; };
   const rows = [
-    row("All findings", `${lines.length} verified, each with its record`, findings),
-    row("System analysis", "contributing factors, other explanations, reviewer questions", ...analysisParts),
-    row("What was checked", removed.length ? `${removed.length} removed or replaced as unverified` : "nothing removed", ...checks),
+    rowFrom("draft", row("All findings", `${lines.length} verified, each with its record`, findings)),
+    rowFrom("draft", row("System analysis", "contributing factors, other explanations, reviewer questions", ...analysisParts)),
+    rowFrom("checks", row("What was checked", removed.length ? `${removed.length} removed or replaced as unverified` : "nothing removed", ...checks)),
     row("History", historySummary(thread), ...history),
   ];
-  if (kindHere(thread) !== "front-line") rows.push(row("Front-line review card", "what a front-line lead is asked", renderCard(thread)));
+  if (kindHere(thread) !== "front-line") rows.push(rowFrom("draft", row("Front-line review card", "what a front-line lead is asked", renderCard(thread))));
   if (thread.information_requests.length) {
-    rows.push(row("Information requested", String(thread.information_requests.length), list(thread.information_requests.map((r) => `${r.text} (${r.role}, ${shortWhen(r.time)})`))));
+    rows.push(rowFrom("people", row("Information requested", String(thread.information_requests.length), list(thread.information_requests.map((r) => `${r.text} (${r.role}, ${shortWhen(r.time)})`)))));
   }
   const box = section("", "The full detail, when you want it", "", ...rows);
   if (discussInThread) {
@@ -1043,6 +1084,7 @@ function contextNotes(thread) {
 }
 
 // ---------- Overview (spec section 2; every number is counted in signalsOverview.js) ----------
+const WORDS_UI = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const SIGNALS_VIEWS = [["overview", "Overview"], ["threads", "Threads"], ["activity", "Activity"], ["help", "Help"]];
 
 // The Overview | Threads switch in the toolbar. They navigate, so they are flat.
@@ -1056,9 +1098,12 @@ function renderViewSwitch() {
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", String(view === id));
     b.onclick = () => {
+      const changed = view !== id;
       view = id;
       saveSetting("signalsView", id);
       renderSignals();
+      // A different view starts at its top, not where the last one was scrolled to.
+      if (changed) for (const el of [$("signals-overview"), $("signals-detail"), $("signals")]) el.scrollTop = 0;
       box.querySelector(`[data-focus="signals-view-${id}"]`)?.focus();
     };
     box.append(b);
@@ -1089,6 +1134,12 @@ function renderOverview() {
   head.className = "ov-head";
   const titles = document.createElement("div");
   titles.append(text("div", "meta-context", "Overview"), titleLine(data.headline, "h2"));
+  // "Nothing needs your review" counts only newly flagged Threads; say so when others are open.
+  const flaggedNow = data.attention.filter((a) => a.status === "Flagged").length;
+  const furtherAlong = data.attention.length - flaggedNow;
+  if (flaggedNow === 0 && furtherAlong > 0) {
+    titles.append(text("p", "ov-subline", `Nothing new is flagged. ${furtherAlong === 1 ? "One open Thread is" : `${WORDS_UI[furtherAlong] ?? furtherAlong} open Threads are`} further along, listed below.`));
+  }
   head.append(titles);
   const headSide = document.createElement("div");
   headSide.className = "ov-head-side";
@@ -1395,7 +1446,7 @@ const TOUR = [
     body: "Each Thread moves through these steps. The line underneath says who acts next." },
   { title: "What you can do", target: ".tp-actions", go: () => showThread("summary"),
     body: "The buttons for your role at this step. If you can't act yet, a line here says why." },
-  { title: "What was checked", target: ".tp-checks", go: () => showThread("evidence"),
+  { title: "What was checked", target: ".tp-checks", go: () => showThread("evidence", (t) => current(t).meta?.verification),
     body: "Before anyone sees a draft, code checks it against the records. Anything that failed is removed and listed here." },
   { title: "Explanations and help", target: '[data-focus="signals-view-help"]', go: () => showThread("evidence"),
     body: "Tap any \u201ci\u201d for a plain explanation, and Help for the full guide. People decide; nothing is applied automatically." },
@@ -1416,11 +1467,15 @@ function showView(id) {
   }
   renderSignals();
 }
-function showThread(tabId) {
+// Opens a Thread on a tab. With `prefer`, a Thread that shows the part well is chosen if the
+// one open doesn't (for the tour: one whose findings were checked, so the list isn't empty).
+function showThread(tabId, prefer) {
   showingDigest = false;
   view = "threads";
   saveSetting("signalsView", view);
   if (!threads.some((t) => t.id === selectedId)) selectedId = threads[0]?.id ?? null;
+  const open = threads.find((t) => t.id === selectedId);
+  if (prefer && open && !prefer(open)) selectedId = threads.find(prefer)?.id ?? selectedId;
   tab = tabId;
   saveSetting("signalsTab", tabId);
   form = null;
@@ -1530,15 +1585,40 @@ function placeTour() {
     [left, r.top - pad - 22 - h],
     r.left - pad - gap - width >= margin ? [r.left - pad - gap - width, sideTop] : null,
     r.right + pad + gap + width <= innerWidth - margin ? [r.right + pad + gap, sideTop] : null,
-    [left, note ? note.bottom + gap : margin],
-    [left, innerHeight - h - margin],
   ].filter(Boolean);
-  const [cardLeft, top] = places.find(([, t]) => fits(t)) ?? [left, Math.max(margin, innerHeight - h - margin)];
+  // Last resorts, which may cover part of what is outlined: under the note, or at the bottom.
+  const overlapping = [[left, note ? note.bottom + gap : margin], [left, innerHeight - h - margin]];
+  let found = places.find(([, t]) => fits(t));
+  let cardWidth = width;
+  if (!found) {
+    // A part too tall for the caption above or below it, with no room beside it at full width
+    // (What was checked, on a laptop screen): try a narrower caption beside it, with a short arrow.
+    const narrow = Math.min(260, width);
+    card.style.width = `${narrow}px`;
+    card.classList.add("is-narrow");
+    const nh = card.offsetHeight;
+    const nTop = Math.min(Math.max(margin, r.top), innerHeight - nh - margin);
+    const nFits = (t) => t >= margin && t + nh <= innerHeight - margin && (!note || t >= note.bottom + 4 || t + nh <= note.top - 4);
+    const beside = [
+      r.left - pad - 22 - narrow >= margin ? [r.left - pad - 22 - narrow, nTop] : null,
+      r.right + pad + 22 + narrow <= innerWidth - margin ? [r.right + pad + 22, nTop] : null,
+    ].filter(Boolean).find(([, t]) => nFits(t));
+    if (beside) {
+      found = beside;
+      cardWidth = narrow;
+    } else {
+      card.style.width = `${width}px`;
+      found = overlapping.find(([, t]) => fits(t));
+    }
+  }
+  const [cardLeft, top] = found ?? [left, Math.max(margin, innerHeight - h - margin)];
+  card.classList.toggle("is-narrow", cardWidth < width);
+  const cardH = card.offsetHeight;
   card.style.left = `${cardLeft}px`;
   card.style.top = `${top}px`;
 
   // The arrow: from the caption's edge that faces the part, to the ring's facing edge.
-  const c = { left: cardLeft, right: cardLeft + width, top, bottom: top + h };
+  const c = { left: cardLeft, right: cardLeft + cardWidth, top, bottom: top + cardH };
   const ring = { left: r.left - pad, right: r.right + pad, top: r.top - pad, bottom: r.bottom + pad };
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const line = layer.querySelector(".tour-arrow-line");
@@ -1937,7 +2017,9 @@ function renderMapSection(thread) {
 
   box.append(head, tools, form_ ?? "", body, mapLegend());
   if (editMode) box.classList.add("is-editing");
-  const list_ = correctionsSection(thread);
+  // The timeline is drawn by code from the records; the drivers' wording is Threadline's draft.
+  from(mapView === "drivers" ? "draft" : "records", box);
+  const list_ = from("people", correctionsSection(thread));
   if (!list_) return box;
   const both = document.createElement("div");
   both.className = "tm-stack";

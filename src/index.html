@@ -148,15 +148,22 @@
           <div class="signals-heading">
             <h1>System signals</h1>
             <p>Threadline notices operational patterns and drafts options. People decide; nothing is applied automatically.</p>
+            <span id="signals-volume" class="pill signals-volume"></span>
           </div>
-          <div id="signals-views" class="mode-switch signals-views" role="tablist" aria-label="Signals views"></div>
-          <label class="signals-role">Acting as
-            <select id="signals-role" class="model-select"></select>
-          </label>
-          <button id="signals-roles-setup" class="text-button" type="button" title="Set up the roles for this site (needs the setup passcode)">Set up roles…</button>
-          <button id="signals-check" class="gaps-button" type="button">Check now</button>
-          <button id="signals-digest" class="text-button" type="button">Digest</button>
-          <span id="signals-volume" class="pill signals-volume"></span>
+          <!-- Three groups, kept apart: where you are, who you are acting as, what Threadline does -->
+          <div class="signals-group signals-group-views">
+            <div id="signals-views" class="mode-switch signals-views" role="tablist" aria-label="Signals views"></div>
+          </div>
+          <div class="signals-group signals-group-who" role="group" aria-label="Your role">
+            <label class="signals-role">Acting as
+              <select id="signals-role" class="model-select"></select>
+            </label>
+            <button id="signals-roles-setup" class="text-button" type="button" title="Set up the roles for this site (needs the setup passcode)">Set up roles…</button>
+          </div>
+          <div class="signals-group signals-group-system" role="group" aria-label="What Threadline does">
+            <button id="signals-check" class="gaps-button" type="button">Check now</button>
+            <button id="signals-digest" class="text-button" type="button">Digest</button>
+          </div>
         </div>
         <div id="signals-progress" class="signals-progress" hidden></div>
         <div id="signals-overview" class="signals-overview" hidden></div>
