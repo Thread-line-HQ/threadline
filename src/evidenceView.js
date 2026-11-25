@@ -69,6 +69,33 @@ export function verificationSummary(v) {
   return parts.join("; ") + ".";
 }
 
+/**
+ * The checks panel: one row per kind of check, from meta.verification (null for older runs).
+ * A count row is "complete" only when every item checked was verified; otherwise `missing`
+ * says how many were removed or replaced (listed under "Removed or replaced as unverified").
+ * @returns {Array<{label: string, value: string, complete: boolean, missing?: number, plain?: boolean}>|null}
+ */
+export function checkRows(v) {
+  if (!v) return null;
+  const count = (label, verified, checked) =>
+    ({ label, value: `${verified} / ${checked}`, complete: verified === checked, missing: checked - verified });
+  const rows = [count("Findings", v.findings_verified, v.findings_checked)];
+  if (v.analysis) rows.push(count("Analysis claims", v.analysis.claims_verified, v.analysis.claims_checked));
+  if (v.map) rows.push(count("Map nodes", v.map.nodes_verified, v.map.nodes_checked));
+  if (v.wording) {
+    const changed = v.wording.replaced.length + v.wording.removed.length;
+    rows.push(count("Other passages", v.wording.checked - changed, v.wording.checked));
+  }
+  const policy = { verified: ["verified", true], removed: ["couldn't be verified; removed", false] }[v.policy_quote] ?? ["no policy cited", true];
+  rows.push({ label: "Policy wording", value: policy[0], complete: policy[1] });
+  if (v.card) {
+    const card = { verified: ["verified", true], replaced: ["replaced (it mentioned figures not in the records)", false] }[v.card] ?? [v.card, true];
+    rows.push({ label: "Review card wording", value: card[0], complete: card[1] });
+  }
+  rows.push({ label: "Fixed or dropped on retry", value: String(v.fixed_on_retry ?? 0), complete: true, plain: true });
+  return rows;
+}
+
 const TEXT_NAMES = {
   pattern_statement: "Pattern statement",
   "possible_vignette.situation": "Situation",
