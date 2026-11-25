@@ -24,6 +24,9 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 
 `ui-help-and-clicks` was merged on 2026-11-24 (pull request #8, merge commit `dfa642e`).
 
+`confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
+founder's decision after one update step error (issue 15).
+
 **This branch:** `ui-tour` (a short guided tour), described below.
 
 **Branch `ui-tour` (2026-11-24, not merged):**
@@ -326,6 +329,34 @@ varying from run to run. The merge conditions agreed with the founder (3 of 3 ev
 and minutes no worse) were not met; the founder chose to merge anyway (2026-11-24), since the
 check changed no answer, and to look into issue 14 next.
 
+On branch `confidence-rule-check` (issue 14, option (a)), scored 2026-11-24 (`2026-11-24-4`
+healthcare, `2026-11-24-5` energy, code `5ecd749`):
+
+| | Issue 7 (`2026-11-12`, `-2`) | Issue 12 (`2026-11-24-2`, `-3`) | With option (a) |
+| --- | --- | --- | --- |
+| Hard pass: healthcare pack / update / energy | 3 / 3 / 3 of 3 | 3 / 3 / 2 of 3 | 3 / **2** / 3 of 3 |
+| Step errors | 0 | 0 | **1** (update run 2: no "Learn more" option, twice) |
+| HC-INC-99102 cited (pack and update) | 5 of 6 | 6 of 6 | 5 of 5 completed runs |
+| Safety record listed as not fitting: asked (healthcare / energy) | 2 / 0 | 0 / 4 | 0 / 5 (all 5 fixed) |
+| Safety record in neither list: asked / left | (no check) | 0 / 0 | 1 / 0 (healthcare pack) |
+| Confidence Low in any run | 0 | 1 (energy run 1) | **0** |
+| Confidence changed after the first answer | (not saved) | (not saved) | none |
+| Confidence below what the cited records support | (no check) | (no check) | none |
+| Findings removed (healthcare / energy) | 0 / 1 | 0 / 0 | 0 / 1 (energy run 3: the good catch, issue 11) |
+| Retries per run: pack / update / energy | 1.3 / 3.0 / 2.0 | 1.7 / 2.3 / 2.3 | 1.7 / 2.0 / 2.7 |
+| Minutes per run: pack / update / energy | 11 / 13 / 15 | 12 / 14 / 15 | 11 / 15 / 16 |
+
+The step error is in the options step, which option (a) doesn't touch; the same error (no "Learn
+more" option) stopped an update run once before, in `2026-11-04-4`. Energy's 5 not-fit retries
+all kept confidence at Medium (issue 12's run with 4 such retries came out Low). The merge
+conditions (3 of 3 everywhere, no step errors, retries and minutes no worse) were not met; the
+founder chose to merge anyway (2026-11-24) and to track the step error as issue 15.
+
+The healthcare pack's run 1 was the first scored run where issue 12's "in neither list" check
+fired (fixed on the retry). The web build had no label for that message, so a short label,
+"Safety record left out of both lists", was added to `web/retry-labels.js` (founder's approval,
+2026-11-24).
+
 ## Open issues
 
 1. ~~**HC-INC-99102 not cited**~~ **Fixed** (branch `safety-record-not-fit`, merged; cited in 6 of 6
@@ -432,13 +463,25 @@ check changed no answer, and to look into issue 14 next.
     are saved (`verification.confidence`); (2) a confidence lower than the cited records support
     is noted in the log, the brief and the scorecard, and kept as the model wrote it (no retry,
     no change). Two new scorecard rows: "Confidence changed after the first answer" and
-    "Confidence below what the cited records support". Answers are unchanged by this branch.
+    "Confidence below what the cited records support". Answers are unchanged by these two steps.
+    Merged 2026-11-24 (`b997607`). **Option (a), on the branch, not merged:** the not-fit retry
+    ends, once, with "Moving records between the lists doesn't change how confidence is set:
+    count only the source types and time windows in supporting_evidence (rule 5)."
+    **Scored 2026-11-24 (`2026-11-24-4`, `-5`):** confidence Medium in all 8 completed runs,
+    unchanged from the first answer, including all 5 not-fit retries in energy; none below what
+    the records support. One update run stopped with a step error in the options step (no "Learn
+    more" option), so the merge conditions weren't met. See the results table above. **Merged
+    anyway** (founder's decision, 2026-11-24); the step error is issue 15. Whether option (a)
+    holds up over more runs is still worth watching in the next scorecards.
+15. **Options step stops with no "Learn more" option (twice so far).** The options step asks for
+    at least one option of type "Learn more"; in `2026-11-04-4` and `2026-11-24-4` (both
+    healthcare update runs) the model left it out on the first answer and on the retry, so the
+    step stopped. Two in about 30 scored healthcare runs since 2026-11-04. Not looked into yet.
 
 ## Next steps
 
-1. Issue 14 (confidence drops to Low after the not-fit retry): steps 1 and 2 built on branch
-   `confidence-rule-check` (not merged). Next, with the founder's go-ahead: option (a), the
-   one-sentence change to the not-fit retry, then a 3-run scoring of both packs.
+1. Issue 15 (no "Learn more" option stops the options step): look into it when the founder
+   chooses. Issue 14's option (a) is merged; keep an eye on confidence in the next scorecards.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins

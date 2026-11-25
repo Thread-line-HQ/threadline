@@ -36,6 +36,10 @@ const SUPPORTS = {
   Medium: "two or more source types agree in one time window",
   Low: "one source type, or a single short window",
 };
+// Issue 14, option (a) (founder, 2026-11-24): after the not-fit retry the model sometimes set
+// Low although its cited records support Medium ("the other records do not fit").
+const NOT_FIT_CONFIDENCE = "Moving records between the lists doesn't change how confidence is set: " +
+  "count only the source types and time windows in supporting_evidence (rule 5).";
 
 /**
  * @param {object} run
@@ -215,17 +219,19 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   const verifySafetyNotFit = (o) => {
     const hits = safetyNotFit(o);
     notFitPerAnswer.push(hits.length);
-    return hits.map((h) => {
+    return hits.map((h, i) => {
       const ids = h.ids.join(", ");
       const one = h.ids.length === 1;
+      // Issue 14, option (a): said once, after the last entry.
+      const confidenceNote = i === hits.length - 1 ? ` ${NOT_FIT_CONFIDENCE}` : "";
       return {
-        problem: h.byWording
+        problem: (h.byWording
           ? `evidence_that_does_not_fit: "${h.entry}" describes a safety-relevant condition ("${h.label}"), which ${ids} record${one ? "s" : ""}. ` +
             `A record that describes a safety-relevant condition supports the pattern. Cite ${ids} under supporting_evidence, with ` +
             "its quote or values, and take this entry out of evidence_that_does_not_fit."
           : `evidence_that_does_not_fit: ${ids} describes a safety-relevant condition ("${h.label}"), so it supports the pattern. ` +
             "Cite it under supporting_evidence, with its quote or values, and take it out of evidence_that_does_not_fit. " +
-            "Keep it there only if it shows the condition did not happen, and say so in its entry.",
+            "Keep it there only if it shows the condition did not happen, and say so in its entry.") + confidenceNote,
         remove: () => `evidence_that_does_not_fit: ${ids} describe${one ? "s" : ""} a safety-relevant condition ("${h.label}") but ` +
           `${one ? "is" : "are"} still listed as not fitting after the retry (accepted as the model wrote it)`,
       };
