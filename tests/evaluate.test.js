@@ -127,6 +127,21 @@ test("the scorecard says how often a safety record was listed as not fitting, an
   assert.match(card, /## Healthcare update[\s\S]*\| Safety records listed as not fitting \| none \|/);
 });
 
+test("the scorecard shows confidence changed after the first answer, and confidence below what the records support (issue 14)", async () => {
+  const dir = outDir();
+  const s = fixtureSteps("rooming", 0);
+  const notFit = { ...s.pattern, supporting_evidence: s.pattern.supporting_evidence.filter((e) => e.source_id !== "HC-INC-99102"), evidence_that_does_not_fit: ["HC-INC-99102"] };
+  const low = { ...s.pattern, confidence: "Low" };
+  // Run 1: Medium with a record listed as not fitting, then Low on the retry. Run 2: as recorded.
+  const replay = replayAsk([notFit, low, ...four(0).slice(1), ...update(), ...healthcareRun()]);
+  await runEvaluation(options(replay.ask, dir));
+  const card = readFileSync(join(dir, "scorecard.md"), "utf8");
+  assert.match(card, /## Healthcare pack[\s\S]*?\| Confidence changed after the first answer \| run 1 \(Medium → Low\) \|/);
+  assert.match(card, /## Healthcare pack[\s\S]*?\| Confidence below what the cited records support \| 1 of 2 runs: run 1 \(Low; the records support Medium\) \|/);
+  assert.match(card, /## Healthcare update[\s\S]*\| Confidence changed after the first answer \| none \|/);
+  assert.match(card, /## Healthcare update[\s\S]*\| Confidence below what the cited records support \| none \|/);
+});
+
 test("the scorecard says how often a safety record was left out of both lists, and where it was still left out (issue 12)", async () => {
   const dir = outDir();
   const leftOut = () => {

@@ -15,6 +15,8 @@ private repository can't have branch protection or rulesets.
 2026-11-24, `safety-record-left-out` (issue 12; energy passed 2 of 3, merged anyway by the
 founder's decision, see issue 14). All data is synthetic.
 
+**This branch:** `confidence-rule-check` (issue 14, steps 1 and 2), **not merged**.
+
 **Repository restructure for Base44 (Base Code): merged into `main` on 2026-11-24** (branch
 `repo-restructure`). The founder chose to merge without a 3-run healthcare pass. Base44 had
 rejected the repository because `@tauri-apps/cli` was in the root `package.json`. What changed:
@@ -324,12 +326,28 @@ check changed no answer, and to look into issue 14 next.
     (issue 12 code, though its check didn't fire) and `2026-11-24` healthcare run 1 (another
     session, code `99a566b`, without issue 12). In both, the not-fit rule (issue 1) had asked
     about safety records listed as not fitting on the first answer (4 in energy, 1 in
-    healthcare). Two cases only; not yet looked into.
+    healthcare). Two cases only.
+    **Looked into (2026-11-24), all 76 saved answers:** Low came out in 2 of the 9 answers where
+    the not-fit rule asked for a fix, and in 0 of the other 67 (57 asked to fix something else,
+    10 asked nothing). All 76 cite at least two source types in one window, so by the prompt's own
+    rule all 76 should be Medium; the healthcare Low cited the same records as the Medium runs
+    after the same retry, and gave as its reason that "the other incident and complaint records
+    do not fit the pattern" (not part of the rule). Not known: the first answer's confidence
+    wasn't saved, so whether the retry lowered it, or the model already had doubts, can't be told.
+    **Founder's decisions (2026-11-24):** steps 1 and 2 now; for the fix, option (a) is preferred
+    (one sentence in the not-fit retry: moving a record doesn't change how confidence is set),
+    not (b) (code setting confidence). **Built on branch `confidence-rule-check`:**
+    (1) the first answer's confidence, the kept answer's and the level the cited records support
+    are saved (`verification.confidence`); (2) a confidence lower than the cited records support
+    is noted in the log, the brief and the scorecard, and kept as the model wrote it (no retry,
+    no change). Two new scorecard rows: "Confidence changed after the first answer" and
+    "Confidence below what the cited records support". Answers are unchanged by this branch.
 
 ## Next steps
 
-1. Issue 14 (confidence drops to Low after the not-fit retry): look into it next (founder,
-   2026-11-24).
+1. Issue 14 (confidence drops to Low after the not-fit retry): steps 1 and 2 built on branch
+   `confidence-rule-check` (not merged). Next, with the founder's go-ahead: option (a), the
+   one-sentence change to the not-fit retry, then a 3-run scoring of both packs.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins
