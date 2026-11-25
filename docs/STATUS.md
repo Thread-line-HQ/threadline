@@ -29,7 +29,9 @@ founder's decision after one update step error (issue 15).
 
 **This branch:** `retry-savings` (issues 13 and 15): saves both tries when a step stops; a short
 policy quote is extended to its whole sentence and a too-long rationale shortened, both in code
-without a retry; update runs' pattern prompt names the time windows. **Not merged** until a 3-run scoring of both packs. (The `ui-tour` notes below
+without a retry; update runs' pattern prompt names the time windows. Scored 2026-11-24 to 25:
+fewer retries and minutes everywhere, but one update step error (issue 15) and one energy Low
+(issue 14); **not merged**, waiting on the founder (see the results table below). (The `ui-tour` notes below
 are from that branch, merged as pull request #9.)
 
 **Branch `ui-tour` (2026-11-24, not merged):**
@@ -360,6 +362,35 @@ fired (fixed on the retry). The web build had no label for that message, so a sh
 "Safety record left out of both lists", was added to `web/retry-labels.js` (founder's approval,
 2026-11-24).
 
+On branch `retry-savings` (issues 13 and 15), scored 2026-11-24 to 25 (`2026-11-24-6`
+healthcare, `2026-11-25` energy, code `06ee1c4`):
+
+| | Issue 12 (`2026-11-24-2`, `-3`) | Option (a) (`2026-11-24-4`, `-5`) | `retry-savings` |
+| --- | --- | --- | --- |
+| Hard pass: healthcare pack / update / energy | 3 / 3 / 2 of 3 | 3 / 2 / 3 of 3 | 3 / **2** / **2** of 3 |
+| Step errors | 0 | 1 (no "Learn more") | **1** (update run 1: no "Learn more"; both tries saved) |
+| HC-INC-99102 cited (pack and update) | 6 of 6 | 5 of 5 completed runs | 5 of 5 completed runs |
+| Confidence Low in any run | 1 (energy run 1) | 0 | **1** (energy run 1, Low already on the first answer) |
+| Policy quote extended in code, no retry (healthcare / energy) | (no rule) | (no rule) | 5 of 5 / 0 of 3 |
+| Rationale shortened in code, no retry (pack / update / energy) | (no rule) | (no rule) | 1 of 3 / 2 of 2 / 1 of 3 |
+| Second window cited on the first update answer | 0 of 3 | 0 of 3 | **0 of 2** (both fixed on the retry) |
+| Retries per run: pack / update / energy | 1.7 / 2.3 / 2.3 | 1.7 / 2.0 / 2.7 | **1.0 / 1.0 / 1.3** |
+| Minutes per run: pack / update / energy | 12 / 14 / 15 | 11 / 15 / 16 | **11 / 13 / 12** |
+
+What worked: retries and minutes per run are down everywhere; no healthcare run needed a retry
+for the policy quote or the rationale. What didn't: (1) the TIME WINDOWS prompt section didn't
+change the first answer (still 0 of 2 citing 22 Sept; the code's retry fixed both). (2) The
+update run that stopped wrote three "Process adjustment" options and no "Learn more" on the
+**first** try, and the retry's answer was the same, word for word (5,574 characters). So issue
+15 isn't only about retries, as first thought; why the retry came back unchanged at temperature
+0.5 is not known (not sure). (3) Energy run 1 came out Low on its first answer, with the reason
+"the incident reports do not directly relate to the trigger conditions" (not part of rule 5).
+The only retry in that step was issue 11's (good catch cited for a safety condition), which
+option (a)'s sentence doesn't cover; confidence didn't change on it. Energy's 0 of 3 policy
+quote extensions are as designed: two quotes were already long enough, and "work begin" isn't
+copied exactly (the policy says "work may begin"), so it got the retry. The merge conditions
+(3 of 3 everywhere, no step errors) were not met; **not merged**, waiting on the founder.
+
 ## Open issues
 
 1. ~~**HC-INC-99102 not cited**~~ **Fixed** (branch `safety-record-not-fit`, merged; cited in 6 of 6
@@ -511,10 +542,10 @@ fired (fixed on the retry). The web build had no label for that message, so a sh
 
 ## Next steps
 
-1. Issues 13 and 15: built on branch `retry-savings` (2026-11-24). Next: a 3-run scoring of both
-   packs at a time the founder chooses, then merge if it holds up; expect fewer retries (about one
-   less per healthcare run, two per update run). Keep an eye on confidence too (issue 14's
-   option (a)).
+1. Issues 13 and 15: built on branch `retry-savings` and scored (2026-11-25): retries and
+   minutes down everywhere, but one update step error (no "Learn more" on the first try, same
+   answer on the retry) and one energy run at Low. Not merged; the founder decides whether to
+   merge anyway, or to look further into issue 15 first.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins
