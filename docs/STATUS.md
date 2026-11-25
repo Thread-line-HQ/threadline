@@ -22,8 +22,25 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 
 `ui-help-activity-look` was merged on 2026-11-24 (pull request #7, merge commit `5d48808`).
 
-**This branch:** `ui-help-and-clicks` (the "i" explanations, and cards that open what they
-show), described below.
+`ui-help-and-clicks` was merged on 2026-11-24 (pull request #8, merge commit `dfa642e`).
+
+**This branch:** `ui-tour` (a short guided tour), described below.
+
+**Branch `ui-tour` (2026-11-24, not merged):**
+
+- **A six-step tour, started only by "Take the tour"** (at the top of Help, and beside the
+  Overview heading); it never starts on its own. One shared tour for every role: Acting as →
+  Needs your attention → the stepper → the action buttons → What was checked → the "i"
+  explanations and Help, ending on "People decide; nothing is applied automatically." Each
+  step opens the right screen, dims everything else (the "Sample data" label and note stay
+  bright), outlines one real part, and puts a short caption beside it with an arrow pointing
+  to the part; captions stay inside the window, clear of the part and of the sample note.
+  Taps on the dimmed page do nothing during the tour. Back, Next, Skip; arrow keys move,
+  Escape closes and returns focus. Steps whose part isn't there (no Threads yet) are skipped.
+- Checked: `npm test` 445 of 445; web build guard passes; the Mac app's page builds; headless
+  browser at 1280px (light and dark) and 390px: all six steps, each caption inside the screen,
+  clear of its part and of the sample note, with an arrow; Back and Escape work; nothing starts
+  on its own; no console errors.
 
 **Branch `ui-help-and-clicks` (2026-11-24, not merged):**
 
