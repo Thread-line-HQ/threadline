@@ -29,6 +29,20 @@ explanations, open questions, the options and a suggested recommendation.
 **The Thread map**: the same reasoning as a picture. Shape shows the kind of thing (record,
 policy, condition, role, effect, option); colour shows its trust label; dashed means unconfirmed.
 
+**A Thread's page** reads in the order you'd decide: 1 What happened, 2 Is it real?, 3 Why it
+happens, 4 What could be done, 5 Decide, then the full detail, folded. The bar at the top jumps
+between them. Each part says where it comes from: *Threadline's draft* (the AI's wording,
+checked against the records), *From the records*, *Checked by code*, or *From people*. Your
+buttons sit in a blue **Your move** panel when your role can act; when it's another role's turn,
+the panel says so.
+
+**Trace** (beside Signals at the top) is where you ask questions across documents, with every
+answer citing its passage. **Start a conversation in Trace** (under *Is it real?*) opens a
+Thread's records there. A conversation started from a Thread links back to it, and **Add a
+finding to the Thread** saves what you found, in your own words, as context from staff with your
+role. The AI's answers are never copied in. The Thread lists its conversations, and a Thread
+someone has looked into is marked *Traced*.
+
 ## Who does what
 
 Choose your role at the top (**Acting as**). Buttons only work for the right role, at the right
@@ -47,7 +61,8 @@ never changes Threads already signed: they keep the role they were signed with.
 | Say whether it's real | Front-line permission | **Confirm pattern** → *Validated pattern*; **Doesn't match what I see** → *Not confirmed*. Either permission: **Add context** (saved as Experiential, with your role) |
 | Decide | Manager permission | **Accept recommendation** or **Choose another option** (or none) → *Decision recorded*. Only after a front-line lead has confirmed. Nothing is applied: carrying it out is up to the team. |
 | Look back | Manager permission | **Start outcome review** (usually on or after the review date shown) → *Outcome review due*; **Record outcome** (what happened, did it help) → *Closed* |
-| Any time | Manager permission | **Request more information**; **Not a real pattern** (the reason is saved to tune the trigger); **Discuss in a thread** (opens the records in a chat) |
+| Any time | Manager permission | **Request more information**; **Not a real pattern** (the reason is saved to tune the trigger) |
+| Any time | Anyone | **Start a conversation in Trace** (opens the records in Trace, with citations); from there, **Add a finding to the Thread** (saved as Experiential, with your role) |
 
 ## What the labels mean
 
@@ -55,7 +70,7 @@ never changes Threads already signed: they keep the role they were signed with.
 | --- | --- |
 | **Authoritative** | From an approved policy, guideline or SOP |
 | **Observed** | From a record of what happened: flow data, an incident, a complaint, a near miss |
-| **Experiential** | Context a front-line lead added (only people can add this) |
+| **Experiential** | Context a person added, on the Thread or from Trace (only people can add this) |
 | **Historical** | Past decisions or outcomes (only people can add this) |
 | **Inferred** | Proposed by Threadline and not confirmed: treat it as a question |
 | **Suggested** | An option or recommendation: a person decides |

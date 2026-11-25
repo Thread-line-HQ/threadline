@@ -39,7 +39,8 @@ fewer retries and minutes everywhere, but one update step error (issue 15) and o
 comes from; shading; the Thread page as one page; the app as two places under one bar),
 described below.
 
-**Branch `ui-fixes-sections` (2026-11-24, not merged):**
+**Branch `ui-fixes-sections` (2026-11-24 to 25; brought up to date with `main` after
+`retry-savings`):**
 
 - **Trace and Signals, linked both ways.** The chat place is now called **Trace** (Trace |
   Signals in the top bar). On a Signals Thread, "Is it real?" ends with **Looked into in
@@ -64,9 +65,9 @@ described below.
   "threads" are now **conversations** in every label (New conversation, Search conversations,
   Rename/Delete/Export conversation…); Signals keeps "Thread". "Discuss in a conversation" on
   a Signals Thread opens a conversation that says where it came from, with "Open the Thread in
-  Signals ›". The chat prompt's own wording to the model is unchanged. Not changed (need
-  approval): `docs/guide-signals.md` still says "Discuss in a thread" (the button is now
-  "Start a conversation in Trace"), and `README.md` mentions Review mode.
+  Signals ›". The chat prompt's own wording to the model is unchanged. `docs/guide-signals.md` (the Help
+  view) and `README.md` were updated with the founder's approval (2026-11-25): the Thread page
+  in decision order, where each part comes from, Trace and its links, and "conversations".
 - **The Thread page is one page, in the order a person decides**, instead of five tabs:
   1 What happened (the draft statement, staff context, the key numbers; for a front-line lead
   the review card first) → 2 Is it real? (chart and quotes, What was checked, policy and
