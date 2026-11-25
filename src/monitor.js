@@ -97,7 +97,7 @@ export async function checkForSignals({ io, rules, schemas, config, evidenceLibr
       }
     } catch (err) {
       summary.errors.push(`${pattern_type} at ${location}: ${err.message} (the file stays in the incoming folder; Check now will try again)`);
-      if (err.attempts?.length) summary.failedSteps.push({ where: `${pattern_type} at ${location}`, step: err.step, attempts: err.attempts });
+      if (err.attempts?.length) summary.failedSteps.push({ where: `${pattern_type} at ${location}`, step: err.step, prompt: err.prompt, attempts: err.attempts });
       keepForRetry([...files, ...filesOf(qualitativeFor(newWindows, newRecords))]);
     }
   }
@@ -114,7 +114,7 @@ export async function checkForSignals({ io, rules, schemas, config, evidenceLibr
       summary.updated.push(thread.id);
     } catch (err) {
       summary.errors.push(`${thread.id}: ${err.message} (the file stays in the incoming folder; Check now will try again)`);
-      if (err.attempts?.length) summary.failedSteps.push({ where: thread.id, step: err.step, attempts: err.attempts });
+      if (err.attempts?.length) summary.failedSteps.push({ where: thread.id, step: err.step, prompt: err.prompt, attempts: err.attempts });
       keepForRetry(filesOf(nearby));
     }
   }

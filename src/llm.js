@@ -26,11 +26,14 @@ import { peoplesNamesIn } from "./names.js";
  * looked at afterwards; the scorecard saves them in the run file).
  */
 export class StepError extends Error {
-  constructor(step, problems, attempts = []) {
+  // `prompt`: the step's prompt as the model was given it (founder, 2026-11-25), so a step that
+  // stopped can be replayed exactly. Only kept when a step stops.
+  constructor(step, problems, attempts = [], prompt) {
     super(`Threadline couldn't complete the "${step}" step: ${problems.slice(0, 3).join("; ")}`);
     this.step = step;
     this.problems = problems;
     this.attempts = attempts;
+    this.prompt = prompt;
   }
 }
 
@@ -74,7 +77,7 @@ export async function runStep({ name, prompt, schema, model, temperature, source
     }
 
     log.push(entry(name, "problems", problems.join("; "), attempt));
-    if (attempt === 2) throw new StepError(name, problems, attempts);
+    if (attempt === 2) throw new StepError(name, problems, attempts, prompt);
 
     // Second try: show the model its answer and exactly what was wrong with it.
     messages.push(

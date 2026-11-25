@@ -511,10 +511,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     sourceIds: allIds,
     verify: (o) => verifyLearnMore(o),
     checks: (o) => [
-      ...(o.options.some((x) => x.type === "Learn more") ? [] : [
-        'Include at least one option whose "type" is exactly "Learn more": for example, track this pattern for two weeks, ' +
-        "or bring it to an existing huddle, before changing anything. Keep your other options.",
-      ]),
+      ...(o.options.some((x) => x.type === "Learn more") ? [] : [learnMoreProblem(o, schemas.options.properties.options.maxItems)]),
       ...o.options.filter((x) => !x.possible_pressure_transfer.trim()).map((x) => `Option ${x.option_id} needs a possible_pressure_transfer.`),
       ...(o.options.some((x) => x.option_id === o.recommendation.leading_option_id) ? [] : ["leading_option_id must be one of the option_ids."]),
       ...individualMonitoringProblems(o),
@@ -616,6 +613,20 @@ const forModel = (records) => records.map(({ file, synthetic, ...rest }) => rest
 const forEvidencePrompt = ({ evidence_id, title, source_type, strength, summary, applies_when }) =>
   ({ evidence_id, title, source_type, strength, summary, applies_when });
 const unique = (list) => [...new Set(list)];
+
+/**
+ * The retry message when no option is "Learn more". Issue 15 (founder, 2026-11-25): with the
+ * most options the schema allows, "keep your other options" left no room for one, and the model
+ * sent the same answer back (the step stopped 3 times, never fixed by the retry). So with a full
+ * list, it asks to replace the lowest-ranked option that isn't the leading one.
+ */
+export function learnMoreProblem(options, maxOptions = 3) {
+  const ask = 'Include at least one option whose "type" is exactly "Learn more": for example, track this pattern for two weeks, ' +
+    "or bring it to an existing huddle, before changing anything.";
+  if (options.options.length < maxOptions) return `${ask} Keep your other options.`;
+  return `${ask} You already have ${options.options.length} options, the most allowed: replace the one you rank lowest ` +
+    `(not the leading option, ${options.recommendation.leading_option_id}) with the "Learn more" option, and keep the others as they are.`;
+}
 
 /** Remove edges that point at missing nodes; shorten labels longer than 6 words. */
 function tidyGraph(graph, note) {

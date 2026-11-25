@@ -1001,3 +1001,34 @@ test("a policy quote of 4 words or more is kept as the model wrote it (issue 13)
   assert.equal(result.meta.verification.policy_quote_extended, undefined);
   assert.doesNotMatch(logText(result, "analysis"), /extended to its whole sentence/);
 });
+
+// ---------- No "Learn more" option with a full list: replace one, don't add one (issue 15) ----------
+import { learnMoreProblem } from "../src/pipeline.js";
+
+const allProcess = (opts) => ({ ...opts, options: opts.options.map((o) => ({ ...o, type: "Process adjustment" })) });
+
+test("no 'Learn more' with 3 options (the most allowed): the retry asks to replace the lowest-ranked one, not the leading one (issue 15)", async () => {
+  assert.equal(loadSchemas().options.properties.options.maxItems, 3, "the limit the message relies on");
+  const { replay } = await run({ answers: (s) => [s.pattern, s.analysis, allProcess(s.options), s.options, s.card] });
+  const message = lastMessage(replay, 3);
+  assert.match(message, /Include at least one option whose "type" is exactly "Learn more"/);
+  assert.match(message, /You already have 3 options, the most allowed: replace the one you rank lowest \(not the leading option, O1\) with the "Learn more" option/);
+  assert.doesNotMatch(message, /Keep your other options/);
+});
+
+test("no 'Learn more' with 2 options: the retry still asks to add one and keep the others (issue 15)", async () => {
+  const two = (s) => { const o = allProcess(s.options); return { ...o, options: o.options.slice(0, 2) }; };
+  const { replay } = await run({ answers: (s) => [s.pattern, s.analysis, two(s), s.options, s.card] });
+  const message = lastMessage(replay, 3);
+  assert.match(message, /exactly "Learn more": [^]*before changing anything\. Keep your other options\.$/m);
+  assert.doesNotMatch(message, /replace the one you rank lowest/);
+});
+
+test("learnMoreProblem: the same opening either way, so earlier saved messages still match (issue 15)", () => {
+  const opts = (n) => ({ options: Array.from({ length: n }, (_, i) => ({ option_id: `O${i + 1}` })), recommendation: { leading_option_id: "O2" } });
+  const opening = 'Include at least one option whose "type" is exactly "Learn more": for example, track this pattern for two weeks, or bring it to an existing huddle, before changing anything.';
+  assert.ok(learnMoreProblem(opts(2)).startsWith(opening));
+  assert.ok(learnMoreProblem(opts(3)).startsWith(opening));
+  assert.match(learnMoreProblem(opts(3)), /\(not the leading option, O2\)/);
+  assert.match(learnMoreProblem(opts(3), 4), /Keep your other options\.$/, "below a higher limit, nothing needs replacing");
+});
