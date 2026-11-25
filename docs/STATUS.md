@@ -15,7 +15,8 @@ private repository can't have branch protection or rulesets.
 2026-11-24, `safety-record-left-out` (issue 12; energy passed 2 of 3, merged anyway by the
 founder's decision, see issue 14). All data is synthetic.
 
-**This branch:** `confidence-rule-check` (issue 14, steps 1 and 2), **not merged**.
+**This branch:** `confidence-rule-check` (issue 14). Steps 1 and 2 merged into `main` on 2026-11-24
+(`b997607`); option (a) added after that, **not merged** until it is scored.
 
 **Repository restructure for Base44 (Base Code): merged into `main` on 2026-11-24** (branch
 `repo-restructure`). The founder chose to merge without a 3-run healthcare pass. Base44 had
@@ -341,13 +342,17 @@ check changed no answer, and to look into issue 14 next.
     are saved (`verification.confidence`); (2) a confidence lower than the cited records support
     is noted in the log, the brief and the scorecard, and kept as the model wrote it (no retry,
     no change). Two new scorecard rows: "Confidence changed after the first answer" and
-    "Confidence below what the cited records support". Answers are unchanged by this branch.
+    "Confidence below what the cited records support". Answers are unchanged by these two steps.
+    Merged 2026-11-24 (`b997607`). **Option (a), on the branch, not merged:** the not-fit retry
+    ends, once, with "Moving records between the lists doesn't change how confidence is set:
+    count only the source types and time windows in supporting_evidence (rule 5)." To be scored
+    (3 runs, both packs) before it is merged.
 
 ## Next steps
 
 1. Issue 14 (confidence drops to Low after the not-fit retry): steps 1 and 2 built on branch
-   `confidence-rule-check` (not merged). Next, with the founder's go-ahead: option (a), the
-   one-sentence change to the not-fit retry, then a 3-run scoring of both packs.
+   `confidence-rule-check`, merged. Option (a) built on the branch; next: a 3-run scoring of
+   both packs at a time the founder chooses, then merge if it holds up.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins

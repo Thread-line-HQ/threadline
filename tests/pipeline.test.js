@@ -676,6 +676,32 @@ test("safety record as not fitting: still there after the retry, it is accepted 
   assert.ok(result.steps.card, "the later steps still ran");
 });
 
+// Issue 14, option (a) (founder, 2026-11-24): the not-fit retry also says that moving records
+// doesn't change how confidence is set. In 2 of 9 saved answers after this retry the model set
+// Low although its cited records support Medium. Said once per retry, however many entries.
+const CONFIDENCE_SENTENCE = "Moving records between the lists doesn't change how confidence is set: count only the source types and time windows in supporting_evidence (rule 5).";
+const count = (text, part) => text.split(part).length - 1;
+
+test("safety record as not fitting: the retry says moving records doesn't change confidence, once (issue 14)", async () => {
+  const one = await run({ answers: (s) => [listedNotFit(s.pattern, "HC-INC-99102"), s.pattern, s.analysis, s.options, s.card] });
+  assert.equal(count(lastMessage(one.replay, 1), CONFIDENCE_SENTENCE), 1);
+  const two = (s) => listedNotFit(listedNotFit(s.pattern, "HC-INC-99102"), "HC-FLOW-20260920-1600");
+  const both = await run({ answers: (s) => [two(s), s.pattern, s.analysis, s.options, s.card] });
+  const retry = lastMessage(both.replay, 1);
+  assert.match(retry, /HC-INC-99102 describes a safety-relevant condition/);
+  assert.match(retry, /HC-FLOW-20260920-1600 describes a safety-relevant condition/);
+  assert.equal(count(retry, CONFIDENCE_SENTENCE), 1, "once, however many entries");
+  assert.equal(both.result.meta.verification.safety_not_fit.asked, 2);
+  const byWords = await run({ answers: (s) => [listedNotFit(s.pattern, "HC-INC-99102", "A CTAS 2 patient arrived, but there was no monitored bed available."), s.pattern, s.analysis, s.options, s.card] });
+  assert.equal(count(lastMessage(byWords.replay, 1), CONFIDENCE_SENTENCE), 1);
+});
+
+test("the confidence sentence is only in the not-fit retry: other retries don't get it", async () => {
+  const { replay } = await run({ answers: (s) => [leftOut(s.pattern, "HC-INC-99102"), s.pattern, s.analysis, s.options, s.card] });
+  assert.match(lastMessage(replay, 1), /in neither supporting_evidence nor evidence_that_does_not_fit/);
+  assert.equal(count(lastMessage(replay, 1), CONFIDENCE_SENTENCE), 0);
+});
+
 test("safety record as not fitting: an entry with no record id is matched on its wording", async () => {
   const wrong = (s) => listedNotFit(s.pattern, "HC-INC-99102", "A CTAS 2 patient arrived, but there was no monitored bed available.");
   const { result, replay } = await run({ answers: (s) => [wrong(s), s.pattern, s.analysis, s.options, s.card] });
