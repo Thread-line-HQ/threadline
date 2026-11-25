@@ -29,7 +29,7 @@ founder's decision after one update step error (issue 15).
 
 **This branch:** `retry-savings` (issues 13 and 15): saves both tries when a step stops; a short
 policy quote is extended to its whole sentence and a too-long rationale shortened, both in code
-without a retry. **Not merged** until a 3-run scoring of both packs. (The `ui-tour` notes below
+without a retry; update runs' pattern prompt names the time windows. **Not merged** until a 3-run scoring of both packs. (The `ui-tour` notes below
 are from that branch, merged as pull request #9.)
 
 **Branch `ui-tour` (2026-11-24, not merged):**
@@ -457,7 +457,15 @@ fired (fixed on the retry). The web build had no label for that message, so a sh
     retry (option b; before, that happened only after a failed retry). Both are logged, and shown
     on the scorecard ("Policy quote extended to its whole sentence (no retry)", "Recommendation
     rationale shortened to two sentences") and in the brief. **Built on branch `retry-savings`,
-    not merged** until scored. The uncited second window is to be looked into separately.
+    not merged** until scored. **Second window (looked into, 2026-11-24):** the pattern prompt
+    never said there was more than one window (all flow records in one list, one "time_window"
+    field), so the model wrote up 20 Sept, the window with the complaint and incident; cited on the
+    first answer in 0 of 9 update runs, still uncited after the retry in 1, mentioned in the
+    write-up in 4 of 9. **Founder's decision (2026-11-24):** with more than one window, the
+    pattern prompt ends with a TIME WINDOWS section naming them and asking for at least one cited
+    record from each (the rule the code already checks); with one window the prompt is unchanged.
+    The second window has flow records only, so the expected confidence stays Medium. Also on
+    `retry-savings`.
 14. **Confidence drops to Low after the not-fit retry (not sure yet).** Two runs failed the
     confidence check on 2026-11-24, both with pattern confidence Low: `2026-11-24-3` energy run 1
     (issue 12 code, though its check didn't fire) and `2026-11-24` healthcare run 1 (another
@@ -505,8 +513,8 @@ fired (fixed on the retry). The web build had no label for that message, so a sh
 
 1. Issues 13 and 15: built on branch `retry-savings` (2026-11-24). Next: a 3-run scoring of both
    packs at a time the founder chooses, then merge if it holds up; expect fewer retries (about one
-   less per healthcare run). Keep an eye on confidence too (issue 14's option (a)). Then: the
-   uncited second window in update runs (issue 13).
+   less per healthcare run, two per update run). Keep an eye on confidence too (issue 14's
+   option (a)).
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins

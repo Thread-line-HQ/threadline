@@ -85,11 +85,21 @@ INCIDENT AND COMPLAINT RECORDS:
  * @param {object} inputs.thresholds  The domain's triggers from domain_rules.json.
  * @param {Array}  inputs.flowRecords  Quantitative records (each with source_id).
  * @param {Array}  inputs.qualitativeRecords  Incident and complaint records (each with source_id).
+ * @param {string[]} [inputs.timeWindows]  The Thread's time windows, named, when there is more than
+ *        one (an update run). With one window the prompt is unchanged.
  */
-export function buildPatternPrompt({ thresholds, flowRecords, qualitativeRecords, byReference = false }) {
-  return withReferenceRules(assemble(TEMPLATE, {
+export function buildPatternPrompt({ thresholds, flowRecords, qualitativeRecords, timeWindows = [], byReference = false }) {
+  const prompt = assemble(TEMPLATE, {
     DOMAIN_THRESHOLDS: thresholds,
     QUANTITATIVE_RECORDS: flowRecords,
     QUALITATIVE_RECORDS: qualitativeRecords,
-  }), byReference);
+  });
+  return withReferenceRules(timeWindows.length > 1 ? `${prompt}\n\n${timeWindowsSection(timeWindows)}` : prompt, byReference);
 }
+
+// Issue 13 (founder, 2026-11-24): update runs didn't cite the second window on the first answer
+// (0 of 9 since 2026-11-12), and code then asked on a retry. The same rule, told up front.
+const timeWindowsSection = (labels) => `TIME WINDOWS
+The records above cover ${labels.length} time windows: ${labels.join("; ")}.
+Cite at least one record from each time window in supporting_evidence (a
+flow record with its values is enough). Confidence still follows rule 5.`;

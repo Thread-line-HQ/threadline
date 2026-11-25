@@ -309,7 +309,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   };
   const pattern = await step({
     name: "pattern", schema: schemas.pattern, temperature: config.temperatures.pattern,
-    prompt: buildPatternPrompt({ thresholds: promptThresholds, flowRecords: forModel(flowRecords), qualitativeRecords: forModel(qualitativeRecords), byReference }),
+    prompt: buildPatternPrompt({ thresholds: promptThresholds, flowRecords: forModel(flowRecords), qualitativeRecords: forModel(qualitativeRecords), timeWindows: windows.map(windowLabel), byReference }),
     sourceIds: recordIds,
     checks: (o) => (/^Records suggest\b/.test(o.pattern_statement.trim()) ? [] : ['pattern_statement must begin with "Records suggest".']),
     verify: (o) => [

@@ -463,6 +463,22 @@ test("update runs: a time window with no cited record gets the retry, naming the
   assert.match(logText(result, "pattern"), /2026-09-22 14:00 to 16:00: still no cited record after the retry/);
 });
 
+// Issue 13 (founder, 2026-11-24): with more than one time window, the pattern prompt names them
+// and asks for a cited record from each, up front. With one window the prompt is unchanged.
+test("update runs: the pattern prompt names both time windows and asks for a record from each (issue 13)", async () => {
+  const s = fixtureSteps("rooming", 1);
+  const replay = replayAsk([s.pattern, s.pattern, s.analysis, s.options, s.card]);
+  await runPipeline({ windows: twoWindows, records: bothFiles, rules, evidenceLibrary: loadEvidenceLibrary(), schemas: loadSchemas(), config: SIGNALS_CONFIG, ask: replay.ask });
+  const prompt = replay.prompts[0];
+  assert.match(prompt, /TIME WINDOWS\nThe records above cover 2 time windows: 2026-09-20 15:00 to 18:00; 2026-09-22 14:00 to 16:00\./);
+  assert.match(prompt, /Cite at least one record from each time window in supporting_evidence/);
+});
+
+test("a run with one time window gets the pattern prompt without the time windows section (issue 13)", async () => {
+  const { replay } = await run();
+  assert.doesNotMatch(replay.prompts[0], /TIME WINDOWS/);
+});
+
 test("update runs: citing a record from each window passes without a retry", async () => {
   const s = fixtureSteps("rooming", 1);
   s.pattern.supporting_evidence.push({ source_id: "HC-FLOW-20260922-1500", trust_label: "Observed", finding: "Bed occupancy was 94% on Sept 22.",
