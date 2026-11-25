@@ -13,11 +13,9 @@ private repository can't have branch protection or rulesets.
 (issue 7) on 2026-11-13 (merge commit `e13b3d6`); and on 2026-11-23, the Signals redesign
 (pull request #2), roles per customer (#3) and the tidy-up (#4), described below; and on
 2026-11-24, `safety-record-left-out` (issue 12; energy passed 2 of 3, merged anyway by the
-founder's decision, see issue 14). All data is synthetic.
-
-**This branch:** `confidence-rule-check` (issue 14). Steps 1 and 2 merged into `main` on 2026-11-24
-(`b997607`); option (a) added after that and scored on 2026-11-24 (`2026-11-24-4`, `-5`);
-**not merged**: one update run stopped with a step error (see issue 14).
+founder's decision, see issue 14); and `confidence-rule-check` (issue 14: steps 1 and 2, then
+option (a), merged anyway by the founder's decision after one update step error, see issue 15).
+All data is synthetic.
 
 **Repository restructure for Base44 (Base Code): merged into `main` on 2026-11-24** (branch
 `repo-restructure`). The founder chose to merge without a 3-run healthcare pass. Base44 had
@@ -257,7 +255,13 @@ healthcare, `2026-11-24-5` energy, code `5ecd749`):
 The step error is in the options step, which option (a) doesn't touch; the same error (no "Learn
 more" option) stopped an update run once before, in `2026-11-04-4`. Energy's 5 not-fit retries
 all kept confidence at Medium (issue 12's run with 4 such retries came out Low). The merge
-conditions (3 of 3 everywhere, no step errors, retries and minutes no worse) were not met.
+conditions (3 of 3 everywhere, no step errors, retries and minutes no worse) were not met; the
+founder chose to merge anyway (2026-11-24) and to track the step error as issue 15.
+
+The healthcare pack's run 1 was the first scored run where issue 12's "in neither list" check
+fired (fixed on the retry). The web build had no label for that message, so a short label,
+"Safety record left out of both lists", was added to `web/retry-labels.js` (founder's approval,
+2026-11-24).
 
 ## Open issues
 
@@ -372,13 +376,18 @@ conditions (3 of 3 everywhere, no step errors, retries and minutes no worse) wer
     **Scored 2026-11-24 (`2026-11-24-4`, `-5`):** confidence Medium in all 8 completed runs,
     unchanged from the first answer, including all 5 not-fit retries in energy; none below what
     the records support. One update run stopped with a step error in the options step (no "Learn
-    more" option), so the merge conditions weren't met. See the results table above.
+    more" option), so the merge conditions weren't met. See the results table above. **Merged
+    anyway** (founder's decision, 2026-11-24); the step error is issue 15. Whether option (a)
+    holds up over more runs is still worth watching in the next scorecards.
+15. **Options step stops with no "Learn more" option (twice so far).** The options step asks for
+    at least one option of type "Learn more"; in `2026-11-04-4` and `2026-11-24-4` (both
+    healthcare update runs) the model left it out on the first answer and on the retry, so the
+    step stopped. Two in about 30 scored healthcare runs since 2026-11-04. Not looked into yet.
 
 ## Next steps
 
-1. Issue 14 (confidence drops to Low after the not-fit retry): steps 1 and 2 built on branch
-   `confidence-rule-check`, merged. Option (a) built on the branch and scored (2026-11-24):
-   no Low confidence, but one update step error (options step); founder to decide on merging.
+1. Issue 15 (no "Learn more" option stops the options step): look into it when the founder
+   chooses. Issue 14's option (a) is merged; keep an eye on confidence in the next scorecards.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins
