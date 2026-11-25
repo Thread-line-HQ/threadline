@@ -381,9 +381,11 @@ What worked: retries and minutes per run are down everywhere; no healthcare run 
 for the policy quote or the rationale. What didn't: (1) the TIME WINDOWS prompt section didn't
 change the first answer (still 0 of 2 citing 22 Sept; the code's retry fixed both). (2) The
 update run that stopped wrote three "Process adjustment" options and no "Learn more" on the
-**first** try, and the retry's answer was the same, word for word (5,574 characters). So issue
-15 isn't only about retries, as first thought; why the retry came back unchanged at temperature
-0.5 is not known (not sure). (3) Energy run 1 came out Low on its first answer, with the reason
+**first** try, and the retry's answer, as saved, was the same (5,574 characters). The saved
+answers are after the code's own adjustments (for example the rationale cut to two sentences),
+so the two tries may have differed only in parts code rewrites; not sure. So issue 15 isn't only
+about retries, as first thought; why the retry came back unchanged at temperature 0.5 is not
+known. (3) Energy run 1 came out Low on its first answer, with the reason
 "the incident reports do not directly relate to the trigger conditions" (not part of rule 5).
 The only retry in that step was issue 11's (good catch cited for a safety condition), which
 option (a)'s sentence doesn't cover; confidence didn't change on it. Energy's 0 of 3 policy
