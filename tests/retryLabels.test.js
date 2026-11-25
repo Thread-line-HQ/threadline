@@ -51,6 +51,15 @@ test("labelled Threads keep none of the engine's wording", () => {
   }
 });
 
+test("the 'Learn more' retry gets its own label, both wordings (issue 15)", async () => {
+  const { learnMoreProblem } = await import("../src/pipeline.js");
+  const opts = (n) => ({ options: Array.from({ length: n }, (_, i) => ({ option_id: `O${i + 1}` })), recommendation: { leading_option_id: "O1" } });
+  for (const message of [learnMoreProblem(opts(2)), learnMoreProblem(opts(3))]) {
+    const thread = { runs: [{ log: [{ step: "options", type: "problems", detail: message, attempt: 1 }] }] };
+    assert.equal(labelThread(thread).runs[0].log[0].detail, 'No "Learn more" option; retried once');
+  }
+});
+
 test("problems on the retry are labelled as stopping the step", () => {
   const thread = { runs: [{ log: [{ step: "options", type: "problems", detail: "recommendation.rationale has 3 sentences; rule 4 allows two or fewer. Shorten it.", attempt: 2 }] }] };
   assert.equal(labelThread(thread).runs[0].log[0].detail, "Rationale too long; step stopped after the retry");

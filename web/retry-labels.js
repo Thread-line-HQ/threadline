@@ -18,6 +18,7 @@ const LABELS = [
   [/a safety-relevant condition [^;]*? and is in neither supporting_evidence nor evidence_that_does_not_fit|None of the records that show a safety-relevant condition/, "Safety record left out of both lists"],
   [/a safety-relevant condition [^;]*? doesn't describe it/, "Cited record didn't describe the safety condition"],
   [/has \d+ sentences; rule \d+ allows/, "Rationale too long"],
+  [/one option whose "type" is exactly "Learn more"/, "No \"Learn more\" option"],
   [/looks like a person's name/, "Possible person's name"],
   [/labels individual behaviour/, "Behaviour label"],
   [/isn't a record this can cite|doesn't exist|unknown (record|source)/, "Cited a record that doesn't exist"],

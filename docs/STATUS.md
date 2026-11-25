@@ -27,6 +27,11 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
+**Branch `learn-more-retry` (issue 15), merged 2026-11-25 with the founder's approval:** with a
+full list of options and no "Learn more", the retry asks to replace the lowest-ranked option (not
+the leading one) instead of "keep your other options"; a step that stops also saves its prompt.
+Checked with a replay: "Learn more" in 10 of 10 retry answers, against 1 of 10 before.
+
 **Branch `retry-savings` (issues 13 and 15), merged 2026-11-25 by the founder's decision:** saves both tries when a step stops; a short
 policy quote is extended to its whole sentence and a too-long rationale shortened, both in code
 without a retry; update runs' pattern prompt names the time windows. Scored 2026-11-24 to 25:
@@ -35,9 +40,9 @@ fewer retries and minutes everywhere, but one update step error (issue 15) and o
 
 `ui-tour` was merged on 2026-11-24 (pull request #9, merge commit `4d62580`).
 
-**This branch:** `ui-fixes-sections` (fixes from trying the Mac app; labels for where each part
-comes from; shading; the Thread page as one page; the app as two places under one bar),
-described below.
+`ui-fixes-sections` was merged on 2026-11-25 (pull request #10, merge commit `8f8fa4d`): fixes from
+trying the Mac app; labels for where each part comes from; shading; the Thread page as one page;
+the app as two places under one bar, described below.
 
 **Branch `ui-fixes-sections` (2026-11-24 to 25; brought up to date with `main` after
 `retry-savings`):**
@@ -456,10 +461,9 @@ for the policy quote or the rationale. What didn't: (1) the TIME WINDOWS prompt 
 change the first answer (still 0 of 2 citing 22 Sept; the code's retry fixed both). (2) The
 update run that stopped wrote three "Process adjustment" options and no "Learn more" on the
 **first** try, and the retry's answer, as saved, was the same (5,574 characters). The saved
-answers are after the code's own adjustments (for example the rationale cut to two sentences),
-so the two tries may have differed only in parts code rewrites; not sure. So issue 15 isn't only
-about retries, as first thought; why the retry came back unchanged at temperature 0.5 is not
-known. (3) Energy run 1 came out Low on its first answer, with the reason
+answers are the model's own (the rationale is cut only after the step; both tries kept the same
+three-sentence rationale). So issue 15 isn't about retries, as first thought; for why the retry
+came back unchanged, see issue 15. (3) Energy run 1 came out Low on its first answer, with the reason
 "the incident reports do not directly relate to the trigger conditions" (not part of rule 5).
 The only retry in that step was issue 11's (good catch cited for a safety condition), which
 option (a)'s sentence doesn't cover; confidence didn't change on it. Energy's 0 of 3 policy
@@ -618,13 +622,33 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     shortened in code without a retry (issue 13), which removes most options retries. **Built on
     branch `retry-savings`; merged 2026-11-25.** Scored: the stopped run had no "Learn more" on
     its **first** try too, and the retry came back the same (see the results table above).
+    **Looked into (2026-11-25):** the options prompt is about 3,000 to 5,000 tokens (estimated from
+    characters), far below the model's 16,384, so nothing is cut off. In all 63 finished
+    healthcare runs the "Learn more" retry never happened; in all 3 runs where it did, the step
+    stopped. The likely cause: the schema allows at most 3 options (and the model is held to the
+    schema as it writes), the stopped answer already had 3, and the retry said "Keep your other
+    options", so the only allowed answer was the same one. "Update runs only" may be chance (first
+    runs use 3 options as often). **Founder's decisions (2026-11-25):** (a) with the most options
+    allowed, the retry asks to replace the lowest-ranked option that isn't the leading one with a
+    "Learn more" option (with fewer, unchanged); not (b) 4 options, nor (c) code writing an
+    option. Also, a step that stops saves its prompt (`failed_steps[].prompt`), so it can be
+    replayed exactly. **Built on branch `learn-more-retry`.** **Checked (2026-11-25), a replay:** the stopped
+    answer sent back 10 times with each retry message (alternating; temperature 0.5; the prompt
+    rebuilt from a passing update run of the same scoring, as the stopped run's own wasn't saved
+    then, so close but not exact). Old message: "Learn more" in 1 of 10, the same answer again in
+    4, leading option kept in 6. New message: "Learn more" in **10 of 10**, the same answer in 0,
+    leading option kept in 9 (all 3 options in every answer). The web label "No \"Learn more\"
+    option" was added to `web/retry-labels.js` (founder's approval). **Merged 2026-11-25.** The
+    next scorecards will show whether it holds in full runs.
 
 ## Next steps
 
 1. Issues 13 and 15: built on branch `retry-savings` and scored (2026-11-25): retries and
    minutes down everywhere, but one update step error (no "Learn more" on the first try, same
    answer on the retry) and one energy run at Low. Merged anyway (founder's decision,
-   2026-11-25). Next: look into issue 15, starting from the saved tries.
+   2026-11-25). Issue 15 looked into: the retry asked for a 4th option where only 3 are
+   allowed. Fixed on branch `learn-more-retry`: in a replay, "Learn more" in 10 of 10 retry
+   answers (1 of 10 before); merged 2026-11-25. Watch it in the next scorecards.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins

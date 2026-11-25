@@ -102,6 +102,17 @@ test("runStep: two bad answers raise a StepError with the problems", async () =>
   await assert.rejects(runStep(stepArgs(replay.ask)), (err) => err instanceof StepError && err.problems.length > 0);
 });
 
+test("runStep: a StepError keeps the step's prompt, so the step can be replayed (issue 15, 2026-11-25)", async () => {
+  const bad = { ...pattern(), confidence: "Very high" };
+  const replay = replayAsk([bad, bad]);
+  const args = stepArgs(replay.ask);
+  await assert.rejects(runStep(args), (err) => {
+    assert.equal(err.prompt, args.prompt);
+    assert.equal(replay.calls[0][0].content, err.prompt, "the prompt as the model was given it");
+    return true;
+  });
+});
+
 test("runStep: a StepError keeps each attempt's answer and problems (issue 15)", async () => {
   const first = { ...pattern(), confidence: "Very high" };
   const second = { ...pattern(), confidence: "Sure" };

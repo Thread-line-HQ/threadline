@@ -172,6 +172,18 @@ test("a step that stops has both attempts' answers and problems saved in the run
   assert.equal(run.stages[1].failed_steps, undefined, "the skipped update stage has none");
 });
 
+test("a step that stops also has its prompt saved in the run file, so it can be replayed (issue 15, 2026-11-25)", async () => {
+  const dir = outDir();
+  const s = fixtureSteps("rooming", 0);
+  const noLearnMore = { ...s.options, options: s.options.options.map((x) => ({ ...x, type: "Process adjustment" })) };
+  const replay = replayAsk([s.pattern, s.analysis, noLearnMore, noLearnMore]);
+  await runEvaluation({ ...options(replay.ask, dir), runs: 1 });
+  const run = JSON.parse(readFileSync(join(dir, "runs/healthcare-1.json"), "utf8"));
+  const [failed] = run.stages[0].failed_steps;
+  assert.equal(failed.prompt, replay.calls[2][0].content, "the options prompt as the model was given it");
+  assert.match(failed.prompt, /At least one must be a "Learn more" option/);
+});
+
 test("the scorecard says how often the policy quote was extended to its whole sentence (issue 13)", async () => {
   const dir = outDir();
   const [pattern, analysis, ...rest] = four(0);
