@@ -31,6 +31,19 @@ part comes from), described below.
 
 **Branch `ui-fixes-sections` (2026-11-24, not merged):**
 
+- **The Thread page is one page, in the order a person decides**, instead of five tabs:
+  1 What happened (the draft statement, staff context, the key numbers; for a front-line lead
+  the review card first) → 2 Is it real? (chart and quotes, What was checked, policy and
+  practice, records that don't fit) → 3 Why it happens (the map) → 4 What could be done (the
+  approaches) → 5 Decide (the role's buttons again, with forms opening under them) → Full
+  detail, folded (findings, analysis, the code's run log, history, the front-line card for
+  managers, information requests). Nothing appears twice any more. A slim outline stays at the
+  top while you scroll, jumps to each step and marks the one you're reading. A Thread opens at
+  the step that matters: a manager goes to Options once it's validated and to Decide once a
+  decision is recorded; everyone else starts at the top. Forms open inside the panel whose
+  button was pressed (under the title, or in Decide). The number tiles' links now scroll to
+  the chart, the map or the findings on the same page. On a phone the outline scrolls
+  sideways and the number tiles sit two by two.
 - **Shading says what a part is for**: plain white for information; soft blue for "your
   move" (the actions panel when this role's main move is open, the open forms, and a "Your
   move" tag on those Threads in the list and the Overview); soft warm red, sparingly, for what
@@ -40,7 +53,7 @@ part comes from), described below.
   heading (the coloured edges were dropped, so colour on large surfaces means purpose): *Threadline's draft* (purple: the AI's wording, checked
   by code), *From the records* (brown: counted or quoted by code), *Checked by code* (teal),
   *From people* (amber: staff context, corrections, information requests). A one-line key sits
-  under the tabs; rows in Detail are labelled the same way (History mixes Threadline's steps
+  under the outline; rows in Detail are labelled the same way (History mixes Threadline's steps
   and people's, so it has no label). The Map labels follow its view: Timeline is from the
   records, Drivers is Threadline's draft.
 - **Toolbar in three groups**, with a thin rule between them: the views; Acting as and Set up

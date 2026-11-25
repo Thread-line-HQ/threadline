@@ -51,7 +51,7 @@ let showOriginal = readSetting("signalsShowOriginal", "false") === "true"; // hi
 const toggledOccasions = new Set(); // timeline occasions opened or closed by hand (the first starts open)
 let records = [];          // processed records: the tiles, chart, quotes and side panel are worked out from these
 let view = readSetting("signalsView", "overview"); // "overview" or "threads" (remembered)
-let tab = readSetting("signalsTab", "summary"); // the open tab on the Thread page
+// The Thread page is one page, in the order a person decides (THREAD_STEPS); no tabs.
 const openOptions = new Set(); // options whose full reasoning is open
 let ovFilter = { domain: "", status: "", safety: false, recurring: false, ...readJsonSetting("signalsOverviewFilter") }; // Overview list filters (remembered)
 let activityWho = ""; // the Activity view: "" (everyone), "people" or "threadline"
@@ -105,6 +105,8 @@ export async function initSignals({ domainRules, showToast, discuss }) {
   rules = domainRules;
   toast = showToast;
   discussInThread = discuss;
+  // The Thread page's outline marks the step being read (the page itself scrolls on a phone).
+  for (const el of [$("signals-detail"), $("signals")]) el.addEventListener("scroll", () => requestAnimationFrame(markOutline), { passive: true });
   try {
     evidenceLibrary = await storage.loadEvidenceLibrary();
   } catch {
@@ -251,6 +253,7 @@ export function renderSignals() {
   renderList();
   renderTuning();
   renderDetail();
+  markOutline();
 }
 
 function renderList() {
@@ -272,16 +275,7 @@ function renderList() {
     const yours = yourMove(t);
     if (yours) facts.append(yours);
     row.append(contextLine(t.domain, t.location), titleLine(t.pattern_type, "span"), facts, updatedNote(t.updated_at));
-    row.onclick = () => {
-      selectedId = t.id;
-      form = null;
-      mapSelected = null;
-      editMode = false;
-      causeFormOpen = false;
-      renderSignals();
-      $("signals-detail").scrollTop = 0;
-      $("signals").scrollTop = 0; // on a phone-sized window the whole page scrolls
-    };
+    row.onclick = () => openThread(t.id);
     list.append(row);
   }
 }
@@ -324,20 +318,122 @@ function renderDetail() {
     $("signals").scrollTop = 0;
     $("signals-threads").querySelector(".signals-row")?.focus();
   };
-  detail.append(back, renderHeader(thread), renderStepper(thread), renderTabs(), originKey());
-  const openForm_ = renderOpenForm(thread);
-  if (openForm_) detail.append(openForm_);
+  detail.append(back, renderHeader(thread), renderStepper(thread), renderOutline(), originKey());
   // Each part is labelled with where it comes from (ORIGINS): the AI's draft, the records, code's
-  // checks, or people. "The full detail" mixes all of them, so each of its rows says so instead.
+  // checks, or people. Nothing appears twice on the page.
+  const frontLine = kindHere(thread) === "front-line";
   const parts = {
-    summary: () => [kindHere(thread) === "front-line" ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("people", contextNotes(thread)),
-      from("records", tilesSection(thread)), from("records", chartAndQuotes(thread)), from("draft", optionsSection(thread))],
-    evidence: () => [from("checks", checksSection(thread)), from("records", chartAndQuotes(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread))],
-    map: () => [renderMapSection(thread)],
-    options: () => [from("draft", optionsSection(thread))],
-    detail: () => [detailSection(thread)],
+    happened: [frontLine ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("people", contextNotes(thread)), from("records", tilesSection(thread))],
+    real: [from("records", chartAndQuotes(thread)), from("checks", checksSection(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread))],
+    why: [renderMapSection(thread)],
+    options: [from("draft", optionsSection(thread))],
+    decide: [actionsPanel(thread, "end")],
+    detail: [detailSection(thread)],
   };
-  detail.append(...(parts[tab] ?? parts.summary)().filter(Boolean));
+  for (const step of THREAD_STEPS) detail.append(stepGroup(step, parts[step.id].filter(Boolean)));
+}
+
+// ---------- The Thread page, in the order a person decides ----------
+// What happened → Is it real? → Why → What could be done → Decide, then the full detail, folded.
+// A slim outline at the top jumps between them and shows where you are.
+const THREAD_STEPS = [
+  { id: "happened", n: 1, title: "What happened", short: "What happened", about: "The pattern in a sentence, and the key numbers." },
+  { id: "real", n: 2, title: "Is it real?", short: "Is it real?", about: "The records behind it, what code checked, the policy, and what doesn't fit." },
+  { id: "why", n: 3, title: "Why it happens", short: "Why", about: "When it happened, and what drives it." },
+  { id: "options", n: 4, title: "What could be done", short: "Options", about: "Possible approaches, drafted for a person to judge." },
+  { id: "decide", n: 5, title: "Decide", short: "Decide", about: "People decide; nothing is applied automatically." },
+  { id: "detail", n: null, title: "Full detail", short: "Detail", about: "All findings, the system analysis and the history, when you want them." },
+];
+function stepGroup(step, children) {
+  const box = document.createElement("section");
+  box.className = `tp-group tp-group-${step.id}`;
+  box.id = `tp-step-${step.id}`;
+  box.setAttribute("aria-labelledby", `tp-step-${step.id}-title`);
+  const head = document.createElement("div");
+  head.className = "tp-group-head";
+  if (step.n) head.append(text("span", "tp-group-n", String(step.n)));
+  const words = document.createElement("div");
+  const title = text("h2", "tp-group-title", step.title);
+  title.id = `tp-step-${step.id}-title`;
+  words.append(title, text("p", "tp-group-about", step.about));
+  head.append(words);
+  box.append(head, ...children);
+  return box;
+}
+function renderOutline() {
+  const nav = document.createElement("nav");
+  nav.className = "tp-outline";
+  nav.setAttribute("aria-label", "On this page");
+  for (const step of THREAD_STEPS) {
+    const a = text("a", "tp-outline-link", step.n ? `${step.n} ${step.short}` : step.short);
+    a.href = `#tp-step-${step.id}`;
+    a.dataset.step = step.id;
+    a.onclick = (e) => {
+      e.preventDefault();
+      showStep(step.id);
+    };
+    nav.append(a);
+  }
+  return nav;
+}
+// Brings one step of the Thread page into view (under the outline) and moves focus to its title.
+function showStep(id, smooth = true) {
+  const group = document.getElementById(`tp-step-${id}`);
+  if (!group) return;
+  group.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+  const title = group.querySelector(".tp-group-title");
+  title?.setAttribute("tabindex", "-1");
+  title?.focus({ preventScroll: true });
+}
+// The outline marks the step you are reading: the last one whose top has passed the outline.
+function markOutline() {
+  const nav = document.querySelector(".tp-outline");
+  if (!nav) return;
+  const line = nav.getBoundingClientRect().bottom + 64; // a group counts once its title is under the outline
+  let at = THREAD_STEPS[0].id;
+  for (const step of THREAD_STEPS) {
+    const g = document.getElementById(`tp-step-${step.id}`);
+    if (g && g.getBoundingClientRect().top <= line) at = step.id;
+  }
+  // At the very bottom, the last step counts as reached even if it is short.
+  const scroller = $("signals-detail");
+  if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4 && scroller.scrollTop > 0) at = THREAD_STEPS.at(-1).id;
+  for (const a of nav.querySelectorAll(".tp-outline-link")) {
+    if (a.dataset.step === at) {
+      a.setAttribute("aria-current", "true");
+      // On a narrow window the outline scrolls sideways: keep the current step in it.
+      if (a.offsetLeft < nav.scrollLeft || a.offsetLeft + a.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = a.offsetLeft - 16;
+    } else a.removeAttribute("aria-current");
+  }
+}
+// Where a Thread opens: the step that matters for its stage and this role (a front-line lead
+// starts at the top, with the review card; a manager goes to Options once it's validated).
+function openingStep(thread) {
+  if (kindHere(thread) !== "manager") return null;
+  if (thread.status === "Validated pattern") return "options";
+  if (["Decision recorded", "Outcome review due"].includes(thread.status)) return "decide";
+  return null;
+}
+// Opens a Thread from the list or the Overview at the step that matters for it.
+function openThread(id) {
+  selectedId = id;
+  form = null;
+  mapSelected = null;
+  editMode = false;
+  causeFormOpen = false;
+  showingDigest = false;
+  renderSignals();
+  $("signals-detail").scrollTop = 0;
+  $("signals").scrollTop = 0; // on a phone-sized window the whole page scrolls
+  const thread = threads.find((t) => t.id === id);
+  const step = thread && openingStep(thread);
+  if (step) showStep(step, false);
+  else {
+    const title = $("signals-detail").querySelector(".meta-title");
+    title?.setAttribute("tabindex", "-1");
+    title?.focus({ preventScroll: true });
+  }
+  markOutline();
 }
 
 // "Your move": a small blue tag on a Thread this role can act on now (signalsData.js decides).
@@ -371,23 +467,39 @@ function renderHeader(thread) {
   foot.append(updatedNote(thread.updated_at), reference(thread.id));
   about.append(contextLine(thread.domain, thread.location), titleLine(thread.pattern_type), whenTags(thread.windows), facts, foot);
 
-  // The current role's actions (signalsData.js decides which; threads.js still checks each press).
+  head.append(about, actionsPanel(thread, "top"));
+
+  if (thread.decision) {
+    head.append(text("div", "brief-decision", `Decision recorded: ${thread.decision.option_title}${thread.decision.was_recommended ? " (the recommendation)" : ""} · ${thread.decision.role} · ${whenText(thread.decision.date.slice(0, 10))}. Nothing is applied by Threadline; carrying it out is up to the team.`));
+    if (["Decision recorded", "Outcome review due"].includes(thread.status)) head.append(text("p", "brief-small", `Revisit or stop if: ${thread.decision.revisit_or_stop_if || "not stated"}`));
+  }
+  for (const e of thread.earlier_decisions ?? []) {
+    head.append(text("p", "brief-small", `Before it was reopened (${e.reopened.role}, ${dayOfAction(e.reopened.time)}): ${e.decision ? `decision ${e.decision.option_title}` : "no decision"}${e.outcome ? `; outcome ${e.outcome.helped}` : ""}. Why reopened: ${e.reopened.reason}`));
+  }
+  if (thread.outcome) head.append(text("div", "brief-decision", `Outcome: ${thread.outcome.helped}. ${thread.outcome.what_happened} (${thread.outcome.role}, ${whenText(thread.outcome.date.slice(0, 10))})`));
+  return head;
+}
+
+// The current role's actions (signalsData.js decides which; threads.js still checks each press).
+// Shown twice on the page: under the title ("top") and as the Decide step ("end"). A form opens
+// inside the panel whose button opened it, right under that button.
+function actionsPanel(thread, at) {
   const side = document.createElement("div");
-  side.className = "tp-actions";
+  side.className = `tp-actions tp-actions-${at}`;
   const { actions, note } = headerActions(thread, role);
-  const opts = run.steps.options;
+  const opts = current(thread).steps.options;
   const press = {
     send: () => act(thread, () => sendForValidation(thread, role), "Sent for front-line validation"),
     accept: () => act(thread, () => recordDecision(thread, role, opts.recommendation.leading_option_id), "Decision recorded (nothing is applied automatically)"),
     review: () => act(thread, () => startOutcomeReview(thread, role), "Outcome review started"),
     confirm: () => act(thread, () => confirmPattern(thread, role), "Pattern confirmed"),
-    choose: () => openForm(thread, "choose"),
-    outcome: () => openForm(thread, "outcome"),
-    info: () => openForm(thread, "info"),
-    notreal: () => openForm(thread, "notreal"),
-    context: () => openForm(thread, "context"),
-    mismatch: () => openForm(thread, "mismatch"),
-    reopen: () => openForm(thread, "reopen"),
+    choose: () => openForm(thread, "choose", at),
+    outcome: () => openForm(thread, "outcome", at),
+    info: () => openForm(thread, "info", at),
+    notreal: () => openForm(thread, "notreal", at),
+    context: () => openForm(thread, "context", at),
+    mismatch: () => openForm(thread, "mismatch", at),
+    reopen: () => openForm(thread, "reopen", at),
   };
   // The people's part of the page, kept apart from the Thread's facts. Tinted blue only when
   // this role can act now ("your move"); plain, with the reason, when it's another role's turn.
@@ -404,17 +516,12 @@ function renderHeader(thread) {
     side.append(row);
   }
   if (note) side.append(text("p", "card-why-disabled", note));
-  head.append(about, side);
-
-  if (thread.decision) {
-    head.append(text("div", "brief-decision", `Decision recorded: ${thread.decision.option_title}${thread.decision.was_recommended ? " (the recommendation)" : ""} · ${thread.decision.role} · ${whenText(thread.decision.date.slice(0, 10))}. Nothing is applied by Threadline; carrying it out is up to the team.`));
-    if (["Decision recorded", "Outcome review due"].includes(thread.status)) head.append(text("p", "brief-small", `Revisit or stop if: ${thread.decision.revisit_or_stop_if || "not stated"}`));
+  if (!actions.length && !note) side.append(text("p", "card-why-disabled", nextStep(thread)));
+  if (form?.threadId === thread.id && (form.at ?? "top") === at) {
+    const box = renderOpenForm(thread);
+    if (box) side.append(box);
   }
-  for (const e of thread.earlier_decisions ?? []) {
-    head.append(text("p", "brief-small", `Before it was reopened (${e.reopened.role}, ${dayOfAction(e.reopened.time)}): ${e.decision ? `decision ${e.decision.option_title}` : "no decision"}${e.outcome ? `; outcome ${e.outcome.helped}` : ""}. Why reopened: ${e.reopened.reason}`));
-  }
-  if (thread.outcome) head.append(text("div", "brief-decision", `Outcome: ${thread.outcome.helped}. ${thread.outcome.what_happened} (${thread.outcome.role}, ${whenText(thread.outcome.date.slice(0, 10))})`));
-  return head;
+  return side;
 }
 
 // ---------- Where the Thread is in its life, and who acts next ----------
@@ -485,36 +592,7 @@ function renderOpenForm(thread) {
   return box ?? null;
 }
 
-// ---------- Tabs: Summary · Evidence · Map · Options · Detail (flat: they navigate) ----------
-const TABS = [
-  ["summary", "Summary", "The decision view: what was noticed, the key numbers and quotes"],
-  ["evidence", "Evidence", "The chart, the policy and the records that don't fit"],
-  ["map", "Map", "What happened when, and what drives it"],
-  ["options", "Options", "Possible approaches and the decision"],
-  ["detail", "Detail", "System analysis, what was checked and the history"],
-];
-function renderTabs() {
-  const nav = document.createElement("nav");
-  nav.className = "tp-tabs";
-  nav.setAttribute("role", "tablist");
-  nav.setAttribute("aria-label", "Thread sections");
-  for (const [id, label, about] of TABS) {
-    const b = text("button", "tp-tab", label);
-    b.type = "button";
-    b.title = about;
-    b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(tab === id));
-    b.onclick = () => {
-      tab = id;
-      saveSetting("signalsTab", id);
-      renderSignals();
-    };
-    nav.append(b);
-  }
-  return nav;
-}
-
-// ---------- The pieces of the tabs ----------
+// ---------- The pieces of the Thread page ----------
 // A small "i" button with a one-line explanation. Tap or click opens it (and again closes it);
 // with a mouse, resting on it opens it too. Escape, a tap elsewhere, or scrolling closes it.
 // The explanation sits in one pop-over on the page, kept inside the window, so it is never cut
@@ -646,12 +724,9 @@ function tileButton(content, words, onClick) {
   b.onclick = onClick;
   return b;
 }
-// Open a tab of the Thread page, then bring one part of it into view (a CSS selector, or the
-// title of one of the Detail tab's rows, which is opened).
-function goToTab(id, target) {
-  tab = id;
-  saveSetting("signalsTab", id);
-  renderSignals();
+// Brings one part of the Thread page into view (a CSS selector, or the title of one of the
+// Full detail rows, which is opened).
+function goToPart(target) {
   const detail = $("signals-detail");
   let el = null;
   if (target?.startsWith(".")) el = detail.querySelector(target);
@@ -659,8 +734,9 @@ function goToTab(id, target) {
     el = [...detail.querySelectorAll("details.tp-row")].find((d) => d.querySelector("summary")?.firstChild?.textContent === target);
     if (el) el.open = true;
   }
-  (el ?? detail.querySelector(".tp-tabs"))?.scrollIntoView({ block: "start", behavior: "smooth" });
-  (el?.querySelector("summary") ?? detail.querySelector('.tp-tab[aria-selected="true"]'))?.focus({ preventScroll: true });
+  if (!el) return;
+  el.scrollIntoView({ block: "start", behavior: "smooth" });
+  el.querySelector("summary")?.focus({ preventScroll: true });
 }
 
 // "What Threadline noticed": the checked pattern statement, labelled as a draft.
@@ -681,9 +757,9 @@ function tilesSection(thread) {
     const label = text("div", "meta-context", t.label);
     label.append(helpDot(t.help));
     // Each tile opens where its number comes from: the hourly chart, the map, or the findings.
-    const go = t.label === "Occasions" ? { words: "See when on the map", run: () => goToTab("map") }
-      : t.label === "Evidence" ? { words: "See every finding", run: () => goToTab("detail", "All findings") }
-      : { words: "See it hour by hour", run: () => goToTab("evidence", ".tp-chart") };
+    const go = t.label === "Occasions" ? { words: "See when on the map", run: () => goToPart(".tm") }
+      : t.label === "Evidence" ? { words: "See every finding", run: () => goToPart("All findings") }
+      : { words: "See it hour by hour", run: () => goToPart(".tp-chart") };
     tile.append(label, tileButton(measure(t.value, t.unit, t.under), go.words, go.run));
     grid.append(tile);
   }
@@ -944,7 +1020,6 @@ function optionsSection(thread) {
 function detailSection(thread) {
   const run = current(thread);
   const { pattern, analysis, options } = run.steps;
-  const verification = run.meta?.verification;
   const row = (title, summary, ...children) => {
     const d = document.createElement("details");
     d.className = "tp-row";
@@ -997,15 +1072,6 @@ function detailSection(thread) {
     options.suggested_reviewers.length ? list(options.suggested_reviewers.map((r) => `${r.role}: ${r.why}`)) : null,
   ];
 
-  const removed = removedLines(verification);
-  const checks = [
-    text("p", "brief-small", verificationSummary(verification)),
-    removed.length ? text("div", "card-label", "Removed or replaced as unverified") : null,
-    removed.length ? list(removed) : null,
-    run.log.length ? text("div", "card-label", `Code checks on the latest run (${run.log.length})`) : null,
-    ...run.log.map((l) => text("div", "history-row history-log", `${l.step}: ${l.detail}`)),
-  ];
-
   const history = [...thread.history].reverse().map((h) => {
     const item = text("div", "history-row", h.note);
     item.prepend(text("span", "history-when", `${shortWhen(h.time)} · ${h.by} · ${h.status}`));
@@ -1013,18 +1079,20 @@ function detailSection(thread) {
   });
 
   // Each row says where it comes from (History mixes Threadline's steps and people's, so it has no label).
+  // What was checked isn't repeated here (it is in "Is it real?"); the code's step-by-step log is.
   const rowFrom = (kind, d) => { d.querySelector("summary").append(originLabel(kind)); return d; };
   const rows = [
     rowFrom("draft", row("All findings", `${lines.length} verified, each with its record`, findings)),
     rowFrom("draft", row("System analysis", "contributing factors, other explanations, reviewer questions", ...analysisParts)),
-    rowFrom("checks", row("What was checked", removed.length ? `${removed.length} removed or replaced as unverified` : "nothing removed", ...checks)),
     row("History", historySummary(thread), ...history),
   ];
+  if (run.log.length) rows.splice(2, 0, rowFrom("checks", row("Code checks on the latest run", plural(run.log.length, "check"),
+    ...run.log.map((l) => text("div", "history-row history-log", `${l.step}: ${l.detail}`)))));
   if (kindHere(thread) !== "front-line") rows.push(rowFrom("draft", row("Front-line review card", "what a front-line lead is asked", renderCard(thread))));
   if (thread.information_requests.length) {
     rows.push(rowFrom("people", row("Information requested", String(thread.information_requests.length), list(thread.information_requests.map((r) => `${r.text} (${r.role}, ${shortWhen(r.time)})`)))));
   }
-  const box = section("", "The full detail, when you want it", "", ...rows);
+  const box = section("tp-full-detail", "", "", ...rows);
   if (discussInThread) {
     const discuss = actionButton("Discuss in a thread", { onClick: () => discussSignal(thread) });
     discuss.title = "Open these records in a chat thread, with citations and Find gaps";
@@ -1130,16 +1198,7 @@ function renderViewSwitch() {
 function openThreadFromOverview(id) {
   view = "threads";
   saveSetting("signalsView", view);
-  selectedId = id;
-  tab = "summary";
-  saveSetting("signalsTab", tab);
-  form = null;
-  mapSelected = null;
-  showingDigest = false;
-  renderSignals();
-  $("signals-detail").scrollTop = 0;
-  $("signals-detail").querySelector(".meta-title")?.setAttribute("tabindex", "-1");
-  $("signals-detail").querySelector(".meta-title")?.focus();
+  openThread(id);
 }
 
 function renderOverview() {
@@ -1463,13 +1522,13 @@ const TOUR = [
     body: "Start here. What you can do follows your role's permission (manager or front-line), never a name." },
   { title: "What needs attention", target: ".ov-attention .ov-row", go: () => showView("overview"),
     body: "Every open Thread, flagged ones first. Tap a row, or one of the counts above, to open what it shows." },
-  { title: "Where a Thread is", target: ".tp-stepper", go: () => showThread("summary"),
+  { title: "Where a Thread is", target: ".tp-stepper", go: () => showThread(),
     body: "Each Thread moves through these steps. The line underneath says who acts next." },
-  { title: "What you can do", target: ".tp-actions", go: () => showThread("summary"),
+  { title: "What you can do", target: ".tp-actions-top", go: () => showThread(),
     body: "The buttons for your role at this step. If you can't act yet, a line here says why." },
-  { title: "What was checked", target: ".tp-checks", go: () => showThread("evidence", (t) => current(t).meta?.verification),
+  { title: "What was checked", target: ".tp-checks", go: () => showThread((t) => current(t).meta?.verification),
     body: "Before anyone sees a draft, code checks it against the records. Anything that failed is removed and listed here." },
-  { title: "Explanations and help", target: '[data-focus="signals-view-help"]', go: () => showThread("evidence"),
+  { title: "Explanations and help", target: '[data-focus="signals-view-help"]', go: () => showThread(),
     body: "Tap any \u201ci\u201d for a plain explanation, and Help for the full guide. People decide; nothing is applied automatically." },
 ];
 let tourAt = -1; // the step showing, or -1 when the tour is closed
@@ -1488,17 +1547,15 @@ function showView(id) {
   }
   renderSignals();
 }
-// Opens a Thread on a tab. With `prefer`, a Thread that shows the part well is chosen if the
+// Opens the Thread page. With `prefer`, a Thread that shows the part well is chosen if the
 // one open doesn't (for the tour: one whose findings were checked, so the list isn't empty).
-function showThread(tabId, prefer) {
+function showThread(prefer) {
   showingDigest = false;
   view = "threads";
   saveSetting("signalsView", view);
   if (!threads.some((t) => t.id === selectedId)) selectedId = threads[0]?.id ?? null;
   const open = threads.find((t) => t.id === selectedId);
   if (prefer && open && !prefer(open)) selectedId = threads.find(prefer)?.id ?? selectedId;
-  tab = tabId;
-  saveSetting("signalsTab", tabId);
   form = null;
   renderSignals();
 }
@@ -1527,7 +1584,9 @@ function showTourStep(i, dir = 1) {
   if (!target) return showTourStep(i + dir, dir);
   // A tall part goes to the top of the screen, leaving room for the caption under it.
   const tall = target.getBoundingClientRect().height > innerHeight * 0.35;
-  target.style.scrollMarginTop = "16px";
+  // Below the Thread page's outline, which stays at the top while the page scrolls.
+  const outline = target.closest("#signals-detail") && document.querySelector(".tp-outline");
+  target.style.scrollMarginTop = `${16 + (outline?.offsetHeight ?? 0)}px`;
   target.scrollIntoView({ block: tall ? "start" : "center" });
 
   let layer = $("signals-tour");
@@ -2350,9 +2409,11 @@ async function discussSignal(thread) {
 }
 
 // ---------- Acting on a Thread ----------
-function openForm(thread, kind) {
-  form = form?.threadId === thread.id && form.kind === kind ? null : { threadId: thread.id, kind };
+function openForm(thread, kind, at = "top") {
+  form = form?.threadId === thread.id && form.kind === kind && form.at === at ? null : { threadId: thread.id, kind, at };
   renderSignals();
+  // Keep the panel whose button was pressed in view, with its form under it.
+  document.querySelector(`.tp-actions-${at}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 // Run a human action (from threads.js), save, and redraw. Refusals show as a message.

@@ -2583,3 +2583,71 @@ body[data-mode="signals"] .signals {
   .tm-body { flex-direction: column; align-items: stretch; }
   .tm-panel { position: static; width: 100%; max-height: none; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* ---------- The Thread page as one page, in the order a person decides ----------
+   (signals-ui.js THREAD_STEPS) What happened → Is it real? → Why → What could be done →
+   Decide, then Full detail. A slim outline stays at the top of the page while you scroll. */
+.tp-outline {
+  position: sticky;
+  top: -20px; /* the page's top padding: the outline sits flush with the top edge */
+  flex: none;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 -28px;
+  padding: 8px 28px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tp-outline::-webkit-scrollbar { display: none; }
+.tp-outline-link {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--ink2);
+  font: 500 13px var(--sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tp-outline-link:hover { background: var(--hover); color: var(--ink); }
+.tp-outline-link[aria-current="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 0 0 1px var(--line); font-weight: 600; }
+.tp-outline-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.origin-key { margin: 0; }
+
+.tp-group { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 56px; }
+.tp-group + .tp-group { padding-top: 22px; border-top: 1px solid var(--line); }
+.tp-group-head { display: flex; align-items: flex-start; gap: 12px; }
+.tp-group-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 13px var(--sans);
+}
+.tp-group-title { margin: 0; font: 650 20px/1.25 var(--sans); letter-spacing: -0.015em; color: var(--ink); }
+.tp-group-title:focus { outline: none; }
+.tp-group-about { margin: 2px 0 0; font-size: 13.5px; color: var(--ink2); }
+.tp-group-detail .tp-group-title { font-size: 17px; }
+/* Decide: the same panel as under the title, at full width, with its forms under the buttons */
+.tp-actions-end { align-self: stretch; max-width: 820px; }
+.tp-actions .tp-form, .tp-actions .inline-form { max-width: none; margin-top: 4px; }
+.tp-actions .tp-form { padding: 12px 14px; background: var(--raised); }
+
+.tp-full-detail .tp-row:first-child { border-top: 0; }
+.tp-actions { scroll-margin-top: 64px; }
+
+@media (max-width: 760px) {
+  .tp-outline { top: 0; margin: 0 -16px; padding: 8px 16px; }
+  .tp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tp-group-title { font-size: 18px; }
+}
