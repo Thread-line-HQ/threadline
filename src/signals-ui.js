@@ -24,8 +24,8 @@ import {
 import { SIGNALS_CONFIG } from "./config.js";
 import { routeAlerts, alertVolume, buildDigest, sendLocalNotification } from "./notify.js";
 import { confidenceText, byPriority } from "./recurrence.js";
-import { whenText, plainTimes } from "./signalsFormat.js";
-import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels } from "./evidenceView.js";
+import { whenText, plainTimes, statusLabel } from "./signalsFormat.js";
+import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels, checkRows } from "./evidenceView.js";
 import { contextLine, titleLine, whenTag, updatedNote, statusPill, confidenceMeter, occasionMarks, trustTag, reference, measure, actionButton } from "./signals-parts.js";
 import { overviewData } from "./signalsOverview.js";
 import { timelineData, driversData, recordDetails } from "./signalsMap.js";
@@ -52,6 +52,7 @@ let records = [];          // processed records: the tiles, chart, quotes and si
 let view = readSetting("signalsView", "overview"); // "overview" or "threads" (remembered)
 let tab = readSetting("signalsTab", "summary"); // the open tab on the Thread page
 const openOptions = new Set(); // options whose full reasoning is open
+let ovFilter = { domain: "", status: "", safety: false, ...readJsonSetting("signalsOverviewFilter") }; // Overview list filters (remembered)
 let rules, schemas, evidenceLibrary, toast, discussInThread;
 
 // ---------- Roles (set up per customer: docs/specs/2026-11-23-roles-per-customer.md) ----------
@@ -298,12 +299,12 @@ function renderDetail() {
     detail.append(text("p", "signals-empty", "Select a Thread to see its summary, evidence, map and options."));
     return;
   }
-  detail.append(renderHeader(thread), renderTabs());
+  detail.append(renderHeader(thread), renderStepper(thread), renderTabs());
   const openForm_ = renderOpenForm(thread);
   if (openForm_) detail.append(openForm_);
   const parts = {
     summary: () => [kindHere(thread) === "front-line" ? renderCard(thread) : null, noticedSection(thread), contextNotes(thread), tilesSection(thread), chartAndQuotes(thread), optionsSection(thread)],
-    evidence: () => [chartAndQuotes(thread), policySection(thread), dontFitSection(thread)],
+    evidence: () => [checksSection(thread), chartAndQuotes(thread), policySection(thread), dontFitSection(thread)],
     map: () => [renderMapSection(thread)],
     options: () => [optionsSection(thread)],
     detail: () => [detailSection(thread)],
@@ -369,6 +370,48 @@ function renderHeader(thread) {
   }
   if (thread.outcome) head.append(text("div", "brief-decision", `Outcome: ${thread.outcome.helped}. ${thread.outcome.what_happened} (${thread.outcome.role}, ${whenText(thread.outcome.date.slice(0, 10))})`));
   return head;
+}
+
+// ---------- Where the Thread is in its life, and who acts next ----------
+// Display only: the order of the statuses and who usually acts. threads.js still decides which
+// moves are allowed and checks each button press. "Not confirmed" is a side exit, not a step.
+const STEPS = ["Flagged", "Under review", "Validated pattern", "Decision recorded", "Outcome review due", "Closed"];
+function nextStep(thread) {
+  const due = thread.outcome_review_due ? ` (review date ${whenText(thread.outcome_review_due)})` : "";
+  return {
+    "Inferred": "Next: someone with manager permission sends this for front-line validation, or sets it aside.",
+    "Flagged": "Next: someone with manager permission sends this for front-line validation, or sets it aside.",
+    "Under review": "Next: a front-line lead confirms the pattern, or says it doesn't match what they see.",
+    "Validated pattern": "Next: someone with manager permission chooses an approach. Nothing is applied automatically.",
+    "Decision recorded": `Next: someone with manager permission starts the outcome review${due}.`,
+    "Outcome review due": "Next: someone with manager permission records what happened and whether it helped.",
+    "Closed": "Closed with its outcome recorded. Someone with manager permission can reopen it.",
+    "Not confirmed": "Set aside as not confirmed. Someone with manager permission can reopen it.",
+  }[thread.status] ?? "";
+}
+function renderStepper(thread) {
+  const box = document.createElement("section");
+  box.className = "tp-stepper";
+  box.setAttribute("aria-label", "Where this Thread is");
+  const steps = STEPS.map((s, i) => (i === 0 && thread.status === "Inferred" ? "Inferred" : s));
+  const at = steps.indexOf(thread.status);
+  const off = thread.status === "Not confirmed";
+  const ol = document.createElement("ol");
+  ol.className = "tp-steps";
+  steps.forEach((name, i) => {
+    const li = document.createElement("li");
+    li.className = `tp-step${i < at ? " is-done" : ""}${i === at ? " is-current" : ""}`;
+    if (i === at) li.setAttribute("aria-current", "step");
+    li.append(text("span", "tp-step-mark", i < at ? "✓" : String(i + 1)), text("span", "tp-step-name", name));
+    ol.append(li);
+  });
+  const foot = document.createElement("div");
+  foot.className = "tp-stepper-foot";
+  const exit = text("span", `tp-step-exit${off ? " is-current" : ""}`, "Side exit: Not confirmed");
+  if (off) exit.setAttribute("aria-current", "step");
+  foot.append(text("p", "tp-next", nextStep(thread)), exit);
+  box.append(ol, foot);
+  return box;
 }
 
 // The form a header button opened, shown in place under the tabs (no pop-up windows).
@@ -552,6 +595,35 @@ function chartAndQuotes(thread) {
     right.append(card);
   }
   box.append(left, right);
+  return box;
+}
+
+// What the code checked, at a glance: one row per kind of check (evidenceView.js), the full
+// summary sentence, and everything removed or replaced, always open (never folded away).
+function checksSection(thread) {
+  const v = current(thread).meta?.verification;
+  const rows = checkRows(v);
+  const removed = removedLines(v);
+  const box = section("tp-checks", "What was checked", "Code checked what the AI wrote against the records before anyone saw it. Anything that failed was removed or replaced, and is listed here.");
+  if (rows) {
+    const table = document.createElement("dl");
+    table.className = "tp-check-rows";
+    for (const r of rows) {
+      const value = document.createElement("dd");
+      if (!r.plain) value.append(text("span", r.complete ? "tp-check-ok" : "tp-check-short", r.complete ? "✓" : "●"));
+      value.append(text("span", "tp-check-value", r.value));
+      if (!r.complete && r.missing) value.append(text("span", "tp-check-note", `${r.missing} removed or replaced, listed below`));
+      else if (!r.complete) value.append(text("span", "tp-check-note", "listed below"));
+      table.append(text("dt", "", r.label), value);
+    }
+    box.append(table);
+  }
+  box.append(text("p", "brief-small", verificationSummary(v)));
+  const gone = document.createElement("div");
+  gone.className = "tp-removed";
+  gone.append(text("div", "card-label", "Removed or replaced as unverified"));
+  gone.append(removed.length ? list(removed) : text("p", "brief-small", v ? "Nothing was removed or replaced." : "Recorded before findings were checked, so nothing is listed."));
+  box.append(gone);
   return box;
 }
 
@@ -879,8 +951,11 @@ function renderOverview() {
   // Needs your attention: one row per open Thread, one button that opens it
   const list = document.createElement("div");
   list.className = "ov-rows";
+  const shown = data.attention.filter((r) =>
+    (!ovFilter.domain || r.domain === ovFilter.domain) && (!ovFilter.status || r.status === ovFilter.status) && (!ovFilter.safety || r.safety));
   if (data.attention.length === 0) list.append(text("p", "brief-small", "No open Threads."));
-  for (const r of data.attention) {
+  else if (shown.length === 0) list.append(text("p", "brief-small", "No open Threads match these filters."));
+  for (const r of shown) {
     const row = document.createElement("div");
     row.className = "ov-row";
     const about = document.createElement("div");
@@ -913,7 +988,8 @@ function renderOverview() {
     saveSetting("signalsView", view);
     renderSignals();
   };
-  box.append(section("ov-attention", "Needs your attention", "Every open Thread, flagged ones first. The line shows the trigger measure hour by hour; the dashed line is the trigger.", list, openAll));
+  box.append(section("ov-attention", "Needs your attention", "Every open Thread, flagged ones first. The line shows the trigger measure hour by hour; the dashed line is the trigger.",
+    data.attention.length > 1 ? overviewFilters(data.attention, shown.length) : null, list, openAll));
 
   // When patterns occurred, and decisions and follow-ups, side by side
   const pair = document.createElement("div");
@@ -966,6 +1042,40 @@ function renderOverview() {
   pair.append(section("ov-follow-section", "Decisions and follow-ups", "Where decided Threads stand. Counted from each Thread's status and review date.", follow,
     text("p", "brief-small", "When a decision is made, its review date shows here so nothing is left open.")));
   box.append(pair, text("p", "ov-footnote", data.footnote));
+}
+
+// Filters for "Needs your attention": they only narrow what's listed here; the counts above
+// always cover every open Thread. Remembered for this person only.
+function overviewFilters(rows, shownCount) {
+  const bar = document.createElement("div");
+  bar.className = "ov-filters";
+  const pick = (key, label, values, statusWords) => {
+    const select = document.createElement("select");
+    select.className = "model-select";
+    select.dataset.focus = `ov-filter-${key}`;
+    select.setAttribute("aria-label", label);
+    select.add(new Option(label, ""));
+    for (const v of values) select.add(new Option(statusWords ? statusLabel(v) : v, v));
+    select.value = values.includes(ovFilter[key]) ? ovFilter[key] : "";
+    select.onchange = () => setOvFilter(key, select.value, select.dataset.focus);
+    return select;
+  };
+  const unique = (key) => [...new Set(rows.map((r) => r[key]))];
+  const safety = document.createElement("label");
+  safety.className = "ov-filter-check";
+  const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: ovFilter.safety });
+  box.dataset.focus = "ov-filter-safety";
+  box.onchange = () => setOvFilter("safety", box.checked, box.dataset.focus);
+  safety.append(box, document.createTextNode(" Safety-relevant only"));
+  bar.append(pick("domain", "All domains", unique("domain")), pick("status", "All statuses", unique("status"), true), safety);
+  if (shownCount < rows.length) bar.append(text("span", "brief-small", `Showing ${shownCount} of ${rows.length} open Threads`));
+  return bar;
+}
+function setOvFilter(key, value, focusKey) {
+  ovFilter = { ...ovFilter, [key]: value };
+  saveSetting("signalsOverviewFilter", JSON.stringify(ovFilter));
+  renderSignals();
+  $("signals-overview").querySelector(`[data-focus="${focusKey}"]`)?.focus();
 }
 
 // A blue "when" tag for words already worked out ("Sep 20 and 22", "Sep 16 to 22").
@@ -1632,7 +1742,17 @@ function inlineForm({ label, multiline = false, submit, onSubmit }) {
   input.className = "rules-input";
   input.maxLength = 1000;
   const send = button(submit, "primary", true, () => onSubmit(input.value));
-  input.oninput = () => (send.disabled = !input.value.trim());
+  if (multiline) input.rows = 2;
+  // A text box grows with what's typed (up to a limit set in styles.css, then it scrolls).
+  const grow = () => {
+    if (!multiline) return;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight + 2}px`;
+  };
+  input.oninput = () => {
+    send.disabled = !input.value.trim();
+    grow();
+  };
   const cancel = button("Cancel", "", false, () => {
     form = null;
     renderSignals();
@@ -1729,6 +1849,14 @@ function readSetting(name, fallback) {
     return localStorage.getItem(name) ?? fallback;
   } catch {
     return fallback;
+  }
+}
+function readJsonSetting(name) {
+  try {
+    const value = JSON.parse(readSetting(name, "{}"));
+    return value && typeof value === "object" ? value : {};
+  } catch {
+    return {};
   }
 }
 function saveSetting(name, value) {
