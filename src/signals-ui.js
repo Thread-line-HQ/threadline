@@ -51,7 +51,7 @@ let showOriginal = readSetting("signalsShowOriginal", "false") === "true"; // hi
 const toggledOccasions = new Set(); // timeline occasions opened or closed by hand (the first starts open)
 let records = [];          // processed records: the tiles, chart, quotes and side panel are worked out from these
 let view = readSetting("signalsView", "overview"); // "overview" or "threads" (remembered)
-let tab = readSetting("signalsTab", "summary"); // the open tab on the Thread page
+// The Thread page is one page, in the order a person decides (THREAD_STEPS); no tabs.
 const openOptions = new Set(); // options whose full reasoning is open
 let ovFilter = { domain: "", status: "", safety: false, recurring: false, ...readJsonSetting("signalsOverviewFilter") }; // Overview list filters (remembered)
 let activityWho = ""; // the Activity view: "" (everyone), "people" or "threadline"
@@ -101,10 +101,13 @@ function useRoles(setup, problems) {
 }
 
 // ---------- Setup ----------
-export async function initSignals({ domainRules, showToast, discuss }) {
+export async function initSignals({ domainRules, showToast, discuss, openTrace }) {
   rules = domainRules;
   toast = showToast;
   discussInThread = discuss;
+  openTraceIn = openTrace ?? null;
+  // The Thread page's outline marks the step being read (the page itself scrolls on a phone).
+  for (const el of [$("signals-detail"), $("signals")]) el.addEventListener("scroll", () => requestAnimationFrame(markOutline), { passive: true });
   try {
     evidenceLibrary = await storage.loadEvidenceLibrary();
   } catch {
@@ -251,6 +254,7 @@ export function renderSignals() {
   renderList();
   renderTuning();
   renderDetail();
+  markOutline();
 }
 
 function renderList() {
@@ -269,17 +273,12 @@ function renderList() {
     const facts = document.createElement("span");
     facts.className = "signals-row-facts";
     facts.append(statusPill(t.status), confidenceMeter(current(t).steps.pattern.confidence), occasionMarks(t.windows.length));
+    const yours = yourMove(t);
+    if (yours) facts.append(yours);
+    const traced = tracedTag(t);
+    if (traced) facts.append(traced);
     row.append(contextLine(t.domain, t.location), titleLine(t.pattern_type, "span"), facts, updatedNote(t.updated_at));
-    row.onclick = () => {
-      selectedId = t.id;
-      form = null;
-      mapSelected = null;
-      editMode = false;
-      causeFormOpen = false;
-      renderSignals();
-      $("signals-detail").scrollTop = 0;
-      $("signals").scrollTop = 0; // on a phone-sized window the whole page scrolls
-    };
+    row.onclick = () => openThread(t.id);
     list.append(row);
   }
 }
@@ -322,17 +321,225 @@ function renderDetail() {
     $("signals").scrollTop = 0;
     $("signals-threads").querySelector(".signals-row")?.focus();
   };
-  detail.append(back, renderHeader(thread), renderStepper(thread), renderTabs());
-  const openForm_ = renderOpenForm(thread);
-  if (openForm_) detail.append(openForm_);
+  detail.append(back, renderHeader(thread), renderStepper(thread), renderOutline(), originKey());
+  // Each part is labelled with where it comes from (ORIGINS): the AI's draft, the records, code's
+  // checks, or people. Nothing appears twice on the page.
+  const frontLine = kindHere(thread) === "front-line";
   const parts = {
-    summary: () => [kindHere(thread) === "front-line" ? renderCard(thread) : null, noticedSection(thread), contextNotes(thread), tilesSection(thread), chartAndQuotes(thread), optionsSection(thread)],
-    evidence: () => [checksSection(thread), chartAndQuotes(thread), policySection(thread), dontFitSection(thread)],
-    map: () => [renderMapSection(thread)],
-    options: () => [optionsSection(thread)],
-    detail: () => [detailSection(thread)],
+    happened: [frontLine ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("people", contextNotes(thread)), from("records", tilesSection(thread))],
+    real: [from("records", chartAndQuotes(thread)), from("checks", checksSection(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread)), traceSection(thread)],
+    why: [renderMapSection(thread)],
+    options: [from("draft", optionsSection(thread))],
+    decide: [actionsPanel(thread, "end")],
+    detail: [detailSection(thread)],
   };
-  detail.append(...(parts[tab] ?? parts.summary)().filter(Boolean));
+  for (const step of THREAD_STEPS) detail.append(stepGroup(step, parts[step.id].filter(Boolean)));
+}
+
+// ---------- The Thread page, in the order a person decides ----------
+// What happened → Is it real? → Why → What could be done → Decide, then the full detail, folded.
+// A slim outline at the top jumps between them and shows where you are.
+const THREAD_STEPS = [
+  { id: "happened", n: 1, title: "What happened", short: "What happened", about: "The pattern in a sentence, and the key numbers." },
+  { id: "real", n: 2, title: "Is it real?", short: "Is it real?", about: "The records behind it, what code checked, the policy, and what doesn't fit." },
+  { id: "why", n: 3, title: "Why it happens", short: "Why", about: "When it happened, and what drives it." },
+  { id: "options", n: 4, title: "What could be done", short: "Options", about: "Possible approaches, drafted for a person to judge." },
+  { id: "decide", n: 5, title: "Decide", short: "Decide", about: "People decide; nothing is applied automatically." },
+  { id: "detail", n: null, title: "Full detail", short: "Detail", about: "All findings, the system analysis and the history, when you want them." },
+];
+function stepGroup(step, children) {
+  const box = document.createElement("section");
+  box.className = `tp-group tp-group-${step.id}`;
+  box.id = `tp-step-${step.id}`;
+  box.setAttribute("aria-labelledby", `tp-step-${step.id}-title`);
+  const head = document.createElement("div");
+  head.className = "tp-group-head";
+  if (step.n) head.append(text("span", "tp-group-n", String(step.n)));
+  const words = document.createElement("div");
+  const title = text("h2", "tp-group-title", step.title);
+  title.id = `tp-step-${step.id}-title`;
+  words.append(title, text("p", "tp-group-about", step.about));
+  head.append(words);
+  box.append(head, ...children);
+  return box;
+}
+function renderOutline() {
+  const nav = document.createElement("nav");
+  nav.className = "tp-outline";
+  nav.setAttribute("aria-label", "On this page");
+  for (const step of THREAD_STEPS) {
+    const a = text("a", "tp-outline-link", step.n ? `${step.n} ${step.short}` : step.short);
+    a.href = `#tp-step-${step.id}`;
+    a.dataset.step = step.id;
+    a.onclick = (e) => {
+      e.preventDefault();
+      showStep(step.id);
+    };
+    nav.append(a);
+  }
+  return nav;
+}
+// Brings one step of the Thread page into view (under the outline) and moves focus to its title.
+function showStep(id, smooth = true) {
+  const group = document.getElementById(`tp-step-${id}`);
+  if (!group) return;
+  group.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+  const title = group.querySelector(".tp-group-title");
+  title?.setAttribute("tabindex", "-1");
+  title?.focus({ preventScroll: true });
+}
+// The outline marks the step you are reading: the last one whose top has passed the outline.
+function markOutline() {
+  const nav = document.querySelector(".tp-outline");
+  if (!nav) return;
+  const line = nav.getBoundingClientRect().bottom + 64; // a group counts once its title is under the outline
+  let at = THREAD_STEPS[0].id;
+  for (const step of THREAD_STEPS) {
+    const g = document.getElementById(`tp-step-${step.id}`);
+    if (g && g.getBoundingClientRect().top <= line) at = step.id;
+  }
+  // At the very bottom, the last step counts as reached even if it is short.
+  const scroller = $("signals-detail");
+  if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4 && scroller.scrollTop > 0) at = THREAD_STEPS.at(-1).id;
+  for (const a of nav.querySelectorAll(".tp-outline-link")) {
+    if (a.dataset.step === at) {
+      a.setAttribute("aria-current", "true");
+      // On a narrow window the outline scrolls sideways: keep the current step in it.
+      if (a.offsetLeft < nav.scrollLeft || a.offsetLeft + a.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = a.offsetLeft - 16;
+    } else a.removeAttribute("aria-current");
+  }
+}
+// Where a Thread opens: the step that matters for its stage and this role (a front-line lead
+// starts at the top, with the review card; a manager goes to Options once it's validated).
+function openingStep(thread) {
+  if (kindHere(thread) !== "manager") return null;
+  if (thread.status === "Validated pattern") return "options";
+  if (["Decision recorded", "Outcome review due"].includes(thread.status)) return "decide";
+  return null;
+}
+// For the Chat's "Open the Thread in Signals" (app.js): the Threads view, on that Thread.
+export function showSignalThread(id) {
+  if (!threads.some((t) => t.id === id)) return toast("That Thread is no longer in Signals.");
+  view = "threads";
+  saveSetting("signalsView", view);
+  openThread(id);
+}
+// Opens a Thread from the list or the Overview at the step that matters for it.
+function openThread(id) {
+  selectedId = id;
+  form = null;
+  mapSelected = null;
+  editMode = false;
+  causeFormOpen = false;
+  showingDigest = false;
+  renderSignals();
+  $("signals-detail").scrollTop = 0;
+  $("signals").scrollTop = 0; // on a phone-sized window the whole page scrolls
+  const thread = threads.find((t) => t.id === id);
+  const step = thread && openingStep(thread);
+  if (step) showStep(step, false);
+  else {
+    const title = $("signals-detail").querySelector(".meta-title");
+    title?.setAttribute("tabindex", "-1");
+    title?.focus({ preventScroll: true });
+  }
+  markOutline();
+}
+
+// ---------- Links with Trace (the conversations; app.js) ----------
+// app.js hands over a short summary of each Trace conversation: { id, title, createdAt,
+// updatedAt, questions, fromThread, files }. A conversation is about a Thread when it was opened
+// from it ("Discuss in a conversation"), and related to one when it uses the same record files
+// (matched by name, so only ever a suggestion).
+let traces = [];
+let openTraceIn = null;
+export function setTraces(list) {
+  traces = list ?? [];
+}
+const baseName = (name) => String(name).toLowerCase().replace(/\.[a-z0-9]+$/, "");
+function tracesOf(thread) {
+  const mine = new Set((thread.files ?? []).map(baseName));
+  const started = traces.filter((c) => c.fromThread === thread.id);
+  const related = traces.filter((c) => c.fromThread !== thread.id && (c.files ?? []).some((f) => mine.has(baseName(f))));
+  return { started, related };
+}
+/** For Trace: the Signals Threads whose record files a conversation also uses (a suggestion). */
+export function relatedThreads(files) {
+  const names = new Set((files ?? []).map(baseName));
+  return threads.filter((t) => (t.files ?? []).some((f) => names.has(baseName(f))))
+    .map((t) => ({ id: t.id, title: `${t.pattern_type} (${t.location})` }));
+}
+/** For Trace: the role a finding would be saved with (the role chosen in Signals). */
+export const signalsRole = () => role;
+/**
+ * For Trace: "Add a finding to the Thread". The person's own words are saved on the Thread as
+ * context from staff (Experiential, with their role), marked with the conversation they came
+ * from. Nothing the AI wrote is copied in. threads.js checks the role, as for any context.
+ */
+export async function addTraceFinding(threadId, words, trace) {
+  const thread = threads.find((t) => t.id === threadId);
+  if (!thread) throw new Error("That Thread is no longer in Signals.");
+  addContext(thread, role, words);
+  const from = { id: trace.id, title: trace.title };
+  thread.context_notes.at(-1).from_trace = from;
+  thread.history.at(-1).from_trace = from;
+  await storage.saveSignalThread(thread);
+  threads = await storage.listSignalThreads();
+  updateBadge();
+}
+function traceTitle(c) {
+  return c.title || "Untitled conversation";
+}
+// A small "Traced" tag on a Thread someone has looked into in Trace.
+function tracedTag(thread) {
+  const n = tracesOf(thread).started.length;
+  if (!n) return null;
+  const tag = text("span", "tag traced-tag", "Traced");
+  tag.title = `Looked into in ${plural(n, "Trace conversation")}`;
+  return tag;
+}
+// On the Thread page, at the end of "Is it real?": the conversations about this Thread, ones
+// using the same records, and the way to start one.
+function traceSection(thread) {
+  const { started, related } = tracesOf(thread);
+  if (!discussInThread && !started.length && !related.length) return null;
+  const row = (c, why) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "trace-row";
+    b.append(text("span", "trace-title", traceTitle(c)),
+      text("span", "trace-meta", `${why}${plural(c.questions, "question")} asked · last used ${dayOfAction(c.updatedAt) || "—"}`));
+    b.onclick = () => openTraceIn?.(c.id);
+    b.title = "Open this conversation in Trace";
+    return b;
+  };
+  const parts = [];
+  if (started.length) parts.push(...started.map((c) => row(c, "")));
+  if (related.length) {
+    parts.push(text("div", "card-label", "Using the same records (a suggestion, matched by file name)"));
+    parts.push(...related.map((c) => row(c, "")));
+  }
+  if (!started.length && !related.length) parts.push(text("p", "brief-small", "No conversations about this Thread yet."));
+  if (discussInThread) {
+    const go = actionButton("Start a conversation in Trace", { onClick: () => discussSignal(thread) });
+    go.title = "Open these records in a Trace conversation, with citations and Find gaps";
+    const foot = document.createElement("div");
+    foot.className = "card-actions";
+    foot.append(go);
+    parts.push(foot);
+  }
+  return section("tp-traces", "Looked into in Trace",
+    "Conversations in Trace about this Thread's records. Their answers cite the exact passages. What you find there, you can bring back here as context, in your own words.",
+    ...parts);
+}
+
+// "Your move": a small blue tag on a Thread this role can act on now (signalsData.js decides).
+function yourMove(thread) {
+  // Only the main move counts (send, confirm, choose…); adding context is always open, so it doesn't.
+  if (!thread || !headerActions(thread, role).actions.some((a) => a.primary)) return null;
+  const tag = text("span", "tag your-move-tag", "Your move");
+  tag.title = `Someone with the ${role} role can act on this Thread now.`;
+  return tag;
 }
 
 // ---------- Thread header: what it is on the left, what this role can do on the right ----------
@@ -351,38 +558,13 @@ function renderHeader(thread) {
     withHelp(confidenceMeter(run.steps.pattern.confidence), "How sure Threadline is that the pattern is real. Medium: two kinds of records agree on one occasion. High needs agreement on more than one."),
     withHelp(occasionMarks(thread.windows.length), "How many times the pattern has happened. Raises priority; never changes confidence."),
   );
-  if (thread.outcome_review_due && ["Decision recorded", "Outcome review due"].includes(thread.status)) facts.append(text("span", "signals-due", `Outcome review due ${whenText(thread.outcome_review_due)}`));
+  if (thread.outcome_review_due && ["Decision recorded", "Outcome review due"].includes(thread.status)) facts.append(text("span", "tag needs-soon-tag", `Outcome review due ${whenText(thread.outcome_review_due)}`));
   const foot = document.createElement("div");
   foot.className = "signals-facts";
   foot.append(updatedNote(thread.updated_at), reference(thread.id));
   about.append(contextLine(thread.domain, thread.location), titleLine(thread.pattern_type), whenTags(thread.windows), facts, foot);
 
-  // The current role's actions (signalsData.js decides which; threads.js still checks each press).
-  const side = document.createElement("div");
-  side.className = "tp-actions";
-  const { actions, note } = headerActions(thread, role);
-  const opts = run.steps.options;
-  const press = {
-    send: () => act(thread, () => sendForValidation(thread, role), "Sent for front-line validation"),
-    accept: () => act(thread, () => recordDecision(thread, role, opts.recommendation.leading_option_id), "Decision recorded (nothing is applied automatically)"),
-    review: () => act(thread, () => startOutcomeReview(thread, role), "Outcome review started"),
-    confirm: () => act(thread, () => confirmPattern(thread, role), "Pattern confirmed"),
-    choose: () => openForm(thread, "choose"),
-    outcome: () => openForm(thread, "outcome"),
-    info: () => openForm(thread, "info"),
-    notreal: () => openForm(thread, "notreal"),
-    context: () => openForm(thread, "context"),
-    mismatch: () => openForm(thread, "mismatch"),
-    reopen: () => openForm(thread, "reopen"),
-  };
-  if (actions.length) {
-    const row = document.createElement("div");
-    row.className = "card-actions";
-    for (const a of actions) row.append(actionButton(a.label, { primary: a.primary, onClick: press[a.id] }));
-    side.append(row);
-  }
-  if (note) side.append(text("p", "card-why-disabled", note));
-  head.append(about, side);
+  head.append(about, actionsPanel(thread, "top"));
 
   if (thread.decision) {
     head.append(text("div", "brief-decision", `Decision recorded: ${thread.decision.option_title}${thread.decision.was_recommended ? " (the recommendation)" : ""} · ${thread.decision.role} · ${whenText(thread.decision.date.slice(0, 10))}. Nothing is applied by Threadline; carrying it out is up to the team.`));
@@ -393,6 +575,50 @@ function renderHeader(thread) {
   }
   if (thread.outcome) head.append(text("div", "brief-decision", `Outcome: ${thread.outcome.helped}. ${thread.outcome.what_happened} (${thread.outcome.role}, ${whenText(thread.outcome.date.slice(0, 10))})`));
   return head;
+}
+
+// The current role's actions (signalsData.js decides which; threads.js still checks each press).
+// Shown twice on the page: under the title ("top") and as the Decide step ("end"). A form opens
+// inside the panel whose button opened it, right under that button.
+function actionsPanel(thread, at) {
+  const side = document.createElement("div");
+  side.className = `tp-actions tp-actions-${at}`;
+  const { actions, note } = headerActions(thread, role);
+  const opts = current(thread).steps.options;
+  const press = {
+    send: () => act(thread, () => sendForValidation(thread, role), "Sent for front-line validation"),
+    accept: () => act(thread, () => recordDecision(thread, role, opts.recommendation.leading_option_id), "Decision recorded (nothing is applied automatically)"),
+    review: () => act(thread, () => startOutcomeReview(thread, role), "Outcome review started"),
+    confirm: () => act(thread, () => confirmPattern(thread, role), "Pattern confirmed"),
+    choose: () => openForm(thread, "choose", at),
+    outcome: () => openForm(thread, "outcome", at),
+    info: () => openForm(thread, "info", at),
+    notreal: () => openForm(thread, "notreal", at),
+    context: () => openForm(thread, "context", at),
+    mismatch: () => openForm(thread, "mismatch", at),
+    reopen: () => openForm(thread, "reopen", at),
+  };
+  // The people's part of the page, kept apart from the Thread's facts. Tinted blue only when
+  // this role can act now ("your move"); plain, with the reason, when it's another role's turn.
+  if (actions.length || note) {
+    const mine = actions.some((a) => a.primary);
+    side.classList.add(mine ? "is-your-move" : "is-waiting");
+    side.append(text("div", "tp-actions-label", mine ? `Your move, as ${role}`
+      : actions.length ? `Not your turn yet. As ${role}, you can still:` : `Not your turn yet, as ${role}`));
+  }
+  if (actions.length) {
+    const row = document.createElement("div");
+    row.className = "card-actions";
+    for (const a of actions) row.append(actionButton(a.label, { primary: a.primary, onClick: press[a.id] }));
+    side.append(row);
+  }
+  if (note) side.append(text("p", "card-why-disabled", note));
+  if (!actions.length && !note) side.append(text("p", "card-why-disabled", nextStep(thread)));
+  if (form?.threadId === thread.id && (form.at ?? "top") === at) {
+    const box = renderOpenForm(thread);
+    if (box) side.append(box);
+  }
+  return side;
 }
 
 // ---------- Where the Thread is in its life, and who acts next ----------
@@ -463,36 +689,7 @@ function renderOpenForm(thread) {
   return box ?? null;
 }
 
-// ---------- Tabs: Summary · Evidence · Map · Options · Detail (flat: they navigate) ----------
-const TABS = [
-  ["summary", "Summary", "The decision view: what was noticed, the key numbers and quotes"],
-  ["evidence", "Evidence", "The chart, the policy and the records that don't fit"],
-  ["map", "Map", "What happened when, and what drives it"],
-  ["options", "Options", "Possible approaches and the decision"],
-  ["detail", "Detail", "System analysis, what was checked and the history"],
-];
-function renderTabs() {
-  const nav = document.createElement("nav");
-  nav.className = "tp-tabs";
-  nav.setAttribute("role", "tablist");
-  nav.setAttribute("aria-label", "Thread sections");
-  for (const [id, label, about] of TABS) {
-    const b = text("button", "tp-tab", label);
-    b.type = "button";
-    b.title = about;
-    b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(tab === id));
-    b.onclick = () => {
-      tab = id;
-      saveSetting("signalsTab", id);
-      renderSignals();
-    };
-    nav.append(b);
-  }
-  return nav;
-}
-
-// ---------- The pieces of the tabs ----------
+// ---------- The pieces of the Thread page ----------
 // A small "i" button with a one-line explanation. Tap or click opens it (and again closes it);
 // with a mouse, resting on it opens it too. Escape, a tap elsewhere, or scrolling closes it.
 // The explanation sits in one pop-over on the page, kept inside the window, so it is never cut
@@ -568,6 +765,40 @@ function withHelp(node, words) {
   wrap.append(node, helpDot(words));
   return wrap;
 }
+// Where a part of the screen comes from, so a reader can tell the AI's wording from the records
+// and from what people did. Shown as a small label beside the heading and a coloured edge.
+const ORIGINS = {
+  draft: ["Threadline's draft", "Worded by Threadline's AI and checked by code against the records. A person judges it."],
+  records: ["From the records", "Counted or quoted by code, straight from the record files. No AI wording."],
+  checks: ["Checked by code", "Code compared what the AI wrote with the records. No AI judgement."],
+  people: ["From people", "Added or decided by a person, shown by their role."],
+};
+function originLabel(kind) {
+  const [label, about] = ORIGINS[kind];
+  const chip = text("span", `origin origin-${kind}`, label);
+  chip.title = about;
+  return chip;
+}
+// Marks a part with where it comes from: a label after its first heading (or above it, for the
+// number tiles), and data-origin for the coloured edge.
+function from(kind, box) {
+  if (!box) return box;
+  const inner = box.matches(".tp-section, .tp-tiles, .review-card") ? box : box.querySelector(".tp-section");
+  if (!inner) return box;
+  inner.dataset.origin = kind;
+  // The last heading: in the chart-and-quotes card that is the quotes' heading, at the top right.
+  const head = [...inner.querySelectorAll(".tp-heading, .card-kicker")].pop();
+  if (inner.matches(".tp-tiles")) inner.prepend(Object.assign(document.createElement("div"), { className: "origin-row" }));
+  (inner.querySelector(":scope > .origin-row") ?? head ?? inner).append(originLabel(kind));
+  return box;
+}
+// A one-line key under the Thread tabs.
+function originKey() {
+  const key = document.createElement("p");
+  key.className = "origin-key";
+  key.append(text("span", "", "Each part says where it comes from:"), ...Object.keys(ORIGINS).map(originLabel));
+  return key;
+}
 function section(className, heading, help, ...children) {
   const box = document.createElement("section");
   box.className = `tp-section ${className}`;
@@ -590,12 +821,9 @@ function tileButton(content, words, onClick) {
   b.onclick = onClick;
   return b;
 }
-// Open a tab of the Thread page, then bring one part of it into view (a CSS selector, or the
-// title of one of the Detail tab's rows, which is opened).
-function goToTab(id, target) {
-  tab = id;
-  saveSetting("signalsTab", id);
-  renderSignals();
+// Brings one part of the Thread page into view (a CSS selector, or the title of one of the
+// Full detail rows, which is opened).
+function goToPart(target) {
   const detail = $("signals-detail");
   let el = null;
   if (target?.startsWith(".")) el = detail.querySelector(target);
@@ -603,8 +831,9 @@ function goToTab(id, target) {
     el = [...detail.querySelectorAll("details.tp-row")].find((d) => d.querySelector("summary")?.firstChild?.textContent === target);
     if (el) el.open = true;
   }
-  (el ?? detail.querySelector(".tp-tabs"))?.scrollIntoView({ block: "start", behavior: "smooth" });
-  (el?.querySelector("summary") ?? detail.querySelector('.tp-tab[aria-selected="true"]'))?.focus({ preventScroll: true });
+  if (!el) return;
+  el.scrollIntoView({ block: "start", behavior: "smooth" });
+  el.querySelector("summary")?.focus({ preventScroll: true });
 }
 
 // "What Threadline noticed": the checked pattern statement, labelled as a draft.
@@ -625,9 +854,9 @@ function tilesSection(thread) {
     const label = text("div", "meta-context", t.label);
     label.append(helpDot(t.help));
     // Each tile opens where its number comes from: the hourly chart, the map, or the findings.
-    const go = t.label === "Occasions" ? { words: "See when on the map", run: () => goToTab("map") }
-      : t.label === "Evidence" ? { words: "See every finding", run: () => goToTab("detail", "All findings") }
-      : { words: "See it hour by hour", run: () => goToTab("evidence", ".tp-chart") };
+    const go = t.label === "Occasions" ? { words: "See when on the map", run: () => goToPart(".tm") }
+      : t.label === "Evidence" ? { words: "See every finding", run: () => goToPart("All findings") }
+      : { words: "See it hour by hour", run: () => goToPart(".tp-chart") };
     tile.append(label, tileButton(measure(t.value, t.unit, t.under), go.words, go.run));
     grid.append(tile);
   }
@@ -888,7 +1117,6 @@ function optionsSection(thread) {
 function detailSection(thread) {
   const run = current(thread);
   const { pattern, analysis, options } = run.steps;
-  const verification = run.meta?.verification;
   const row = (title, summary, ...children) => {
     const d = document.createElement("details");
     d.className = "tp-row";
@@ -941,38 +1169,27 @@ function detailSection(thread) {
     options.suggested_reviewers.length ? list(options.suggested_reviewers.map((r) => `${r.role}: ${r.why}`)) : null,
   ];
 
-  const removed = removedLines(verification);
-  const checks = [
-    text("p", "brief-small", verificationSummary(verification)),
-    removed.length ? text("div", "card-label", "Removed or replaced as unverified") : null,
-    removed.length ? list(removed) : null,
-    run.log.length ? text("div", "card-label", `Code checks on the latest run (${run.log.length})`) : null,
-    ...run.log.map((l) => text("div", "history-row history-log", `${l.step}: ${l.detail}`)),
-  ];
-
   const history = [...thread.history].reverse().map((h) => {
     const item = text("div", "history-row", h.note);
     item.prepend(text("span", "history-when", `${shortWhen(h.time)} · ${h.by} · ${h.status}`));
     return item;
   });
 
+  // Each row says where it comes from (History mixes Threadline's steps and people's, so it has no label).
+  // What was checked isn't repeated here (it is in "Is it real?"); the code's step-by-step log is.
+  const rowFrom = (kind, d) => { d.querySelector("summary").append(originLabel(kind)); return d; };
   const rows = [
-    row("All findings", `${lines.length} verified, each with its record`, findings),
-    row("System analysis", "contributing factors, other explanations, reviewer questions", ...analysisParts),
-    row("What was checked", removed.length ? `${removed.length} removed or replaced as unverified` : "nothing removed", ...checks),
+    rowFrom("draft", row("All findings", `${lines.length} verified, each with its record`, findings)),
+    rowFrom("draft", row("System analysis", "contributing factors, other explanations, reviewer questions", ...analysisParts)),
     row("History", historySummary(thread), ...history),
   ];
-  if (kindHere(thread) !== "front-line") rows.push(row("Front-line review card", "what a front-line lead is asked", renderCard(thread)));
+  if (run.log.length) rows.splice(2, 0, rowFrom("checks", row("Code checks on the latest run", plural(run.log.length, "check"),
+    ...run.log.map((l) => text("div", "history-row history-log", `${l.step}: ${l.detail}`)))));
+  if (kindHere(thread) !== "front-line") rows.push(rowFrom("draft", row("Front-line review card", "what a front-line lead is asked", renderCard(thread))));
   if (thread.information_requests.length) {
-    rows.push(row("Information requested", String(thread.information_requests.length), list(thread.information_requests.map((r) => `${r.text} (${r.role}, ${shortWhen(r.time)})`))));
+    rows.push(rowFrom("people", row("Information requested", String(thread.information_requests.length), list(thread.information_requests.map((r) => `${r.text} (${r.role}, ${shortWhen(r.time)})`)))));
   }
-  const box = section("", "The full detail, when you want it", "", ...rows);
-  if (discussInThread) {
-    const discuss = actionButton("Discuss in a thread", { onClick: () => discussSignal(thread) });
-    discuss.title = "Open these records in a chat thread, with citations and Find gaps";
-    box.append(discuss);
-  }
-  return box;
+  return section("tp-full-detail", "", "", ...rows);
 }
 
 // ---------- Digest (the default way Threads are shared) ----------
@@ -1036,6 +1253,14 @@ function contextNotes(thread) {
     const note = text("div", "context-note", n.text);
     const meta = text("span", "context-meta", `${n.role} · ${shortWhen(n.time)} `);
     meta.append(trustTag("Experiential"));
+    // Brought back from a Trace conversation: say which, and open it.
+    if (n.from_trace) {
+      const back = text("button", "text-button context-trace", `From Trace: “${n.from_trace.title}” ›`);
+      back.type = "button";
+      back.title = "Open this conversation in Trace";
+      back.onclick = () => openTraceIn?.(n.from_trace.id);
+      meta.append(back);
+    }
     note.append(meta);
     notes.append(note);
   }
@@ -1043,6 +1268,7 @@ function contextNotes(thread) {
 }
 
 // ---------- Overview (spec section 2; every number is counted in signalsOverview.js) ----------
+const WORDS_UI = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const SIGNALS_VIEWS = [["overview", "Overview"], ["threads", "Threads"], ["activity", "Activity"], ["help", "Help"]];
 
 // The Overview | Threads switch in the toolbar. They navigate, so they are flat.
@@ -1056,9 +1282,12 @@ function renderViewSwitch() {
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", String(view === id));
     b.onclick = () => {
+      const changed = view !== id;
       view = id;
       saveSetting("signalsView", id);
       renderSignals();
+      // A different view starts at its top, not where the last one was scrolled to.
+      if (changed) for (const el of [$("signals-overview"), $("signals-detail"), $("signals")]) el.scrollTop = 0;
       box.querySelector(`[data-focus="signals-view-${id}"]`)?.focus();
     };
     box.append(b);
@@ -1068,16 +1297,7 @@ function renderViewSwitch() {
 function openThreadFromOverview(id) {
   view = "threads";
   saveSetting("signalsView", view);
-  selectedId = id;
-  tab = "summary";
-  saveSetting("signalsTab", tab);
-  form = null;
-  mapSelected = null;
-  showingDigest = false;
-  renderSignals();
-  $("signals-detail").scrollTop = 0;
-  $("signals-detail").querySelector(".meta-title")?.setAttribute("tabindex", "-1");
-  $("signals-detail").querySelector(".meta-title")?.focus();
+  openThread(id);
 }
 
 function renderOverview() {
@@ -1089,6 +1309,12 @@ function renderOverview() {
   head.className = "ov-head";
   const titles = document.createElement("div");
   titles.append(text("div", "meta-context", "Overview"), titleLine(data.headline, "h2"));
+  // "Nothing needs your review" counts only newly flagged Threads; say so when others are open.
+  const flaggedNow = data.attention.filter((a) => a.status === "Flagged").length;
+  const furtherAlong = data.attention.length - flaggedNow;
+  if (flaggedNow === 0 && furtherAlong > 0) {
+    titles.append(text("p", "ov-subline", `Nothing new is flagged. ${furtherAlong === 1 ? "One open Thread is" : `${WORDS_UI[furtherAlong] ?? furtherAlong} open Threads are`} further along, listed below.`));
+  }
   head.append(titles);
   const headSide = document.createElement("div");
   headSide.className = "ov-head-side";
@@ -1111,6 +1337,8 @@ function renderOverview() {
   for (const c of data.counts) {
     const tile = document.createElement("div");
     tile.className = `tp-tile ov-count ov-count-${c.id}`;
+    // Shading says what a part is for: warm when something waits on a person soon.
+    if (c.id === "review" && c.value !== "0") tile.classList.add("needs-soon");
     const label = text("div", "meta-context", c.label);
     label.append(helpDot(c.help));
     const [words, filter] = countGo[c.id] ?? [];
@@ -1140,7 +1368,7 @@ function renderOverview() {
   else if (shown.length === 0) list.append(text("p", "brief-small", "No open Threads match these filters."));
   for (const r of shown) {
     const row = document.createElement("div");
-    row.className = "ov-row";
+    row.className = `ov-row${r.status === "Flagged" ? " needs-soon" : ""}`;
     const about = document.createElement("div");
     about.className = "ov-about";
     const facts = document.createElement("span");
@@ -1151,6 +1379,10 @@ function renderOverview() {
       tag.title = "Matches a safety condition in the domain rules, checked by code.";
       facts.append(tag);
     }
+    const yours = yourMove(threads.find((t) => t.id === r.id));
+    if (yours) facts.append(yours);
+    const traced = tracedTag(threads.find((t) => t.id === r.id) ?? {});
+    if (traced) facts.append(traced);
     about.append(contextLine(r.domain, r.location), titleLine(r.title, "h3"), facts);
     const when = document.createElement("div");
     when.className = "ov-when";
@@ -1241,7 +1473,12 @@ const ACTIVITY_WHO = [["", "Everyone"], ["people", "People"], ["threadline", "Th
 function renderActivity() {
   const box = $("signals-overview");
   box.innerHTML = "";
-  const all = threads.flatMap((t) => (t.history ?? []).map((h) => ({ ...h, thread: t })))
+  // Each Thread's own history, plus the Trace conversations started from a Thread ("In Trace").
+  const started = traces.filter((c) => c.fromThread).flatMap((c) => {
+    const thread = threads.find((t) => t.id === c.fromThread);
+    return thread ? [{ time: c.createdAt, by: "Trace", trace: c, thread, note: `Conversation started in Trace: “${traceTitle(c)}”` }] : [];
+  });
+  const all = [...threads.flatMap((t) => (t.history ?? []).map((h) => ({ ...h, thread: t }))), ...started]
     .sort((a, b) => String(b.time).localeCompare(String(a.time)));
   const shown = all.filter((h) => !activityWho || (activityWho === "threadline") === (h.by === "Threadline"));
 
@@ -1250,7 +1487,7 @@ function renderActivity() {
   const titles = document.createElement("div");
   titles.append(text("div", "meta-context", "Activity"), titleLine("What happened, and who did it", "h2"));
   head.append(titles);
-  box.append(head, text("p", "brief-small", "Every step on every Thread, newest first, from each Thread's own history. People are shown by their role, never by name."));
+  box.append(head, text("p", "brief-small", "Every step on every Thread, newest first, from each Thread's own history, with the Trace conversations started from a Thread. People are shown by their role, never by name."));
 
   const who = document.createElement("div");
   who.className = "mode-switch ov-who";
@@ -1284,12 +1521,16 @@ function renderActivity() {
     row.className = `act-row${h.by === "Threadline" ? " is-threadline" : ""}`;
     const top = document.createElement("div");
     top.className = "act-top";
-    top.append(text("span", "act-who", h.by === "Threadline" ? "Threadline" : h.by), statusPill(h.status), text("span", "act-when", timeOfDay(h.time)));
+    top.append(text("span", "act-who", h.by === "Threadline" ? "Threadline" : h.by));
+    if (h.status) top.append(statusPill(h.status));
+    if (h.from_trace) top.append(text("span", "tag traced-tag", "From Trace"));
+    top.append(text("span", "act-when", timeOfDay(h.time)));
     const open = text("button", "text-button act-thread", `${h.thread.pattern_type} · ${h.thread.location}`);
     open.type = "button";
     open.title = "Open this Thread";
     open.onclick = () => openThreadFromOverview(h.thread.id);
-    row.append(top, open, text("p", "act-note", plainTimes(h.note ?? "")));
+    const note = h.from_trace ? `${h.note ?? "Added context"}, brought back from Trace: “${h.from_trace.title}”` : h.note ?? "";
+    row.append(top, open, text("p", "act-note", plainTimes(note)));
     row.classList.add("is-openable");
     row.onclick = (e) => { if (!e.target.closest("button, a") && !getSelection()?.toString()) openThreadFromOverview(h.thread.id); };
     list.append(row);
@@ -1391,13 +1632,13 @@ const TOUR = [
     body: "Start here. What you can do follows your role's permission (manager or front-line), never a name." },
   { title: "What needs attention", target: ".ov-attention .ov-row", go: () => showView("overview"),
     body: "Every open Thread, flagged ones first. Tap a row, or one of the counts above, to open what it shows." },
-  { title: "Where a Thread is", target: ".tp-stepper", go: () => showThread("summary"),
+  { title: "Where a Thread is", target: ".tp-stepper", go: () => showThread(),
     body: "Each Thread moves through these steps. The line underneath says who acts next." },
-  { title: "What you can do", target: ".tp-actions", go: () => showThread("summary"),
+  { title: "What you can do", target: ".tp-actions-top", go: () => showThread(),
     body: "The buttons for your role at this step. If you can't act yet, a line here says why." },
-  { title: "What was checked", target: ".tp-checks", go: () => showThread("evidence"),
+  { title: "What was checked", target: ".tp-checks", go: () => showThread((t) => current(t).meta?.verification),
     body: "Before anyone sees a draft, code checks it against the records. Anything that failed is removed and listed here." },
-  { title: "Explanations and help", target: '[data-focus="signals-view-help"]', go: () => showThread("evidence"),
+  { title: "Explanations and help", target: '[data-focus="signals-view-help"]', go: () => showThread(),
     body: "Tap any \u201ci\u201d for a plain explanation, and Help for the full guide. People decide; nothing is applied automatically." },
 ];
 let tourAt = -1; // the step showing, or -1 when the tour is closed
@@ -1416,13 +1657,15 @@ function showView(id) {
   }
   renderSignals();
 }
-function showThread(tabId) {
+// Opens the Thread page. With `prefer`, a Thread that shows the part well is chosen if the
+// one open doesn't (for the tour: one whose findings were checked, so the list isn't empty).
+function showThread(prefer) {
   showingDigest = false;
   view = "threads";
   saveSetting("signalsView", view);
   if (!threads.some((t) => t.id === selectedId)) selectedId = threads[0]?.id ?? null;
-  tab = tabId;
-  saveSetting("signalsTab", tabId);
+  const open = threads.find((t) => t.id === selectedId);
+  if (prefer && open && !prefer(open)) selectedId = threads.find(prefer)?.id ?? selectedId;
   form = null;
   renderSignals();
 }
@@ -1451,7 +1694,9 @@ function showTourStep(i, dir = 1) {
   if (!target) return showTourStep(i + dir, dir);
   // A tall part goes to the top of the screen, leaving room for the caption under it.
   const tall = target.getBoundingClientRect().height > innerHeight * 0.35;
-  target.style.scrollMarginTop = "16px";
+  // Below the Thread page's outline, which stays at the top while the page scrolls.
+  const outline = target.closest("#signals-detail") && document.querySelector(".tp-outline");
+  target.style.scrollMarginTop = `${16 + (outline?.offsetHeight ?? 0)}px`;
   target.scrollIntoView({ block: tall ? "start" : "center" });
 
   let layer = $("signals-tour");
@@ -1530,15 +1775,40 @@ function placeTour() {
     [left, r.top - pad - 22 - h],
     r.left - pad - gap - width >= margin ? [r.left - pad - gap - width, sideTop] : null,
     r.right + pad + gap + width <= innerWidth - margin ? [r.right + pad + gap, sideTop] : null,
-    [left, note ? note.bottom + gap : margin],
-    [left, innerHeight - h - margin],
   ].filter(Boolean);
-  const [cardLeft, top] = places.find(([, t]) => fits(t)) ?? [left, Math.max(margin, innerHeight - h - margin)];
+  // Last resorts, which may cover part of what is outlined: under the note, or at the bottom.
+  const overlapping = [[left, note ? note.bottom + gap : margin], [left, innerHeight - h - margin]];
+  let found = places.find(([, t]) => fits(t));
+  let cardWidth = width;
+  if (!found) {
+    // A part too tall for the caption above or below it, with no room beside it at full width
+    // (What was checked, on a laptop screen): try a narrower caption beside it, with a short arrow.
+    const narrow = Math.min(260, width);
+    card.style.width = `${narrow}px`;
+    card.classList.add("is-narrow");
+    const nh = card.offsetHeight;
+    const nTop = Math.min(Math.max(margin, r.top), innerHeight - nh - margin);
+    const nFits = (t) => t >= margin && t + nh <= innerHeight - margin && (!note || t >= note.bottom + 4 || t + nh <= note.top - 4);
+    const beside = [
+      r.left - pad - 22 - narrow >= margin ? [r.left - pad - 22 - narrow, nTop] : null,
+      r.right + pad + 22 + narrow <= innerWidth - margin ? [r.right + pad + 22, nTop] : null,
+    ].filter(Boolean).find(([, t]) => nFits(t));
+    if (beside) {
+      found = beside;
+      cardWidth = narrow;
+    } else {
+      card.style.width = `${width}px`;
+      found = overlapping.find(([, t]) => fits(t));
+    }
+  }
+  const [cardLeft, top] = found ?? [left, Math.max(margin, innerHeight - h - margin)];
+  card.classList.toggle("is-narrow", cardWidth < width);
+  const cardH = card.offsetHeight;
   card.style.left = `${cardLeft}px`;
   card.style.top = `${top}px`;
 
   // The arrow: from the caption's edge that faces the part, to the ring's facing edge.
-  const c = { left: cardLeft, right: cardLeft + width, top, bottom: top + h };
+  const c = { left: cardLeft, right: cardLeft + cardWidth, top, bottom: top + cardH };
   const ring = { left: r.left - pad, right: r.right + pad, top: r.top - pad, bottom: r.bottom + pad };
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const line = layer.querySelector(".tour-arrow-line");
@@ -1937,7 +2207,9 @@ function renderMapSection(thread) {
 
   box.append(head, tools, form_ ?? "", body, mapLegend());
   if (editMode) box.classList.add("is-editing");
-  const list_ = correctionsSection(thread);
+  // The timeline is drawn by code from the records; the drivers' wording is Threadline's draft.
+  from(mapView === "drivers" ? "draft" : "records", box);
+  const list_ = from("people", correctionsSection(thread));
   if (!list_) return box;
   const both = document.createElement("div");
   both.className = "tm-stack";
@@ -2232,7 +2504,7 @@ function validationStatus(thread) {
   return "not yet sent";
 }
 
-// "Discuss in a thread": the records behind this Thread, opened in a chat thread.
+// "Discuss in a conversation": the records behind this Thread, opened in a Chat conversation.
 async function discussSignal(thread) {
   try {
     const files = [];
@@ -2240,16 +2512,19 @@ async function discussSignal(thread) {
       const raw = await storage.readProcessedFile(name);
       files.push({ name, raw });
     }
-    await discussInThread({ title: `Signal: ${thread.pattern_type} (${thread.location})`, domain: thread.domain, files });
+    await discussInThread({ title: `Signal: ${thread.pattern_type} (${thread.location})`, domain: thread.domain, files,
+      threadId: thread.id, threadTitle: `${thread.pattern_type} (${thread.location})` });
   } catch (err) {
     toast(`Couldn't open the records: ${err.message}`);
   }
 }
 
 // ---------- Acting on a Thread ----------
-function openForm(thread, kind) {
-  form = form?.threadId === thread.id && form.kind === kind ? null : { threadId: thread.id, kind };
+function openForm(thread, kind, at = "top") {
+  form = form?.threadId === thread.id && form.kind === kind && form.at === at ? null : { threadId: thread.id, kind, at };
   renderSignals();
+  // Keep the panel whose button was pressed in view, with its form under it.
+  document.querySelector(`.tp-actions-${at}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 // Run a human action (from threads.js), save, and redraw. Refusals show as a message.

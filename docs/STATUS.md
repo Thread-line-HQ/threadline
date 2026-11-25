@@ -31,10 +31,84 @@ founder's decision after one update step error (issue 15).
 policy quote is extended to its whole sentence and a too-long rationale shortened, both in code
 without a retry; update runs' pattern prompt names the time windows. Scored 2026-11-24 to 25:
 fewer retries and minutes everywhere, but one update step error (issue 15) and one energy Low
-(issue 14). Merged anyway (see the results table below). (The `ui-tour` notes below
-are from that branch, merged as pull request #9.)
+(issue 14). Merged anyway (see the results table below).
 
-**Branch `ui-tour` (2026-11-24, not merged):**
+`ui-tour` was merged on 2026-11-24 (pull request #9, merge commit `4d62580`).
+
+**This branch:** `ui-fixes-sections` (fixes from trying the Mac app; labels for where each part
+comes from; shading; the Thread page as one page; the app as two places under one bar),
+described below.
+
+**Branch `ui-fixes-sections` (2026-11-24 to 25; brought up to date with `main` after
+`retry-savings`):**
+
+- **Trace and Signals, linked both ways.** The chat place is now called **Trace** (Trace |
+  Signals in the top bar). On a Signals Thread, "Is it real?" ends with **Looked into in
+  Trace**: the conversations started from this Thread, ones using the same record files (a
+  suggestion, matched by file name), and "Start a conversation in Trace" (moved there from
+  Full detail). Threads looked into get a small "Traced" tag in the list and the Overview. In
+  a conversation started from a Thread, **Add a finding to the Thread…** saves what the person
+  writes, in their own words, as context from staff (Experiential, with their Signals role and
+  the conversation's name, checked by threads.js like any context); the AI's answers are never
+  copied in. The note shows "From Trace: … ›", which opens the conversation. Activity also
+  lists conversations started from a Thread and marks findings brought back. A conversation
+  that only shares record files with a Thread suggests it ("These records are also behind a
+  Signals Thread").
+- **The whole app: two places under one bar** (`src/app.js` changed with the founder's
+  approval, 2026-11-24). A bar across the top, the same everywhere: fold button, logo,
+  Trace | Signals (with the flagged count), light/dark. Standard, Focus and Review are no longer
+  modes; the chat adapts instead: the list of conversations folds into the rail (old Focus;
+  its buttons slide the list out over the page); clicking a citation opens the passage in the
+  document beside the conversation with a line to it (old Review), and "Back to Sources" closes
+  it; with Sources hidden, each answer's quotes sit beside it on a wide window (old Focus
+  notes). An old saved mode maps across (Focus → folded, Signals → Signals). Chat's
+  "threads" are now **conversations** in every label (New conversation, Search conversations,
+  Rename/Delete/Export conversation…); Signals keeps "Thread". "Discuss in a conversation" on
+  a Signals Thread opens a conversation that says where it came from, with "Open the Thread in
+  Signals ›". The chat prompt's own wording to the model is unchanged. `docs/guide-signals.md` (the Help
+  view) and `README.md` were updated with the founder's approval (2026-11-25): the Thread page
+  in decision order, where each part comes from, Trace and its links, and "conversations".
+- **The Thread page is one page, in the order a person decides**, instead of five tabs:
+  1 What happened (the draft statement, staff context, the key numbers; for a front-line lead
+  the review card first) → 2 Is it real? (chart and quotes, What was checked, policy and
+  practice, records that don't fit) → 3 Why it happens (the map) → 4 What could be done (the
+  approaches) → 5 Decide (the role's buttons again, with forms opening under them) → Full
+  detail, folded (findings, analysis, the code's run log, history, the front-line card for
+  managers, information requests). Nothing appears twice any more. A slim outline stays at the
+  top while you scroll, jumps to each step and marks the one you're reading. A Thread opens at
+  the step that matters: a manager goes to Options once it's validated and to Decide once a
+  decision is recorded; everyone else starts at the top. Forms open inside the panel whose
+  button was pressed (under the title, or in Decide). The number tiles' links now scroll to
+  the chart, the map or the findings on the same page. On a phone the outline scrolls
+  sideways and the number tiles sit two by two.
+- **Shading says what a part is for**: plain white for information; soft blue for "your
+  move" (the actions panel when this role's main move is open, the open forms, and a "Your
+  move" tag on those Threads in the list and the Overview); soft warm red, sparingly, for what
+  needs a person soon (Needs your review above 0, flagged rows in Needs your attention,
+  outcome review due). When it's another role's turn the actions panel is plain and says so.
+- **Where each part comes from.** Every part of a Thread page carries a small label after its
+  heading (the coloured edges were dropped, so colour on large surfaces means purpose): *Threadline's draft* (purple: the AI's wording, checked
+  by code), *From the records* (brown: counted or quoted by code), *Checked by code* (teal),
+  *From people* (amber: staff context, corrections, information requests). A one-line key sits
+  under the outline; rows in Detail are labelled the same way (History mixes Threadline's steps
+  and people's, so it has no label). The Map labels follow its view: Timeline is from the
+  records, Drivers is Threadline's draft.
+- **Toolbar in three groups**, with a thin rule between them: the views; Acting as and Set up
+  roles; Check now and Digest. "This week" moved under the heading.
+- **What you can do, as [role]**: the action buttons and the "why not yet" line sit in their
+  own panel, apart from the Thread's facts.
+- Fixes from trying the Mac app: Activity, Help and Overview open at their top instead of
+  where the last view was scrolled; the Map's side panel goes under the map whenever the map
+  itself is narrow (a container query), which removes the cut-off column and stray scroll bar
+  in the Mac window; the logo in the Mac app's top bar is no longer on the window edge; under
+  "Nothing needs your review right now" a line says when open Threads are further along; the
+  tour's "What was checked" step opens a Thread whose findings were checked, and a caption
+  that can't fit above or below a tall part goes, narrower, beside it.
+- Checked: `npm test` 445 of 445; web build guard passes; the Mac app's page builds; headless
+  Chrome at 1280×800, 1280×900 and phone size, light and dark: tour (all six captions inside
+  the window and clear of the sample note), labels, Activity scroll, Overview line.
+
+**Branch `ui-tour` (2026-11-24, merged as pull request #9):**
 
 - **A six-step tour, started only by "Take the tour"** (at the top of Help, and beside the
   Overview heading); it never starts on its own. One shared tour for every role: Acting as →

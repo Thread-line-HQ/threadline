@@ -6,65 +6,57 @@
   <title>Threadline</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<!-- data-mode is "standard", "focus" or "review"; styles.css shows/hides parts for each -->
-<body data-mode="standard">
-  <!-- Standard mode: brand, new thread, search, past threads grouped by date.
-       (In Focus mode it slides out over the page from the rail's History/Search buttons.) -->
+<!-- Two places, Trace (the conversations, data-place="chat") and Signals, under one bar that never moves (data-place).
+     The chat adapts instead of having modes: the list of conversations folds into a rail
+     (data-sidebar="folded"), and the right side shows Sources, the cited document, or nothing
+     (data-pane="sources" | "document" | "none"; with nothing, quotes sit beside the answers). -->
+<body data-place="chat" data-sidebar="open" data-pane="sources">
+  <header class="app-bar">
+    <button id="toggle-sidebar" class="icon-button app-sidebar-toggle" type="button"></button>
+    <div class="brand brand-inline"><span class="logo-slot"></span>Threadline</div>
+    <div class="mode-switch place-switch" role="tablist" aria-label="Places"></div>
+    <button class="theme-button icon-button app-theme" type="button"></button>
+  </header>
+  <div class="app-body">
+  <!-- The list of conversations. Folded, it becomes the rail below, and slides out over the
+       page from the rail's buttons. -->
   <aside id="sidebar" class="sidebar">
-    <div class="brand"><span class="logo-slot"></span>Threadline</div>
     <button id="new-thread" class="new-thread"></button>
     <label class="search">
       <span id="search-icon"></span>
-      <input id="search" type="search" placeholder="Search threads" autocomplete="off" />
+      <input id="search" type="search" placeholder="Search conversations" autocomplete="off" />
     </label>
     <div class="history-toolbar">
-      <button id="select-threads" class="text-button" title="Choose several threads to delete">Select</button>
+      <button id="select-threads" class="text-button" title="Choose several conversations to delete">Select</button>
     </div>
     <nav id="history" class="history"></nav>
-    <!-- Shown while selecting threads -->
+    <!-- Shown while selecting conversations -->
     <div id="thread-select-bar" class="select-bar select-bar-dark" hidden>
       <span id="thread-select-count"></span>
       <button id="thread-select-all" class="text-button">All</button>
       <button id="thread-select-delete" class="danger-button">Delete</button>
       <button id="thread-select-cancel" class="text-button">Cancel</button>
     </div>
-    <div class="sidebar-foot"><button class="theme-button" data-label="true"></button></div>
   </aside>
-
-  <!-- Focus mode: the sidebar folds into this 64px rail -->
+  <!-- The list of conversations, folded into a 64px rail -->
   <nav id="rail" class="rail">
-    <span class="logo-slot rail-logo"></span>
-    <button id="rail-new" class="rail-button" title="New thread"></button>
-    <button id="rail-history" class="rail-button" title="History"></button>
-    <button id="rail-search" class="rail-button" title="Search"></button>
-    <button class="theme-button rail-button rail-theme"></button>
+    <button id="rail-new" class="rail-button" title="New conversation"></button>
+    <button id="rail-history" class="rail-button" title="Conversations"></button>
+    <button id="rail-search" class="rail-button" title="Search conversations"></button>
   </nav>
   <div id="drawer-backdrop" class="drawer-backdrop"></div>
-
   <div class="workspace">
-    <!-- Review mode: one bar across the top instead of the sidebar -->
-    <header class="review-bar">
-      <div class="brand brand-inline"><span class="logo-slot"></span>Threadline</div>
-      <span class="bar-divider"></span>
-      <label class="thread-picker">
-        <select id="thread-picker" title="Switch thread"></select>
-        <span id="thread-picker-icon"></span>
-      </label>
-      <button class="export-button icon-button review-theme" title="Export this thread"></button>
-      <button class="theme-button icon-button"></button>
-      <div class="mode-switch" role="tablist"></div>
-    </header>
-
     <div class="workspace-row">
-      <!-- The current thread -->
+      <!-- The current conversation -->
       <main id="main" class="main">
         <header class="thread-header">
           <h1 id="thread-title"></h1>
           <span id="sources-pill" class="pill pill-thread" hidden></span>
-          <div class="mode-switch" role="tablist"></div>
-          <button class="export-button icon-button" title="Export this thread"></button>
+          <button class="export-button icon-button" title="Export this conversation"></button>
           <button id="toggle-sources" class="icon-button" title="Show or hide sources"></button>
         </header>
+        <!-- A conversation opened from a Signals Thread says so, with a way back to it -->
+        <p id="from-signal" class="from-signal" hidden></p>
 
         <div id="scroller" class="scroller">
           <div id="thread" class="thread">
@@ -74,10 +66,10 @@
         </div>
 
         <div class="composer-area">
-          <!-- Shown only when the thread is empty -->
+          <!-- Shown only when the conversation is empty -->
           <div class="empty-hero">
             <span class="empty-node"></span>
-            <h2>Start a thread</h2>
+            <h2>Start a conversation</h2>
             <p>Ask a question, or attach policies, reports and records to reference them as you go.</p>
           </div>
 
@@ -85,18 +77,18 @@
             <span class="pending-seg" aria-hidden="true"></span>
             <div id="composer-refs" class="composer-refs"></div>
             <div id="pending" class="pending"></div>
-            <textarea id="message-input" rows="1" placeholder="Continue the thread" autofocus></textarea>
+            <textarea id="message-input" rows="1" placeholder="Continue the conversation" autofocus></textarea>
             <div class="composer-row">
               <label class="attach-button" title="Attach PDF, Word, Excel or text files">
                 <span id="attach-icon"></span>Attach
                 <input id="file-input" type="file" multiple hidden
                   accept=".txt,.md,.csv,.json,.log,.pdf,.docx,.xlsx,text/*,application/pdf" />
               </label>
-              <!-- Which AI model answers in this thread (options come from MODELS in model.js) -->
-              <select id="model-select" class="model-select" title="Which model answers in this thread"></select>
-              <!-- Which domain's house rules and terms apply to this thread (from domain_rules.json) -->
+              <!-- Which AI model answers in this conversation (options come from MODELS in model.js) -->
+              <select id="model-select" class="model-select" title="Which model answers in this conversation"></select>
+              <!-- Which domain's house rules and terms apply to this conversation (from domain_rules.json) -->
               <select id="domain-select" class="model-select" title="Domain: which house rules apply"></select>
-              <!-- Shown once the thread has an Authoritative and an Observed source -->
+              <!-- Shown once the conversation has an Authoritative and an Observed source -->
               <button id="find-gaps" class="gaps-button" type="button" hidden
                 title="Compare what the policies require with what the logs show">Find gaps</button>
               <span id="composer-hint" class="composer-hint"></span>
@@ -108,7 +100,7 @@
         </div>
       </main>
 
-      <!-- Standard mode: this thread's documents and the passages that were cited -->
+      <!-- Sources: this conversation's documents and the passages that were cited -->
       <aside id="sources" class="sources">
         <div class="sources-heading">
           <span>Sources</span>
@@ -135,6 +127,7 @@
         <div class="review-tabs">
           <div id="review-tabs" class="review-tab-list"></div>
           <span id="review-page-indicator" class="review-page-indicator"></span>
+          <button id="review-close" class="text-button review-close" type="button" title="Close the document and show Sources">Back to Sources</button>
         </div>
         <div id="review-scroll" class="review-scroll">
           <article id="review-page" class="review-page"></article>
@@ -148,15 +141,22 @@
           <div class="signals-heading">
             <h1>System signals</h1>
             <p>Threadline notices operational patterns and drafts options. People decide; nothing is applied automatically.</p>
+            <span id="signals-volume" class="pill signals-volume"></span>
           </div>
-          <div id="signals-views" class="mode-switch signals-views" role="tablist" aria-label="Signals views"></div>
-          <label class="signals-role">Acting as
-            <select id="signals-role" class="model-select"></select>
-          </label>
-          <button id="signals-roles-setup" class="text-button" type="button" title="Set up the roles for this site (needs the setup passcode)">Set up roles…</button>
-          <button id="signals-check" class="gaps-button" type="button">Check now</button>
-          <button id="signals-digest" class="text-button" type="button">Digest</button>
-          <span id="signals-volume" class="pill signals-volume"></span>
+          <!-- Three groups, kept apart: where you are, who you are acting as, what Threadline does -->
+          <div class="signals-group signals-group-views">
+            <div id="signals-views" class="mode-switch signals-views" role="tablist" aria-label="Signals views"></div>
+          </div>
+          <div class="signals-group signals-group-who" role="group" aria-label="Your role">
+            <label class="signals-role">Acting as
+              <select id="signals-role" class="model-select"></select>
+            </label>
+            <button id="signals-roles-setup" class="text-button" type="button" title="Set up the roles for this site (needs the setup passcode)">Set up roles…</button>
+          </div>
+          <div class="signals-group signals-group-system" role="group" aria-label="What Threadline does">
+            <button id="signals-check" class="gaps-button" type="button">Check now</button>
+            <button id="signals-digest" class="text-button" type="button">Digest</button>
+          </div>
         </div>
         <div id="signals-progress" class="signals-progress" hidden></div>
         <div id="signals-overview" class="signals-overview" hidden></div>
@@ -175,6 +175,7 @@
       </section>
     </div>
   </div>
+  </div>
 
   <!-- House rules: terms and rules per domain, saved in domain_rules.json -->
   <dialog id="rules-dialog" class="file-viewer rules-dialog">
@@ -182,7 +183,7 @@
       <div>
         <h2>House rules</h2>
         <p class="file-viewer-note">
-          Terms and rules for a domain. They're added to the AI's instructions for threads in that
+          Terms and rules for a domain. They're added to the AI's instructions for conversations in that
           domain, and each rule is also checked in code against the evidence a gap cites.
         </p>
       </div>
