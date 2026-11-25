@@ -101,10 +101,11 @@ function useRoles(setup, problems) {
 }
 
 // ---------- Setup ----------
-export async function initSignals({ domainRules, showToast, discuss }) {
+export async function initSignals({ domainRules, showToast, discuss, openTrace }) {
   rules = domainRules;
   toast = showToast;
   discussInThread = discuss;
+  openTraceIn = openTrace ?? null;
   // The Thread page's outline marks the step being read (the page itself scrolls on a phone).
   for (const el of [$("signals-detail"), $("signals")]) el.addEventListener("scroll", () => requestAnimationFrame(markOutline), { passive: true });
   try {
@@ -274,6 +275,8 @@ function renderList() {
     facts.append(statusPill(t.status), confidenceMeter(current(t).steps.pattern.confidence), occasionMarks(t.windows.length));
     const yours = yourMove(t);
     if (yours) facts.append(yours);
+    const traced = tracedTag(t);
+    if (traced) facts.append(traced);
     row.append(contextLine(t.domain, t.location), titleLine(t.pattern_type, "span"), facts, updatedNote(t.updated_at));
     row.onclick = () => openThread(t.id);
     list.append(row);
@@ -324,7 +327,7 @@ function renderDetail() {
   const frontLine = kindHere(thread) === "front-line";
   const parts = {
     happened: [frontLine ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("people", contextNotes(thread)), from("records", tilesSection(thread))],
-    real: [from("records", chartAndQuotes(thread)), from("checks", checksSection(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread))],
+    real: [from("records", chartAndQuotes(thread)), from("checks", checksSection(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread)), traceSection(thread)],
     why: [renderMapSection(thread)],
     options: [from("draft", optionsSection(thread))],
     decide: [actionsPanel(thread, "end")],
@@ -441,6 +444,93 @@ function openThread(id) {
     title?.focus({ preventScroll: true });
   }
   markOutline();
+}
+
+// ---------- Links with Trace (the conversations; app.js) ----------
+// app.js hands over a short summary of each Trace conversation: { id, title, createdAt,
+// updatedAt, questions, fromThread, files }. A conversation is about a Thread when it was opened
+// from it ("Discuss in a conversation"), and related to one when it uses the same record files
+// (matched by name, so only ever a suggestion).
+let traces = [];
+let openTraceIn = null;
+export function setTraces(list) {
+  traces = list ?? [];
+}
+const baseName = (name) => String(name).toLowerCase().replace(/\.[a-z0-9]+$/, "");
+function tracesOf(thread) {
+  const mine = new Set((thread.files ?? []).map(baseName));
+  const started = traces.filter((c) => c.fromThread === thread.id);
+  const related = traces.filter((c) => c.fromThread !== thread.id && (c.files ?? []).some((f) => mine.has(baseName(f))));
+  return { started, related };
+}
+/** For Trace: the Signals Threads whose record files a conversation also uses (a suggestion). */
+export function relatedThreads(files) {
+  const names = new Set((files ?? []).map(baseName));
+  return threads.filter((t) => (t.files ?? []).some((f) => names.has(baseName(f))))
+    .map((t) => ({ id: t.id, title: `${t.pattern_type} (${t.location})` }));
+}
+/** For Trace: the role a finding would be saved with (the role chosen in Signals). */
+export const signalsRole = () => role;
+/**
+ * For Trace: "Add a finding to the Thread". The person's own words are saved on the Thread as
+ * context from staff (Experiential, with their role), marked with the conversation they came
+ * from. Nothing the AI wrote is copied in. threads.js checks the role, as for any context.
+ */
+export async function addTraceFinding(threadId, words, trace) {
+  const thread = threads.find((t) => t.id === threadId);
+  if (!thread) throw new Error("That Thread is no longer in Signals.");
+  addContext(thread, role, words);
+  const from = { id: trace.id, title: trace.title };
+  thread.context_notes.at(-1).from_trace = from;
+  thread.history.at(-1).from_trace = from;
+  await storage.saveSignalThread(thread);
+  threads = await storage.listSignalThreads();
+  updateBadge();
+}
+function traceTitle(c) {
+  return c.title || "Untitled conversation";
+}
+// A small "Traced" tag on a Thread someone has looked into in Trace.
+function tracedTag(thread) {
+  const n = tracesOf(thread).started.length;
+  if (!n) return null;
+  const tag = text("span", "tag traced-tag", "Traced");
+  tag.title = `Looked into in ${plural(n, "Trace conversation")}`;
+  return tag;
+}
+// On the Thread page, at the end of "Is it real?": the conversations about this Thread, ones
+// using the same records, and the way to start one.
+function traceSection(thread) {
+  const { started, related } = tracesOf(thread);
+  if (!discussInThread && !started.length && !related.length) return null;
+  const row = (c, why) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "trace-row";
+    b.append(text("span", "trace-title", traceTitle(c)),
+      text("span", "trace-meta", `${why}${plural(c.questions, "question")} asked · last used ${dayOfAction(c.updatedAt) || "—"}`));
+    b.onclick = () => openTraceIn?.(c.id);
+    b.title = "Open this conversation in Trace";
+    return b;
+  };
+  const parts = [];
+  if (started.length) parts.push(...started.map((c) => row(c, "")));
+  if (related.length) {
+    parts.push(text("div", "card-label", "Using the same records (a suggestion, matched by file name)"));
+    parts.push(...related.map((c) => row(c, "")));
+  }
+  if (!started.length && !related.length) parts.push(text("p", "brief-small", "No conversations about this Thread yet."));
+  if (discussInThread) {
+    const go = actionButton("Start a conversation in Trace", { onClick: () => discussSignal(thread) });
+    go.title = "Open these records in a Trace conversation, with citations and Find gaps";
+    const foot = document.createElement("div");
+    foot.className = "card-actions";
+    foot.append(go);
+    parts.push(foot);
+  }
+  return section("tp-traces", "Looked into in Trace",
+    "Conversations in Trace about this Thread's records. Their answers cite the exact passages. What you find there, you can bring back here as context, in your own words.",
+    ...parts);
 }
 
 // "Your move": a small blue tag on a Thread this role can act on now (signalsData.js decides).
@@ -1099,13 +1189,7 @@ function detailSection(thread) {
   if (thread.information_requests.length) {
     rows.push(rowFrom("people", row("Information requested", String(thread.information_requests.length), list(thread.information_requests.map((r) => `${r.text} (${r.role}, ${shortWhen(r.time)})`)))));
   }
-  const box = section("tp-full-detail", "", "", ...rows);
-  if (discussInThread) {
-    const discuss = actionButton("Discuss in a conversation", { onClick: () => discussSignal(thread) });
-    discuss.title = "Open these records in a Chat conversation, with citations and Find gaps";
-    box.append(discuss);
-  }
-  return box;
+  return section("tp-full-detail", "", "", ...rows);
 }
 
 // ---------- Digest (the default way Threads are shared) ----------
@@ -1169,6 +1253,14 @@ function contextNotes(thread) {
     const note = text("div", "context-note", n.text);
     const meta = text("span", "context-meta", `${n.role} · ${shortWhen(n.time)} `);
     meta.append(trustTag("Experiential"));
+    // Brought back from a Trace conversation: say which, and open it.
+    if (n.from_trace) {
+      const back = text("button", "text-button context-trace", `From Trace: “${n.from_trace.title}” ›`);
+      back.type = "button";
+      back.title = "Open this conversation in Trace";
+      back.onclick = () => openTraceIn?.(n.from_trace.id);
+      meta.append(back);
+    }
     note.append(meta);
     notes.append(note);
   }
@@ -1289,6 +1381,8 @@ function renderOverview() {
     }
     const yours = yourMove(threads.find((t) => t.id === r.id));
     if (yours) facts.append(yours);
+    const traced = tracedTag(threads.find((t) => t.id === r.id) ?? {});
+    if (traced) facts.append(traced);
     about.append(contextLine(r.domain, r.location), titleLine(r.title, "h3"), facts);
     const when = document.createElement("div");
     when.className = "ov-when";
@@ -1379,7 +1473,12 @@ const ACTIVITY_WHO = [["", "Everyone"], ["people", "People"], ["threadline", "Th
 function renderActivity() {
   const box = $("signals-overview");
   box.innerHTML = "";
-  const all = threads.flatMap((t) => (t.history ?? []).map((h) => ({ ...h, thread: t })))
+  // Each Thread's own history, plus the Trace conversations started from a Thread ("In Trace").
+  const started = traces.filter((c) => c.fromThread).flatMap((c) => {
+    const thread = threads.find((t) => t.id === c.fromThread);
+    return thread ? [{ time: c.createdAt, by: "Trace", trace: c, thread, note: `Conversation started in Trace: “${traceTitle(c)}”` }] : [];
+  });
+  const all = [...threads.flatMap((t) => (t.history ?? []).map((h) => ({ ...h, thread: t }))), ...started]
     .sort((a, b) => String(b.time).localeCompare(String(a.time)));
   const shown = all.filter((h) => !activityWho || (activityWho === "threadline") === (h.by === "Threadline"));
 
@@ -1388,7 +1487,7 @@ function renderActivity() {
   const titles = document.createElement("div");
   titles.append(text("div", "meta-context", "Activity"), titleLine("What happened, and who did it", "h2"));
   head.append(titles);
-  box.append(head, text("p", "brief-small", "Every step on every Thread, newest first, from each Thread's own history. People are shown by their role, never by name."));
+  box.append(head, text("p", "brief-small", "Every step on every Thread, newest first, from each Thread's own history, with the Trace conversations started from a Thread. People are shown by their role, never by name."));
 
   const who = document.createElement("div");
   who.className = "mode-switch ov-who";
@@ -1422,12 +1521,16 @@ function renderActivity() {
     row.className = `act-row${h.by === "Threadline" ? " is-threadline" : ""}`;
     const top = document.createElement("div");
     top.className = "act-top";
-    top.append(text("span", "act-who", h.by === "Threadline" ? "Threadline" : h.by), statusPill(h.status), text("span", "act-when", timeOfDay(h.time)));
+    top.append(text("span", "act-who", h.by === "Threadline" ? "Threadline" : h.by));
+    if (h.status) top.append(statusPill(h.status));
+    if (h.from_trace) top.append(text("span", "tag traced-tag", "From Trace"));
+    top.append(text("span", "act-when", timeOfDay(h.time)));
     const open = text("button", "text-button act-thread", `${h.thread.pattern_type} · ${h.thread.location}`);
     open.type = "button";
     open.title = "Open this Thread";
     open.onclick = () => openThreadFromOverview(h.thread.id);
-    row.append(top, open, text("p", "act-note", plainTimes(h.note ?? "")));
+    const note = h.from_trace ? `${h.note ?? "Added context"}, brought back from Trace: “${h.from_trace.title}”` : h.note ?? "";
+    row.append(top, open, text("p", "act-note", plainTimes(note)));
     row.classList.add("is-openable");
     row.onclick = (e) => { if (!e.target.closest("button, a") && !getSelection()?.toString()) openThreadFromOverview(h.thread.id); };
     list.append(row);

@@ -32,9 +32,21 @@ described below.
 
 **Branch `ui-fixes-sections` (2026-11-24, not merged):**
 
+- **Trace and Signals, linked both ways.** The chat place is now called **Trace** (Trace |
+  Signals in the top bar). On a Signals Thread, "Is it real?" ends with **Looked into in
+  Trace**: the conversations started from this Thread, ones using the same record files (a
+  suggestion, matched by file name), and "Start a conversation in Trace" (moved there from
+  Full detail). Threads looked into get a small "Traced" tag in the list and the Overview. In
+  a conversation started from a Thread, **Add a finding to the Thread…** saves what the person
+  writes, in their own words, as context from staff (Experiential, with their Signals role and
+  the conversation's name, checked by threads.js like any context); the AI's answers are never
+  copied in. The note shows "From Trace: … ›", which opens the conversation. Activity also
+  lists conversations started from a Thread and marks findings brought back. A conversation
+  that only shares record files with a Thread suggests it ("These records are also behind a
+  Signals Thread").
 - **The whole app: two places under one bar** (`src/app.js` changed with the founder's
   approval, 2026-11-24). A bar across the top, the same everywhere: fold button, logo,
-  Chat | Signals (with the flagged count), light/dark. Standard, Focus and Review are no longer
+  Trace | Signals (with the flagged count), light/dark. Standard, Focus and Review are no longer
   modes; the chat adapts instead: the list of conversations folds into the rail (old Focus;
   its buttons slide the list out over the page); clicking a citation opens the passage in the
   document beside the conversation with a line to it (old Review), and "Back to Sources" closes
@@ -44,8 +56,8 @@ described below.
   Rename/Delete/Export conversation…); Signals keeps "Thread". "Discuss in a conversation" on
   a Signals Thread opens a conversation that says where it came from, with "Open the Thread in
   Signals ›". The chat prompt's own wording to the model is unchanged. Not changed (need
-  approval): `docs/guide-signals.md` still says "Discuss in a thread", and `README.md`
-  mentions Review mode.
+  approval): `docs/guide-signals.md` still says "Discuss in a thread" (the button is now
+  "Start a conversation in Trace"), and `README.md` mentions Review mode.
 - **The Thread page is one page, in the order a person decides**, instead of five tabs:
   1 What happened (the draft statement, staff context, the key numbers; for a front-line lead
   the review card first) → 2 Is it real? (chart and quotes, What was checked, policy and

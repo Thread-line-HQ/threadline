@@ -2665,3 +2665,26 @@ body[data-place="signals"] .signals {
   font-size: 13px;
 }
 .from-signal .text-button { padding: 0; }
+
+/* ---------- Links with Trace (signals-ui.js traceSection, app.js banner) ---------- */
+.traced-tag { background: var(--chip); color: var(--ink2); }
+.trace-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  text-align: left;
+  color: var(--ink);
+}
+.trace-row:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.trace-title { font: 600 14px var(--sans); }
+.trace-meta { font-size: 12.5px; color: var(--ink2); }
+.context-trace { padding: 0; margin-left: 6px; font-size: 12.5px; }
+.from-signal-form { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.from-signal-form textarea { min-height: 70px; resize: vertical; }
+.from-signal-form .card-actions { margin-top: 0; }

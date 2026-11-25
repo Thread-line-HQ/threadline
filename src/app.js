@@ -21,7 +21,10 @@ import { drawLines, styleFor, swatch, colorOf } from "./lines.js";
 import { icons, logo } from "./icons.js";
 import { initTheme } from "./theme.js";
 import { threadToMarkdown } from "./export.js";
-import { initSignals, renderSignals, updateBadge as updateSignalsBadge, showSignalThread } from "./signals-ui.js";
+import {
+  initSignals, renderSignals, updateBadge as updateSignalsBadge, showSignalThread,
+  setTraces, relatedThreads as relatedSignalThreads, signalsRole, addTraceFinding,
+} from "./signals-ui.js";
 import { recordFileAsText } from "./records.js";
 import { marked } from "./vendor/marked.esm.js";
 import DOMPurify from "./vendor/purify.es.mjs";
@@ -66,6 +69,7 @@ const oldMode = readSetting("mode", "standard");
 let place = readSetting("place", oldMode === "signals" ? "signals" : "chat"); // "chat" | "signals"
 let sidebarFolded = readSetting("sidebarFolded", oldMode === "focus");      // the list folded into the rail
 let docOpen = false; // the cited document is open on the right (what Review mode used to show)
+let findingOpen = false; // "Add a finding to the Thread" is open (a conversation opened from Signals)
 // What the right side of the chat shows: the cited document, Sources, or nothing (then each
 // answer's quotes sit beside it, as Focus mode did).
 const pane = () => (docOpen ? "document" : sourcesOpen ? "sources" : "none");
@@ -102,7 +106,8 @@ async function start() {
 
   await storage.initStorage();
   domainRules = await storage.loadDomainRules();
-  await initSignals({ domainRules, showToast, discuss: discussSignal });
+  await initSignals({ domainRules, showToast, discuss: discussSignal, openTrace: openTraceFromSignals });
+  await pushTraces();
   renderDomainOptions();
   const saved = await storage.listConversations();
   await showConversation(saved[0] ?? makeNewThread());
@@ -124,6 +129,7 @@ async function showConversation(conv) {
   hover = null;
   review = { docId: null, key: null, anchor: null };
   docOpen = false;
+  findingOpen = false;
   selectingSources = false;
   selectedSources.clear();
   closeDrawer();
@@ -1399,26 +1405,12 @@ function renderHeader() {
   el.sourcesPill.hidden = count === 0;
   el.sourcesPill.textContent = plural(count, "source");
 
-  // Opened from a Signals Thread: say which, and offer the way back.
-  const from = $("from-signal");
-  from.hidden = !conversation.from_signal;
-  from.innerHTML = "";
-  if (conversation.from_signal) {
-    const back = document.createElement("button");
-    back.type = "button";
-    back.className = "text-button";
-    back.textContent = "Open the Thread in Signals ›";
-    back.onclick = () => {
-      setPlace("signals");
-      showSignalThread(conversation.from_signal.id);
-    };
-    from.append(textSpan(`From Signals: ${conversation.from_signal.title}. Its records are attached as sources.`, ""), back);
-  }
+  renderFromSignal();
 
-  // The Chat | Signals switch, in the bar across the top.
+  // The Trace | Signals switch, in the bar across the top.
   const container = document.querySelector(".place-switch");
   container.innerHTML = "";
-  for (const [id, name] of [["chat", "Chat"], ["signals", "Signals"]]) {
+  for (const [id, name] of [["chat", "Trace"], ["signals", "Signals"]]) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "mode-option";
@@ -1439,8 +1431,11 @@ function setPlace(newPlace) {
   place = newPlace;
   saveSetting("place", place);
   closeDrawer();
+  findingOpen = false;
   applyLayout();
   render();
+  // Signals lists the Trace conversations about each Thread: bring them up to date.
+  if (place === "signals") pushTraces().then(() => renderSignals());
 }
 
 el.toggleSources.addEventListener("click", toggleSources);
@@ -2028,6 +2023,111 @@ function render({ keepScroll = false } = {}) {
   renderComposer();
   if (place === "signals") renderSignals();
   scheduleLines();
+}
+
+// ---------- Trace and Signals, linked ----------
+// Signals shows the Trace conversations about each Thread (and ones using the same records),
+// so it gets a short summary of every conversation, never their text.
+async function pushTraces() {
+  try {
+    const all = await storage.listConversations();
+    setTraces(all.map((c) => ({
+      id: c.id, title: c.title, createdAt: c.createdAt, updatedAt: c.updatedAt,
+      questions: c.messages.filter((m) => m.role === "user").length,
+      fromThread: c.from_signal?.id ?? null,
+      files: documentsIn(c).map((d) => d.name),
+    })));
+  } catch {
+    setTraces([]);
+  }
+}
+// From Signals ("Open this conversation in Trace"): switch to Trace, on that conversation.
+async function openTraceFromSignals(id) {
+  if (isWaiting) return showToast("Wait for the current answer to finish first.");
+  const conv = (await storage.listConversations()).find((c) => c.id === id);
+  if (!conv) return showToast("That conversation is no longer in Trace.");
+  setPlace("chat");
+  await showConversation(conv);
+}
+
+// Above a conversation: where it links into Signals. Opened from a Thread, it says so, links
+// back, and lets you bring a finding back to the Thread in your own words. Otherwise, if it
+// uses the same record files as a Thread, it suggests that Thread.
+function renderFromSignal() {
+  const box = $("from-signal");
+  box.innerHTML = "";
+  const from = conversation.from_signal;
+  const related = from ? [] : relatedSignalThreads(documentsIn(conversation).map((d) => d.name));
+  box.hidden = !from && related.length === 0;
+  const link = (id, words) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "text-button";
+    b.textContent = words;
+    b.onclick = () => {
+      setPlace("signals");
+      showSignalThread(id);
+    };
+    return b;
+  };
+  if (!from) {
+    if (related.length) {
+      box.append(textSpan(`These records are also behind ${related.length === 1 ? "a Signals Thread" : `${related.length} Signals Threads`} (matched by file name):`, ""));
+      for (const t of related.slice(0, 3)) box.append(link(t.id, `${t.title} ›`));
+    }
+    return;
+  }
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "text-button";
+  add.textContent = "Add a finding to the Thread…";
+  add.onclick = () => {
+    findingOpen = !findingOpen;
+    renderFromSignal();
+    box.querySelector("textarea")?.focus();
+  };
+  box.append(textSpan(`From Signals: ${from.title}. Its records are attached as sources.`, ""), link(from.id, "Open the Thread in Signals ›"), add);
+  if (!findingOpen) return;
+
+  // The finding, in the person's own words: saved on the Thread as context from staff.
+  const form = document.createElement("div");
+  form.className = "from-signal-form";
+  const role = signalsRole();
+  const label = textSpan(role
+    ? `What did you find? In your own words; it's saved on the Thread as context from staff, with your role (${role}) and this conversation's name. Answers here aren't copied in.`
+    : "Choose a role in Signals (Acting as) first: a finding is saved with your role.", "");
+  const input = document.createElement("textarea");
+  input.className = "rules-input";
+  input.disabled = !role;
+  const save = document.createElement("button");
+  save.type = "button";
+  save.className = "gaps-button";
+  save.textContent = "Add to the Thread";
+  save.disabled = true;
+  input.oninput = () => (save.disabled = !input.value.trim());
+  save.onclick = async () => {
+    try {
+      await addTraceFinding(from.id, input.value, { id: conversation.id, title: conversation.title });
+    } catch (err) {
+      return showError(err.message);
+    }
+    findingOpen = false;
+    renderFromSignal();
+    showToast(`Added to the Thread as context, with your role (${role})`);
+  };
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "text-button";
+  cancel.textContent = "Cancel";
+  cancel.onclick = () => {
+    findingOpen = false;
+    renderFromSignal();
+  };
+  const row = document.createElement("div");
+  row.className = "card-actions";
+  row.append(save, cancel);
+  form.append(label, input, row);
+  box.append(form);
 }
 
 // ---------- "Discuss in a conversation" (from Signals) ----------
