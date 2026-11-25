@@ -48,6 +48,21 @@ export function quoteProblem(quote, record) {
   return null;
 }
 
+/**
+ * A quote copied exactly from the record but shorter than MIN_QUOTE_WORDS words: the whole
+ * sentence of the record it sits in (the record's own words), or null when that doesn't apply:
+ * the quote is long enough, empty, joins pieces with "...", isn't in the text, or is in more than
+ * one sentence. Used for the policy quote instead of a retry (issue 13, founder 2026-11-24).
+ */
+export function fullSentenceFor(quote, record) {
+  const q = trimQuote(normalizeText(quote));
+  if (!q || /\.\.\.|…/.test(q) || q.split(" ").length >= MIN_QUOTE_WORDS) return null;
+  const hits = String(record.text ?? "").trim().split(/(?<=[.!?])\s+/).filter((s) => normalizeText(s).includes(q));
+  if (hits.length !== 1) return null;
+  const sentence = hits[0].trim();
+  return trimQuote(normalizeText(sentence)).split(" ").length >= MIN_QUOTE_WORDS ? sentence : null;
+}
+
 // ---------- Numbers in the finding's wording ----------
 
 const NUMBER = /\d+(?:\.\d+)?/g;

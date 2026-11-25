@@ -45,6 +45,7 @@ export function verificationSummary(v) {
   const relabelled = (v.findings_labels_corrected ?? 0) + (a?.labels_corrected ?? 0) + (m?.labels_corrected ?? 0);
   if (relabelled) parts.push(`${plural(relabelled, "trust label")} corrected`);
   parts.push({ verified: "policy wording verified", removed: "policy wording couldn't be verified and was removed" }[v.policy_quote] ?? "no policy cited");
+  if (v.policy_quote === "verified" && v.policy_quote_extended) parts.push(`the draft's policy quote (“${v.policy_quote_extended.from}”) was too short and was extended to the policy's whole sentence`);
   if (v.card === "verified") parts.push("review card wording verified");
   if (v.card === "replaced") parts.push("review card wording replaced (it mentioned figures not in the records)");
   if (v.windows?.uncited.length) {
@@ -86,7 +87,7 @@ export function checkRows(v) {
     const changed = v.wording.replaced.length + v.wording.removed.length;
     rows.push(count("Other passages", v.wording.checked - changed, v.wording.checked));
   }
-  const policy = { verified: ["verified", true], removed: ["couldn't be verified; removed", false] }[v.policy_quote] ?? ["no policy cited", true];
+  const policy = { verified: [v.policy_quote_extended ? "verified (extended to its whole sentence)" : "verified", true], removed: ["couldn't be verified; removed", false] }[v.policy_quote] ?? ["no policy cited", true];
   rows.push({ label: "Policy wording", value: policy[0], complete: policy[1] });
   if (v.card) {
     const card = { verified: ["verified", true], replaced: ["replaced (it mentioned figures not in the records)", false] }[v.card] ?? [v.card, true];

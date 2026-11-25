@@ -102,6 +102,19 @@ test("runStep: two bad answers raise a StepError with the problems", async () =>
   await assert.rejects(runStep(stepArgs(replay.ask)), (err) => err instanceof StepError && err.problems.length > 0);
 });
 
+test("runStep: a StepError keeps each attempt's answer and problems (issue 15)", async () => {
+  const first = { ...pattern(), confidence: "Very high" };
+  const second = { ...pattern(), confidence: "Sure" };
+  const replay = replayAsk([first, second]);
+  await assert.rejects(runStep(stepArgs(replay.ask)), (err) => {
+    assert.deepEqual(err.attempts.map((a) => a.attempt), [1, 2]);
+    assert.equal(err.attempts[0].answer.confidence, "Very high");
+    assert.equal(err.attempts[1].answer.confidence, "Sure");
+    assert.match(err.attempts[1].problems.join(" "), /is not one of Low, Medium, High/);
+    return true;
+  });
+});
+
 test("runStep: an answer that isn't JSON is retried", async () => {
   const replay = replayAsk(["not json", pattern()]);
   await runStep(stepArgs(replay.ask));

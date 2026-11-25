@@ -463,6 +463,22 @@ test("update runs: a time window with no cited record gets the retry, naming the
   assert.match(logText(result, "pattern"), /2026-09-22 14:00 to 16:00: still no cited record after the retry/);
 });
 
+// Issue 13 (founder, 2026-11-24): with more than one time window, the pattern prompt names them
+// and asks for a cited record from each, up front. With one window the prompt is unchanged.
+test("update runs: the pattern prompt names both time windows and asks for a record from each (issue 13)", async () => {
+  const s = fixtureSteps("rooming", 1);
+  const replay = replayAsk([s.pattern, s.pattern, s.analysis, s.options, s.card]);
+  await runPipeline({ windows: twoWindows, records: bothFiles, rules, evidenceLibrary: loadEvidenceLibrary(), schemas: loadSchemas(), config: SIGNALS_CONFIG, ask: replay.ask });
+  const prompt = replay.prompts[0];
+  assert.match(prompt, /TIME WINDOWS\nThe records above cover 2 time windows: 2026-09-20 15:00 to 18:00; 2026-09-22 14:00 to 16:00\./);
+  assert.match(prompt, /Cite at least one record from each time window in supporting_evidence/);
+});
+
+test("a run with one time window gets the pattern prompt without the time windows section (issue 13)", async () => {
+  const { replay } = await run();
+  assert.doesNotMatch(replay.prompts[0], /TIME WINDOWS/);
+});
+
 test("update runs: citing a record from each window passes without a retry", async () => {
   const s = fixtureSteps("rooming", 1);
   s.pattern.supporting_evidence.push({ source_id: "HC-FLOW-20260922-1500", trust_label: "Observed", finding: "Bed occupancy was 94% on Sept 22.",
@@ -477,14 +493,14 @@ test("a single-window run passes the window check", async () => {
   assert.deepEqual(result.meta.verification.windows, { total: 1, cited: 1, uncited: [] });
 });
 
-test("a recommendation rationale over 2 sentences gets the retry, then is cut to 2 sentences", async () => {
+test("a recommendation rationale over 2 sentences is cut to 2 sentences in code, without a retry (issue 13, founder 2026-11-24)", async () => {
   const s = fixtureSteps("rooming", 1); // its recorded rationale has 3 sentences
   const { result, calls } = await runUpdate(s);
-  assert.deepEqual(calls.filter((c) => c === "options"), ["options", "options"]);
+  assert.deepEqual(calls.filter((c) => c === "options"), ["options"]);
   const rationale = result.steps.options.recommendation.rationale;
   assert.equal(rationale, s.options.recommendation.rationale.split(/(?<=[.!?])\s+(?=[A-Z])/).slice(0, 2).join(" "));
   assert.equal(result.meta.verification.rationale, "shortened");
-  assert.match(logText(result, "options"), /rationale: still 3 sentences after the retry; shortened to the first 2/);
+  assert.match(logText(result, "options"), /rationale: 3 sentences; shortened to the first 2 \(no retry\)/);
 });
 
 test("a rationale of 2 sentences or fewer is left alone", async () => {
@@ -959,4 +975,29 @@ test("category phrase: wording about the whole Thread may use it when one of the
   const { result, replay } = await run({ answers: (s) => [{ ...s.pattern, pattern_statement: statement }, s.analysis, s.options, s.card] });
   assert.equal(replay.calls.length, 4, "no retry");
   assert.equal(result.steps.pattern.pattern_statement, statement);
+});
+
+// Issue 13 (founder, 2026-11-24): a policy quote copied exactly but too short is extended in
+// code to its whole sentence in the policy, instead of a retry.
+const CTAS_SENTENCE = "Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival.";
+
+test("a short policy quote copied exactly is extended to its whole sentence, without a retry (issue 13)", async () => {
+  const { result, replay } = await run({ answers: (s) => [s.pattern, withGap(s.analysis, { policy_quote: "immediate access" }), s.options, s.card] });
+  assert.equal(replay.calls.length, 4, "no retry");
+  assert.equal(result.steps.analysis.policy_practice_gap.policy_quote, CTAS_SENTENCE);
+  assert.equal(result.meta.verification.policy_quote, "verified");
+  assert.deepEqual(result.meta.verification.policy_quote_extended, { from: "immediate access", to: CTAS_SENTENCE });
+  assert.match(logText(result, "analysis"), /the quote "immediate access" is too short; extended to its whole sentence in HC-POL-CTAS-ESC: "Patients triaged/);
+});
+
+test("a short policy quote that isn't in the policy still gets the retry (issue 13)", async () => {
+  const { replay } = await run({ answers: (s) => [s.pattern, withGap(s.analysis, { policy_quote: "within ten minutes" }), s.analysis, s.options, s.card] });
+  assert.equal(replay.calls.length, 5);
+  assert.match(lastMessage(replay, 2), /the quote "within ten minutes" is too short/);
+});
+
+test("a policy quote of 4 words or more is kept as the model wrote it (issue 13)", async () => {
+  const { result } = await run();
+  assert.equal(result.meta.verification.policy_quote_extended, undefined);
+  assert.doesNotMatch(logText(result, "analysis"), /extended to its whole sentence/);
 });

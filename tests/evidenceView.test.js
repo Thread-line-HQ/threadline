@@ -2,7 +2,7 @@
 // The screen itself is drawn in signals-ui.js; these are the words it shows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evidenceLines, verificationSummary, removedLines, policyWording } from "../src/evidenceView.js";
+import { evidenceLines, verificationSummary, removedLines, policyWording, checkRows } from "../src/evidenceView.js";
 import { fixtureSteps, readJson } from "./helpers.js";
 
 const okVerification = {
@@ -145,4 +145,11 @@ test("the summary notes a safety record still listed as not fitting after the re
   assert.match(verificationSummary(v), /; HC-INC-99102 describes a safety-relevant condition \(No monitored bed for a CTAS 1 or 2 arrival\) but was listed as not fitting, even after a retry\.$/);
   assert.doesNotMatch(verificationSummary({ ...okVerification, safety_not_fit: { asked: 1, left: [] } }), /not fitting/);
   assert.doesNotMatch(verificationSummary(okVerification), /not fitting/, "runs from before this check");
+});
+
+test("the summary and the checks panel say when the policy quote was extended to its whole sentence (issue 13)", () => {
+  const v = { ...okVerification, policy_quote_extended: { from: "immediate access", to: "Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival." } };
+  assert.match(verificationSummary(v), /policy wording verified; the draft's policy quote \(“immediate access”\) was too short and was extended to the policy's whole sentence/);
+  assert.equal(checkRows(v).find((r) => r.label === "Policy wording").value, "verified (extended to its whole sentence)");
+  assert.doesNotMatch(verificationSummary(okVerification), /extended/);
 });
