@@ -1,55 +1,41 @@
-# Testing the Signals work on the Mac
+# Walkthrough of the Mac app
 
 Instructions for a Claude Code session running **on the founder's Mac**, in the Threadline
-folder. They test the draft pull request <https://github.com/i-am-m-e/threadline/pull/1>
-(branch `verify-card-map`), which was built in a cloud session that couldn't reach Ollama or the
-app window.
+folder. This is the walkthrough of the Mac app on the current `main`: the founder clicks through
+Signals (and, if there's time, Trace), and the session writes down what happens.
 
 The founder is a nurse leader, not a developer: explain results in plain language, keep steps
 small, and say "not sure" where you aren't.
 
 ## Rules for this session
 
-- **Don't change any code, prompts, schemas or tests.** This is a test run. If something fails,
-  report it (with the exact output); don't fix it.
+- **Don't change any code, prompts, schemas or tests.** This is a walkthrough. If something
+  fails, report it (with the exact output); don't fix it.
 - **Don't edit** `data/eval/answer-key.json`, the decoy records in `data/eval/decoys/`, or
   `docs/test-results/2026-09-28/`. They hold the founder's clinical judgement.
-- **Don't merge** the pull request, and don't push to `main`.
-- The only thing to commit is the baseline scorecard folder in step 4, and only with the
-  founder's OK.
+- Nothing needs committing or pushing.
 - All data is synthetic. Nothing here needs the internet except `git` and `npm install`.
+- The benchmark packs and **Check now** keep the model busy for a while (times below). Run them
+  only when the founder is at the keyboard and has chosen the time.
 
-## 0. Get the branch
-
-```bash
-git fetch origin
-```
+## 1. Start from main, run the tests
 
 ```bash
-git checkout verify-card-map
-```
-
-```bash
-git pull origin verify-card-map
+git switch main && git pull
 ```
 
 ```bash
 npm install
 ```
 
-(`npm install` adds nothing new; the branch has no new dependencies. It just makes sure
-`node_modules` matches.)
-
-## 1. The saved tests (no Ollama needed, a few seconds)
-
 ```bash
 npm test
 ```
 
-**Expected:** `# pass 464`, `# fail 0`, `# todo 0`. Report the three numbers. If anything fails,
-copy the failing test names and their error lines.
+**Expected:** the last lines say `ℹ pass 464` and `ℹ fail 0`. Report the pass and fail numbers.
+If anything fails, copy the failing test names and their error lines, and stop there.
 
-## 2. Check Ollama is ready
+Then check that Ollama is ready:
 
 ```bash
 ollama list
@@ -58,116 +44,105 @@ ollama list
 **Expected:** `command-r` is listed. If Ollama isn't running, ask the founder to open the
 Ollama app. If `command-r` is missing: `ollama pull command-r` (a large download; ask first).
 
-## 3. A quick scorecard (about 15–25 minutes)
+## 2. Start the app
+
+There are two ways. Pick one with the founder.
+
+**If only the founder clicks** (the session can't see the window):
 
 ```bash
-npm run eval -- --runs 1
+cd desktop && npm run dev
 ```
 
-It prints its progress, then the path to `docs/eval/<date>/scorecard.md`. Read that file and
-report, in plain language:
+To stop it: close the window, or press Ctrl+C in the terminal.
 
-1. **Step errors**: any? If a step failed, quote the error.
-2. **Hard pass rate** for each part (healthcare pack, healthcare update, energy pack).
-3. The **"checked against their records"** lines: findings, policy quote, analysis claims, map
-   nodes, review card wording, other wording. How many were verified, removed or replaced?
-4. **"Time windows with a cited record"** for the healthcare update (did the model cite the
-   Sept 22 window?).
-5. **"Recommendation rationale shortened"**: how often.
-6. **Retries per run** and **seconds per run** (expect more retries and a bit more time than
-   before: the new checks ask for retries when the model doesn't follow the rules).
-7. Everything listed under **"Failed hard checks"** and **"Removed or replaced as unverified"**,
-   with a one-line plain-language reading of each (for example: "the model wrote 95 minutes but
-   the complaint says 85, so that finding was removed").
-
-If the quick run had step errors, stop here and report; don't run step 4.
-
-*(Already ran step 3 before the "near miss" fix of 2026-11-04? Then just re-run the energy part,
-about 10 minutes, and report it the same way: `npm run eval -- --runs 1 --pack energy`.)*
-
-## 3b. The same quick scorecard with numbers by reference (another 15–25 minutes)
-
-This tries the new approach: the model writes figures from flow rows, and times and dates, as
-references like `{HC-FLOW-20260920-1600.room_to_physician_minutes}`, and code fills in the real
-values. It's off by default; this flag turns it on for this run only (nothing is saved to the
-settings):
+**If the session should see and click the window (computer use):** build the app, then open it
+by its full path:
 
 ```bash
-npm run eval -- --runs 1 --by-reference
-```
-
-It writes a second folder (`docs/eval/<date>-2/`). Its scorecard says **"Numbers by reference:
-on"** and has a **"References filled in"** line. Compare it with step 3's, side by side:
-
-- Did the model use references at all? ("References filled in": 0 means it ignored them.)
-- Were **more or fewer** findings, claims or passages removed or replaced as unverified?
-- More or fewer **retries**? Any **step errors**?
-- Hard pass rate and seconds per run.
-
-Say plainly which approach looks better on this model, or "not sure" if it's mixed.
-
-## 4. The baseline scorecard (3 runs, about 45–75 minutes)
-
-```bash
-npm run eval
-```
-
-Report the same seven things, plus the **agreement** lines (confidence, citation and leading
-option agreement): how much do the three runs agree?
-
-Then ask the founder whether to commit the new `docs/eval/<date>/` folder (or `<date>-2/` if a
-quick run already used `<date>/`) as the baseline. If yes:
-
-```bash
-git add docs/eval
+cd desktop && npm run build
 ```
 
 ```bash
-git commit -m "Baseline scorecard for the Signals checks (3 runs, Command R)"
+open ~/Projects/threadline/desktop/src-tauri/target/release/bundle/macos/Threadline.app
 ```
 
-```bash
-git push origin verify-card-map
-```
+Why: `npm run dev` runs a bare developer program that computer use can't control, and opening
+"Threadline" by name can start an older copy. The build may take several minutes (not sure how
+long on this Mac).
 
-## 5. The app (the founder clicks; Claude can't see the window)
+## 3. The app (the founder clicks)
 
-```bash
-cd desktop && npm run dev   # since 2026-11-24 the Mac app lives in desktop/
-```
+**What's on the screen.** A bar across the top, the same everywhere: a button that folds the list
+of conversations, the logo, the **Trace | Signals** switch (at the left, next to the logo), and
+light/dark (at the right). **Trace** is the conversation with documents (it used to be the
+Standard, Focus and Review modes). **Signals** is the monitor. Signals has its own toolbar: the
+views **Overview | Threads | Activity | Help**, **Acting as** (the role you're using) with
+**Set up roles…**, and **Check now** and **Digest**.
 
-This opens the Threadline window. Walk the founder through these, one at a time, and write down
-what they report:
+Walk the founder through these, one at a time, and write down what they report:
 
-1. Switch to **Signals** (top right). Click **Run benchmark packs** (bottom left). Wait for two
-   Threads to appear (healthcare and energy). *Each takes several minutes with Command R.*
-2. In the list: does each Thread show something like **"Medium confidence, seen on 1 occasion"**?
-3. Open the healthcare Thread and scroll the **manager brief** to **"What the records say"**:
-   - each finding has a small grey box under it with an exact quote in quotation marks, or the
-     flow row's values ("Bed occupancy: 0.96 · Room to physician minutes: 90");
-   - under the list, a line beginning **"Checked against their records: …"**;
-   - in **Policy and practice**, a line **"Policy wording (HC-POL-CTAS-ESC): “…”"**;
-   - anything under **"Removed or replaced as unverified"**? (Read it out.)
-4. Click **Add test flow file**, then **Check now**. The healthcare Thread should now say
-   **"seen on 2 occasions"** and list two time windows.
-5. The decision path, on the healthcare Thread (use **Acting as** at the top to switch roles):
+1. Click **Signals** in the top bar, then the **Threads** view. At the bottom left, under the
+   list of Threads, click **Run benchmark packs**. Wait for two Threads to appear (healthcare and
+   energy). *About 10–15 minutes each with Command R.*
+2. In the list, each row shows the domain and site, the pattern, then side by side: the status
+   (for example "Flagged for review"), the confidence (for example "Medium") and the occasions
+   (for example "1 occasion"), and when it was updated. A blue **Your move** tag appears on a
+   Thread the chosen role can act on now. Does each new Thread show its confidence and
+   "1 occasion"?
+3. Open the healthcare Thread. It's one page, in this order: **1 What happened**, **2 Is it
+   real?**, **3 Why it happens**, **4 What could be done**, **5 Decide**, then **Full detail**
+   (folded). The outline bar at the top jumps between them. (There's no "manager brief" to scroll
+   any more.) Check:
+   - Under **2 Is it real?**, **"In the records' own words"**: the incident and complaint, each
+     as an exact quote in quotation marks, with its record number and "quote verified".
+   - Under **2 Is it real?**, **"What was checked"**: a line beginning **"Checked against their
+     records: …"**, and anything under **"Removed or replaced as unverified"** (read it out). A
+     short form of the same summary also appears under 1, **"What Threadline noticed"**.
+   - Under **2 Is it real?**, **"Policy and practice"**: a line **"Policy wording
+     (HC-POL-CTAS-ESC): “…”"**.
+   - Open **Full detail → All findings**: each finding with its exact quote, or the flow row's
+     values (for example "Bed occupancy: 0.96").
+4. Back in the **Threads** view, click **Add test flow file** (bottom left, under the list), then
+   **Check now** (in the Signals toolbar). The model reads the new file: *about 10–15 minutes*.
+   The healthcare Thread should then show **"2 occasions"** in the list, and two dates at the top
+   of its page (Sep 20 and Sep 22).
+5. The decision path, on the healthcare Thread. The buttons sit in a **"Your move"** panel under
+   the Thread's title (tinted blue when the chosen role can act now), and again under **5
+   Decide**. When it's another role's turn, the panel is plain and says **"Not your turn yet"**.
+   Use **Acting as** in the Signals toolbar to switch roles.
    1. Manager: **Send for front-line validation** → status *Under review*
    2. Front-line lead: **Confirm pattern** → *Validated pattern*
    3. Manager: **Accept recommendation** → status **Decision recorded**, with a **Start outcome
       review** button and "Outcome review due <date>"
    4. Manager: **Start outcome review** → *Outcome review due*
-   5. Manager: **Record outcome**, type anything, **Close Thread** → *Closed*
-6. Anything that looks wrong, confusing or broken: what, where, and a screenshot if possible.
+   5. Manager: **Record outcome**, type anything under "What happened, and did it help?",
+      **Close Thread** → *Closed*
+6. *(Optional, if there's time.)* **Trace and Signals together.** This needs the Mac app; the
+   web build has no Trace. Keep a role chosen in **Acting as**: a finding is saved with your role,
+   and the box stays greyed out without one.
+   1. On the healthcare Thread, under **2 Is it real?**, find **"Looked into in Trace"** and click
+      **Start a conversation in Trace**. Trace opens with the Thread's records attached, and a
+      line saying **"From Signals: …"**.
+   2. Ask one question. Click a citation in the answer: the passage should open beside the
+      conversation, with **Back to Sources** to close it.
+   3. Click **Add a finding to the Thread…**, write one sentence in your own words, and click
+      **Add to the Thread**.
+   4. Click **Open the Thread in Signals ›**. The finding should appear under **"Context from
+      staff"** (in 1 What happened) with **"From Trace: …"**. The Thread should show a
+      **Traced** tag in the list. **Activity** should show the conversation ("Conversation
+      started in Trace") and the finding (with a "From Trace" tag).
+7. Anything that looks wrong, confusing or broken: what, where, and a screenshot if possible.
 
-To stop the app: close the window, or press Ctrl+C in the terminal.
+To stop the app: close the window (or, with `npm run dev`, press Ctrl+C in the terminal).
 
-## 6. Report back
+## 4. Report back
 
-Write one summary, in plain language, that the founder can paste into the cloud session:
+Write one summary, in plain language, that the founder can keep:
 
-- `npm test`: pass / fail / todo numbers
-- quick scorecard: the seven items from step 3
-- the numbers-by-reference comparison from step 3b
-- baseline scorecard: the same, plus agreement (or "not run" and why)
-- the app: what happened at each of steps 5.1–5.6
+- `npm test`: pass and fail numbers
+- Ollama: was `command-r` there?
+- how the app was started (`npm run dev`, or the built app by its path)
+- the app: what happened at each of steps 3.1 to 3.5, and 3.6 if it was done
+- anything wrong, confusing or broken (step 3.7)
 - anything surprising, and anything you weren't sure how to read
