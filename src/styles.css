@@ -2507,7 +2507,8 @@ body[data-mode="signals"] .signals {
    Four sources, one colour each, matching what the screen already uses for them:
    Threadline's draft = purple (as "Threadline's suggestion"), the records = the thread brown
    (as the chart bars), code's checks = teal (as "verified"), people = amber (as staff context).
-   Each part gets a small label after its heading and a coloured inner edge on the left. */
+   Each part gets a small label after its heading. Colour is kept to these labels: the shading
+   of the larger surfaces says what a part is for (see "What a part is for", below). */
 [data-origin="draft"]   { --origin-ink: var(--tone-purple-ink); --origin-bg: var(--tone-purple-bg); }
 [data-origin="records"] { --origin-ink: var(--thread); --origin-bg: var(--thread-soft); }
 [data-origin="checks"]  { --origin-ink: var(--tone-teal-ink); --origin-bg: var(--tone-teal-bg); }
@@ -2529,19 +2530,20 @@ body[data-mode="signals"] .signals {
 .origin-records { background: var(--thread-soft); color: color-mix(in srgb, var(--thread) 70%, var(--ink)); }
 .origin-checks  { background: var(--tone-teal-bg); color: var(--tone-teal-ink); }
 .origin-people  { background: var(--tone-amber-bg); color: var(--tone-amber-ink); }
-.tp-section[data-origin], .review-card[data-origin] { box-shadow: inset 3px 0 0 var(--origin-ink); }
 .tp-heading .origin { margin-left: auto; padding-left: 8px; }
 .tp-heading:has(.origin) { gap: 6px; }
 .review-card .card-kicker { display: flex; align-items: center; gap: 8px; }
 .tp-row > summary .origin { margin-left: auto; align-self: center; }
 /* The number tiles: a label row above the four tiles, spanning the grid */
 .tp-tiles .origin-row { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-bottom: -6px; }
-.tp-tiles[data-origin] .tp-tile { box-shadow: inset 3px 0 0 var(--origin-ink); }
 /* The key under the tabs */
 .origin-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -6px 0 0; font-size: 12.5px; color: var(--ink3); }
 .origin-key .origin { margin-left: 0; }
 
-/* ---------- The people's part of the Thread page: what this role can do ---------- */
+/* ---------- What a part is for, shown by its shading ----------
+   Information: the plain white card (most of the page).
+   Your move: soft blue, the colour of the main button, only where this role can act now.
+   Needs something soon: soft warm red, the colour of "Flagged", used sparingly. */
 .tp-actions:has(.tp-actions-label) {
   gap: 8px;
   padding: 12px 14px;
@@ -2549,6 +2551,22 @@ body[data-mode="signals"] .signals {
   border-radius: 12px;
   background: var(--raised);
 }
+.tp-actions.is-your-move,
+.tp-form {
+  background: color-mix(in srgb, var(--accent-soft) 75%, var(--raised));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+.tp-actions.is-your-move .tp-actions-label { color: var(--accent-ink, var(--accent)); font-weight: 600; }
+.needs-soon { background: color-mix(in srgb, var(--tone-flag-bg) 55%, var(--raised)); }
+.tp-tile.needs-soon { border-color: color-mix(in srgb, var(--tone-flag-ink) 35%, var(--line)); }
+.ov-row.needs-soon { margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; border-top-color: transparent; background: color-mix(in srgb, var(--tone-flag-bg) 38%, var(--raised)); }
+.ov-row.needs-soon + .ov-row { border-top-color: transparent; }
+.ov-row.needs-soon + .ov-row.needs-soon { margin-top: 6px; }
+/* A Thread's title takes focus when it opens (for screen readers); no ring for that. */
+.meta-title[tabindex="-1"]:focus { outline: none; }
+.ov-row.needs-soon.is-openable:hover { background: color-mix(in srgb, var(--tone-flag-bg) 80%, var(--raised)); }
+.needs-soon-tag { background: var(--tone-flag-bg); color: var(--tone-flag-ink); }
+.your-move-tag { background: var(--accent-soft); color: var(--accent-ink, var(--accent)); font-weight: 600; }
 .tp-actions:has(.tp-actions-label) { align-items: stretch; }
 .tp-actions:has(.tp-actions-label) .card-actions { justify-content: flex-start; }
 .tp-actions:has(.tp-actions-label) .card-why-disabled { text-align: left; }

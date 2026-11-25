@@ -269,6 +269,8 @@ function renderList() {
     const facts = document.createElement("span");
     facts.className = "signals-row-facts";
     facts.append(statusPill(t.status), confidenceMeter(current(t).steps.pattern.confidence), occasionMarks(t.windows.length));
+    const yours = yourMove(t);
+    if (yours) facts.append(yours);
     row.append(contextLine(t.domain, t.location), titleLine(t.pattern_type, "span"), facts, updatedNote(t.updated_at));
     row.onclick = () => {
       selectedId = t.id;
@@ -338,6 +340,15 @@ function renderDetail() {
   detail.append(...(parts[tab] ?? parts.summary)().filter(Boolean));
 }
 
+// "Your move": a small blue tag on a Thread this role can act on now (signalsData.js decides).
+function yourMove(thread) {
+  // Only the main move counts (send, confirm, choose…); adding context is always open, so it doesn't.
+  if (!thread || !headerActions(thread, role).actions.some((a) => a.primary)) return null;
+  const tag = text("span", "tag your-move-tag", "Your move");
+  tag.title = `Someone with the ${role} role can act on this Thread now.`;
+  return tag;
+}
+
 // ---------- Thread header: what it is on the left, what this role can do on the right ----------
 function renderHeader(thread) {
   const run = current(thread);
@@ -354,7 +365,7 @@ function renderHeader(thread) {
     withHelp(confidenceMeter(run.steps.pattern.confidence), "How sure Threadline is that the pattern is real. Medium: two kinds of records agree on one occasion. High needs agreement on more than one."),
     withHelp(occasionMarks(thread.windows.length), "How many times the pattern has happened. Raises priority; never changes confidence."),
   );
-  if (thread.outcome_review_due && ["Decision recorded", "Outcome review due"].includes(thread.status)) facts.append(text("span", "signals-due", `Outcome review due ${whenText(thread.outcome_review_due)}`));
+  if (thread.outcome_review_due && ["Decision recorded", "Outcome review due"].includes(thread.status)) facts.append(text("span", "tag needs-soon-tag", `Outcome review due ${whenText(thread.outcome_review_due)}`));
   const foot = document.createElement("div");
   foot.className = "signals-facts";
   foot.append(updatedNote(thread.updated_at), reference(thread.id));
@@ -378,8 +389,14 @@ function renderHeader(thread) {
     mismatch: () => openForm(thread, "mismatch"),
     reopen: () => openForm(thread, "reopen"),
   };
-  // The people's part of the page: what this role can do now, kept apart from the Thread's facts.
-  if (actions.length || note) side.append(text("div", "tp-actions-label", `What you can do, as ${role}`));
+  // The people's part of the page, kept apart from the Thread's facts. Tinted blue only when
+  // this role can act now ("your move"); plain, with the reason, when it's another role's turn.
+  if (actions.length || note) {
+    const mine = actions.some((a) => a.primary);
+    side.classList.add(mine ? "is-your-move" : "is-waiting");
+    side.append(text("div", "tp-actions-label", mine ? `Your move, as ${role}`
+      : actions.length ? `Not your turn yet. As ${role}, you can still:` : `Not your turn yet, as ${role}`));
+  }
   if (actions.length) {
     const row = document.createElement("div");
     row.className = "card-actions";
@@ -1162,6 +1179,8 @@ function renderOverview() {
   for (const c of data.counts) {
     const tile = document.createElement("div");
     tile.className = `tp-tile ov-count ov-count-${c.id}`;
+    // Shading says what a part is for: warm when something waits on a person soon.
+    if (c.id === "review" && c.value !== "0") tile.classList.add("needs-soon");
     const label = text("div", "meta-context", c.label);
     label.append(helpDot(c.help));
     const [words, filter] = countGo[c.id] ?? [];
@@ -1191,7 +1210,7 @@ function renderOverview() {
   else if (shown.length === 0) list.append(text("p", "brief-small", "No open Threads match these filters."));
   for (const r of shown) {
     const row = document.createElement("div");
-    row.className = "ov-row";
+    row.className = `ov-row${r.status === "Flagged" ? " needs-soon" : ""}`;
     const about = document.createElement("div");
     about.className = "ov-about";
     const facts = document.createElement("span");
@@ -1202,6 +1221,8 @@ function renderOverview() {
       tag.title = "Matches a safety condition in the domain rules, checked by code.";
       facts.append(tag);
     }
+    const yours = yourMove(threads.find((t) => t.id === r.id));
+    if (yours) facts.append(yours);
     about.append(contextLine(r.domain, r.location), titleLine(r.title, "h3"), facts);
     const when = document.createElement("div");
     when.className = "ov-when";

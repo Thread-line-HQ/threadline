@@ -31,8 +31,13 @@ part comes from), described below.
 
 **Branch `ui-fixes-sections` (2026-11-24, not merged):**
 
+- **Shading says what a part is for**: plain white for information; soft blue for "your
+  move" (the actions panel when this role's main move is open, the open forms, and a "Your
+  move" tag on those Threads in the list and the Overview); soft warm red, sparingly, for what
+  needs a person soon (Needs your review above 0, flagged rows in Needs your attention,
+  outcome review due). When it's another role's turn the actions panel is plain and says so.
 - **Where each part comes from.** Every part of a Thread page carries a small label after its
-  heading and a coloured inner edge: *Threadline's draft* (purple: the AI's wording, checked
+  heading (the coloured edges were dropped, so colour on large surfaces means purpose): *Threadline's draft* (purple: the AI's wording, checked
   by code), *From the records* (brown: counted or quoted by code), *Checked by code* (teal),
   *From people* (amber: staff context, corrections, information requests). A one-line key sits
   under the tabs; rows in Detail are labelled the same way (History mixes Threadline's steps
