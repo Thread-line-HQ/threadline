@@ -53,7 +53,7 @@ let records = [];          // processed records: the tiles, chart, quotes and si
 let view = readSetting("signalsView", "overview"); // "overview" or "threads" (remembered)
 let tab = readSetting("signalsTab", "summary"); // the open tab on the Thread page
 const openOptions = new Set(); // options whose full reasoning is open
-let ovFilter = { domain: "", status: "", safety: false, ...readJsonSetting("signalsOverviewFilter") }; // Overview list filters (remembered)
+let ovFilter = { domain: "", status: "", safety: false, recurring: false, ...readJsonSetting("signalsOverviewFilter") }; // Overview list filters (remembered)
 let activityWho = ""; // the Activity view: "" (everyone), "people" or "threadline"
 let rules, schemas, evidenceLibrary, toast, discussInThread;
 
@@ -229,6 +229,7 @@ function showProgress(message, isError = false) {
 
 // ---------- Drawing ----------
 export function renderSignals() {
+  hideTip(); // the "i" it belonged to is about to be redrawn
   $("signals-check").disabled = busy;
   $("signals-check").textContent = busy ? "Checking…" : "Check now";
   const volume = alertVolume(alertState);
@@ -491,14 +492,74 @@ function renderTabs() {
 }
 
 // ---------- The pieces of the tabs ----------
-// A small "i" with a one-line explanation, shown on hover and on keyboard focus.
+// A small "i" button with a one-line explanation. Tap or click opens it (and again closes it);
+// with a mouse, resting on it opens it too. Escape, a tap elsewhere, or scrolling closes it.
+// The explanation sits in one pop-over on the page, kept inside the window, so it is never cut
+// off at the edge of a card or the screen.
+let tipFor = null; // the "i" whose explanation is open
+let tipPinned = false; // opened by a click or tap (stays open), not just by resting the mouse on it
 function helpDot(words) {
-  const dot = text("span", "help", "i");
-  dot.tabIndex = 0;
-  dot.setAttribute("role", "img");
-  dot.setAttribute("aria-label", words);
+  const dot = text("button", "help", "i");
+  dot.type = "button";
   dot.dataset.tip = words;
+  dot.setAttribute("aria-label", `About this: ${words}`);
+  dot.setAttribute("aria-expanded", "false");
+  dot.onclick = (e) => {
+    e.stopPropagation(); // a tap on the "i" never also opens the card it sits on
+    if (tipFor === dot && tipPinned) hideTip();
+    else showTip(dot, true);
+  };
+  dot.onpointerenter = (e) => { if (!tipPinned && e.pointerType === "mouse") showTip(dot, false); };
+  dot.onpointerleave = (e) => { if (!tipPinned && tipFor === dot && e.pointerType === "mouse") hideTip(); };
   return dot;
+}
+function tipBox() {
+  let box = document.getElementById("signals-tip");
+  if (!box) {
+    box = Object.assign(document.createElement("div"), { id: "signals-tip", className: "help-pop", hidden: true });
+    box.setAttribute("role", "tooltip");
+    document.body.append(box);
+    document.addEventListener("click", (e) => { if (tipFor && !box.contains(e.target)) hideTip(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && tipFor) { const dot = tipFor; hideTip(); dot.focus(); } });
+    addEventListener("resize", () => hideTip());
+    document.addEventListener("scroll", () => { if (!tipPinned) hideTip(); else placeTip(); }, true);
+  }
+  return box;
+}
+function showTip(dot, pinned) {
+  const box = tipBox();
+  if (tipFor && tipFor !== dot) tipFor.setAttribute("aria-expanded", "false");
+  tipFor = dot;
+  tipPinned = pinned;
+  box.textContent = dot.dataset.tip;
+  box.hidden = false;
+  dot.setAttribute("aria-expanded", "true");
+  dot.setAttribute("aria-describedby", "signals-tip");
+  placeTip();
+}
+function placeTip() {
+  const box = document.getElementById("signals-tip");
+  if (!box || !tipFor) return;
+  if (!tipFor.isConnected) return hideTip();
+  const r = tipFor.getBoundingClientRect();
+  const margin = 8;
+  const width = Math.min(280, innerWidth - margin * 2);
+  box.style.width = `${width}px`;
+  const left = Math.min(Math.max(margin, r.left + r.width / 2 - width / 2), innerWidth - width - margin);
+  const below = r.bottom + 8;
+  const top = below + box.offsetHeight > innerHeight - margin ? Math.max(margin, r.top - 8 - box.offsetHeight) : below;
+  box.style.left = `${left}px`;
+  box.style.top = `${top}px`;
+}
+function hideTip() {
+  const box = document.getElementById("signals-tip");
+  if (box) box.hidden = true;
+  if (tipFor) {
+    tipFor.setAttribute("aria-expanded", "false");
+    tipFor.removeAttribute("aria-describedby");
+  }
+  tipFor = null;
+  tipPinned = false;
 }
 function withHelp(node, words) {
   const wrap = document.createElement("span");
@@ -518,6 +579,33 @@ function section(className, heading, help, ...children) {
   return box;
 }
 
+// The tappable part of a tile: the whole tile responds (styles.css stretches the button over
+// it), while its "i" stays a separate button on top. A short line says where it goes.
+function tileButton(content, words, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "tile-go";
+  b.append(content, text("span", "tile-go-words", `${words} ›`));
+  b.onclick = onClick;
+  return b;
+}
+// Open a tab of the Thread page, then bring one part of it into view (a CSS selector, or the
+// title of one of the Detail tab's rows, which is opened).
+function goToTab(id, target) {
+  tab = id;
+  saveSetting("signalsTab", id);
+  renderSignals();
+  const detail = $("signals-detail");
+  let el = null;
+  if (target?.startsWith(".")) el = detail.querySelector(target);
+  else if (target) {
+    el = [...detail.querySelectorAll("details.tp-row")].find((d) => d.querySelector("summary")?.firstChild?.textContent === target);
+    if (el) el.open = true;
+  }
+  (el ?? detail.querySelector(".tp-tabs"))?.scrollIntoView({ block: "start", behavior: "smooth" });
+  (el?.querySelector("summary") ?? detail.querySelector('.tp-tab[aria-selected="true"]'))?.focus({ preventScroll: true });
+}
+
 // "What Threadline noticed": the checked pattern statement, labelled as a draft.
 function noticedSection(thread) {
   const run = current(thread);
@@ -535,7 +623,11 @@ function tilesSection(thread) {
     tile.className = "tp-tile";
     const label = text("div", "meta-context", t.label);
     label.append(helpDot(t.help));
-    tile.append(label, measure(t.value, t.unit, t.under));
+    // Each tile opens where its number comes from: the hourly chart, the map, or the findings.
+    const go = t.label === "Occasions" ? { words: "See when on the map", run: () => goToTab("map") }
+      : t.label === "Evidence" ? { words: "See every finding", run: () => goToTab("detail", "All findings") }
+      : { words: "See it hour by hour", run: () => goToTab("evidence", ".tp-chart") };
+    tile.append(label, tileButton(measure(t.value, t.unit, t.under), go.words, go.run));
     grid.append(tile);
   }
   return grid;
@@ -564,7 +656,7 @@ function chartAndQuotes(thread) {
     for (const o of chart.occasions) {
       const group = document.createElement("div");
       group.className = "tp-chart-group";
-      group.setAttribute("role", "img");
+      group.setAttribute("role", "group");
       group.setAttribute("aria-label", `${o.day}: ${o.hours.map((x) => `${x.label} ${x.value}${x.crossed ? " (crossed)" : ""}`).join(", ")}`);
       const plot = document.createElement("div");
       plot.className = "tp-chart-plot";
@@ -575,13 +667,17 @@ function chartAndQuotes(thread) {
       const axis = document.createElement("div");
       axis.className = "tp-chart-axis";
       for (const x of o.hours) {
-        const col = document.createElement("div");
+        // Each bar opens that hour's record underneath the chart (works by tap as well as mouse).
+        const col = document.createElement("button");
+        col.type = "button";
         col.className = "tp-chart-col";
+        col.setAttribute("aria-label", `${o.day}, ${x.label}: ${x.value}${x.crossed ? ", crossed every trigger" : ""}. Show the record.`);
+        col.setAttribute("aria-pressed", "false");
         const bar = document.createElement("div");
         bar.className = `tp-chart-bar${x.crossed ? " is-crossed" : ""}`;
         bar.style.height = `${Math.max(2, Math.round((x.value / chart.max) * BAR_HEIGHT))}px`;
-        bar.title = x.source_id;
         col.append(text("span", "tp-chart-value", String(x.value)), bar);
+        col.onclick = () => showHour(left, col, thread, o.day, x, chart);
         plot.append(col);
         const tick = document.createElement("div");
         tick.className = "tp-chart-tick";
@@ -591,7 +687,11 @@ function chartAndQuotes(thread) {
       group.append(text("div", "tp-chart-day", o.day), plot, axis);
       groups.append(group);
     }
-    left.append(head, groups, text("p", "brief-small", chart.note));
+    const pick = document.createElement("div");
+    pick.className = "tp-chart-pick";
+    pick.setAttribute("aria-live", "polite");
+    pick.append(text("p", "brief-small", "Tap or click a bar to see that hour's record."));
+    left.append(head, groups, pick, text("p", "brief-small", chart.note));
   }
 
   const right = document.createElement("div");
@@ -612,11 +712,45 @@ function chartAndQuotes(thread) {
       tag.title = "Matches a safety condition in the domain rules, checked by code.";
       top.append(tag);
     } else top.append(trustTag(q.trust_label));
-    card.append(top, text("p", "tp-quote-words", `“${q.quote}”`), reference(`${q.source_id} · quote verified`));
+    // The card opens the whole record the quote came from (the button is the same action, for the keyboard).
+    const more = text("button", "text-button tp-quote-more", "Show the full record ›");
+    more.type = "button";
+    more.setAttribute("aria-expanded", "false");
+    const full = document.createElement("div");
+    full.className = "tp-quote-full";
+    full.hidden = true;
+    const toggle = () => {
+      if (!full.childElementCount) {
+        const [r] = recordDetails([q.source_id], thread, records, rules);
+        if (r?.title) full.append(text("div", "tp-card-title", r.title));
+        full.append(text("p", "", r?.text || "The record has no other words."));
+      }
+      full.hidden = !full.hidden;
+      more.setAttribute("aria-expanded", String(!full.hidden));
+      more.textContent = full.hidden ? "Show the full record ›" : "Hide the full record";
+    };
+    more.onclick = toggle;
+    card.classList.add("is-openable");
+    card.onclick = (e) => { if (!e.target.closest("button, a") && !getSelection()?.toString()) toggle(); };
+    card.append(top, text("p", "tp-quote-words", `“${q.quote}”`), reference(`${q.source_id} · quote verified`), full, more);
     right.append(card);
   }
   box.append(left, right);
   return box;
+}
+
+// One hour of the chart, opened: the record's own values under the chart.
+function showHour(left, col, thread, day, x, chart) {
+  for (const other of left.querySelectorAll(".tp-chart-col[aria-pressed=\"true\"]")) other.setAttribute("aria-pressed", "false");
+  col.setAttribute("aria-pressed", "true");
+  const pick = left.querySelector(".tp-chart-pick");
+  pick.innerHTML = "";
+  const [r] = recordDetails([x.source_id], thread, records, rules);
+  pick.append(text("div", "tp-chart-pick-title", `${day}, ${x.label}: ${x.crossed ? "crossed every trigger" : "didn't cross every trigger"}`));
+  const list = document.createElement("dl");
+  list.className = "tp-chart-pick-values";
+  for (const v of r?.values ?? []) list.append(text("dt", "", v.label), text("dd", "", v.text));
+  pick.append(list, reference(x.source_id));
 }
 
 // What the code checked, at a glance: one row per kind of check (evidenceView.js), the full
@@ -723,6 +857,9 @@ function optionsSection(thread) {
     });
     more.setAttribute("aria-expanded", String(openOptions.has(o.option_id)));
     card.append(top, text("div", "tp-option-title", o.title), text("p", "tp-option-about", o.description), facts, more);
+    // The whole card opens and closes its reasoning (the button is the same action, for the keyboard).
+    card.classList.add("is-openable");
+    card.onclick = (e) => { if (!e.target.closest("button, a, summary") && !getSelection()?.toString()) more.click(); };
     if (openOptions.has(o.option_id)) {
       if (o === leading) card.append(labelled("Why this one", rec.rationale), labelled("What would change it", rec.would_change_if), text("p", "brief-small", `Recommendation confidence: ${rec.confidence}`));
       card.append(optionDetails(o, evidence));
@@ -959,12 +1096,31 @@ function renderOverview() {
   const counts = document.createElement("section");
   counts.className = "ov-counts";
   counts.setAttribute("aria-label", "Counts");
+  // Each count opens the Threads it counts: a filter on the list below, or the digest.
+  const countGo = {
+    review: ["Show them", { status: "Flagged" }],
+    safety: ["Show them", { safety: true }],
+    recurring: ["Show them", { recurring: true }],
+    flags: ["Open the digest", null],
+  };
   for (const c of data.counts) {
     const tile = document.createElement("div");
     tile.className = `tp-tile ov-count ov-count-${c.id}`;
     const label = text("div", "meta-context", c.label);
     label.append(helpDot(c.help));
-    tile.append(label, measure(c.value, "", c.under));
+    const [words, filter] = countGo[c.id] ?? [];
+    tile.append(label, words ? tileButton(measure(c.value, "", c.under), words, () => {
+      if (!filter) {
+        showingDigest = true;
+        renderSignals();
+        $("signals-detail").scrollIntoView({ block: "start" });
+        return;
+      }
+      ovFilter = { domain: "", status: "", safety: false, recurring: false, ...filter };
+      saveSetting("signalsOverviewFilter", JSON.stringify(ovFilter));
+      renderSignals();
+      $("signals-overview").querySelector(".ov-attention")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }) : measure(c.value, "", c.under));
     counts.append(tile);
   }
   box.append(counts);
@@ -973,7 +1129,8 @@ function renderOverview() {
   const list = document.createElement("div");
   list.className = "ov-rows";
   const shown = data.attention.filter((r) =>
-    (!ovFilter.domain || r.domain === ovFilter.domain) && (!ovFilter.status || r.status === ovFilter.status) && (!ovFilter.safety || r.safety));
+    (!ovFilter.domain || r.domain === ovFilter.domain) && (!ovFilter.status || r.status === ovFilter.status) && (!ovFilter.safety || r.safety) &&
+    (!ovFilter.recurring || r.occasions >= 2));
   if (data.attention.length === 0) list.append(text("p", "brief-small", "No open Threads."));
   else if (shown.length === 0) list.append(text("p", "brief-small", "No open Threads match these filters."));
   for (const r of shown) {
@@ -1000,6 +1157,9 @@ function renderOverview() {
     act.className = "ov-act";
     act.append(actionButton(r.action, { primary: r.status === "Flagged", onClick: () => openThreadFromOverview(r.id) }));
     row.append(about, when, trend, act);
+    // The whole row opens the Thread (the button is the same action, for the keyboard).
+    row.classList.add("is-openable");
+    row.onclick = (e) => { if (!e.target.closest("button, a, input, select")) openThreadFromOverview(r.id); };
     list.append(row);
   }
   const openAll = text("button", "text-button", "Open all Threads");
@@ -1010,7 +1170,7 @@ function renderOverview() {
     renderSignals();
   };
   box.append(section("ov-attention", "Needs your attention", "Every open Thread, flagged ones first. The line shows the trigger measure hour by hour; the dashed line is the trigger.",
-    data.attention.length > 1 ? overviewFilters(data.attention, shown.length) : null, list, openAll));
+    data.attention.length > 1 || shown.length < data.attention.length ? overviewFilters(data.attention, shown.length) : null, list, openAll));
 
   // When patterns occurred, and decisions and follow-ups, side by side
   const pair = document.createElement("div");
@@ -1034,9 +1194,13 @@ function renderOverview() {
       row.className = "ov-strip-row";
       const total = r.dots.reduce((a, b) => a + b, 0);
       row.setAttribute("aria-label", `${r.title}, ${r.location}: ${r.dots.map((n, i) => (n ? `${data.strip.days[i]} (${n})` : "")).filter(Boolean).join(", ") || "no occasions in these days"}`);
-      const name = text("span", "ov-strip-name", r.title);
+      const name = text("button", "ov-strip-name", r.title);
+      name.type = "button";
       name.append(text("span", "meta-ref", ` ${r.location}`));
-      name.title = `${r.title}, ${r.location}`;
+      name.title = `Open: ${r.title}, ${r.location}`;
+      name.onclick = () => openThreadFromOverview(r.id);
+      row.classList.add("is-openable");
+      row.onclick = (e) => { if (e.target !== name && !name.contains(e.target)) openThreadFromOverview(r.id); };
       row.append(name);
       r.dots.forEach((n) => {
         const cell = document.createElement("span");
@@ -1121,6 +1285,8 @@ function renderActivity() {
     open.title = "Open this Thread";
     open.onclick = () => openThreadFromOverview(h.thread.id);
     row.append(top, open, text("p", "act-note", plainTimes(h.note ?? "")));
+    row.classList.add("is-openable");
+    row.onclick = (e) => { if (!e.target.closest("button, a") && !getSelection()?.toString()) openThreadFromOverview(h.thread.id); };
     list.append(row);
   }
   box.append(section("act-section", "", "", who, list));
@@ -1225,14 +1391,30 @@ function overviewFilters(rows, shownCount) {
     return select;
   };
   const unique = (key) => [...new Set(rows.map((r) => r[key]))];
-  const safety = document.createElement("label");
-  safety.className = "ov-filter-check";
-  const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: ovFilter.safety });
-  box.dataset.focus = "ov-filter-safety";
-  box.onchange = () => setOvFilter("safety", box.checked, box.dataset.focus);
-  safety.append(box, document.createTextNode(" Safety-relevant only"));
-  bar.append(pick("domain", "All domains", unique("domain")), pick("status", "All statuses", unique("status"), true), safety);
-  if (shownCount < rows.length) bar.append(text("span", "brief-small", `Showing ${shownCount} of ${rows.length} open Threads`));
+  const check = (key, words) => {
+    const label = document.createElement("label");
+    label.className = "ov-filter-check";
+    const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: Boolean(ovFilter[key]) });
+    box.dataset.focus = `ov-filter-${key}`;
+    box.onchange = () => setOvFilter(key, box.checked, box.dataset.focus);
+    label.append(box, document.createTextNode(` ${words}`));
+    return label;
+  };
+  bar.append(pick("domain", "All domains", unique("domain")), pick("status", "All statuses", unique("status"), true),
+    check("safety", "Safety-relevant only"), check("recurring", "Recurring only"));
+  if (shownCount < rows.length) {
+    bar.append(text("span", "brief-small", `Showing ${shownCount} of ${rows.length} open Threads`));
+    const clear = text("button", "text-button", "Show all");
+    clear.type = "button";
+    clear.dataset.focus = "ov-filter-clear";
+    clear.onclick = () => {
+      ovFilter = { domain: "", status: "", safety: false, recurring: false };
+      saveSetting("signalsOverviewFilter", JSON.stringify(ovFilter));
+      renderSignals();
+      $("signals-overview").querySelector('[data-focus="ov-filter-domain"]')?.focus();
+    };
+    bar.append(clear);
+  }
   return bar;
 }
 function setOvFilter(key, value, focusKey) {
