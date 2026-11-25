@@ -29,7 +29,7 @@ const TWO_HOURS = 2 * 60 * 60 * 1000;
  * @returns {Promise<{ files, created, updated, errors }>}  Thread ids created/updated.
  */
 export async function checkForSignals({ io, rules, schemas, config, evidenceLibrary, ask, onProgress = () => {} }) {
-  const summary = { files: [], created: [], updated: [], errors: [] };
+  const summary = { files: [], created: [], updated: [], errors: [], failedSteps: [] };
   const names = await io.listIncoming();
   if (names.length === 0) return summary;
 
@@ -97,6 +97,7 @@ export async function checkForSignals({ io, rules, schemas, config, evidenceLibr
       }
     } catch (err) {
       summary.errors.push(`${pattern_type} at ${location}: ${err.message} (the file stays in the incoming folder; Check now will try again)`);
+      if (err.attempts?.length) summary.failedSteps.push({ where: `${pattern_type} at ${location}`, step: err.step, attempts: err.attempts });
       keepForRetry([...files, ...filesOf(qualitativeFor(newWindows, newRecords))]);
     }
   }
@@ -113,6 +114,7 @@ export async function checkForSignals({ io, rules, schemas, config, evidenceLibr
       summary.updated.push(thread.id);
     } catch (err) {
       summary.errors.push(`${thread.id}: ${err.message} (the file stays in the incoming folder; Check now will try again)`);
+      if (err.attempts?.length) summary.failedSteps.push({ where: thread.id, step: err.step, attempts: err.attempts });
       keepForRetry(filesOf(nearby));
     }
   }

@@ -15,6 +15,7 @@ const LABELS = [
   [/has no field "|has no number field "|in that record, not |needs record_values|leave quote empty|leave record_values empty/, "Record values didn't match the record"],
   [/The time window [^;]*? has no cited record/, "A time window had no cited record"],
   [/describes a safety-relevant condition [^;]*? so it supports the pattern/, "Safety record listed as not fitting"],
+  [/a safety-relevant condition [^;]*? and is in neither supporting_evidence nor evidence_that_does_not_fit|None of the records that show a safety-relevant condition/, "Safety record left out of both lists"],
   [/a safety-relevant condition [^;]*? doesn't describe it/, "Cited record didn't describe the safety condition"],
   [/has \d+ sentences; rule \d+ allows/, "Rationale too long"],
   [/looks like a person's name/, "Possible person's name"],

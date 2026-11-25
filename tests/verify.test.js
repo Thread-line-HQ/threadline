@@ -2,7 +2,7 @@
 // Records here are the real benchmark records (all synthetic).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { quoteProblem, numberProblems, thresholdsOf, recordValueProblems, evidenceProblems, policyQuoteProblem, claimNumberProblems, fittingTrustLabel, categoryPhrasesFor } from "../src/verify.js";
+import { quoteProblem, fullSentenceFor, numberProblems, thresholdsOf, recordValueProblems, evidenceProblems, policyQuoteProblem, claimNumberProblems, fittingTrustLabel, categoryPhrasesFor } from "../src/verify.js";
 
 const complaint = {
   source_id: "HC-CMP-4471", source_type: "complaint",
@@ -483,4 +483,18 @@ test("category phrases: 'CTAS 1 or 2 patients' passes on the matched record; 'CT
 test("category phrases: on a record that wasn't matched, 'CTAS 1 or 2' is checked like any other numbers", () => {
   const labels = [...LABELS, ...categoryPhrasesFor([complaint], HITS, HEALTHCARE)];
   refused(numberProblems("CTAS 1 or 2 patients waited 85 minutes", complaint, none, { labels }), /mentions 1, 2, which/);
+});
+
+test("whole sentence: a short quote copied exactly gives the policy's sentence it sits in (issue 13)", () => {
+  const sentence = "Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival.";
+  assert.equal(fullSentenceFor("immediate access", policy), sentence);
+  assert.equal(fullSentenceFor("“Immediate  access.”", policy), sentence);
+});
+
+test("whole sentence: nothing when the quote is long enough, empty, joined with ..., missing, or in two sentences (issue 13)", () => {
+  assert.equal(fullSentenceFor("require immediate access to a monitored bed", policy), null);
+  assert.equal(fullSentenceFor("", policy), null);
+  assert.equal(fullSentenceFor("immediate ... bed", policy), null);
+  assert.equal(fullSentenceFor("ten minutes", policy), null);
+  assert.equal(fullSentenceFor("monitored bed", policy), null, "in two sentences: the model chooses on a retry");
 });

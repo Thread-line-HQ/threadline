@@ -1,4 +1,4 @@
-# Threadline status (2026-11-24)
+# Threadline status (2026-11-25)
 
 A one-page summary for picking the work back up.
 
@@ -23,6 +23,15 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `ui-help-activity-look` was merged on 2026-11-24 (pull request #7, merge commit `5d48808`).
 
 `ui-help-and-clicks` was merged on 2026-11-24 (pull request #8, merge commit `dfa642e`).
+
+`confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
+founder's decision after one update step error (issue 15).
+
+**Branch `retry-savings` (issues 13 and 15), merged 2026-11-25 by the founder's decision:** saves both tries when a step stops; a short
+policy quote is extended to its whole sentence and a too-long rationale shortened, both in code
+without a retry; update runs' pattern prompt names the time windows. Scored 2026-11-24 to 25:
+fewer retries and minutes everywhere, but one update step error (issue 15) and one energy Low
+(issue 14). Merged anyway (see the results table below).
 
 `ui-tour` was merged on 2026-11-24 (pull request #9, merge commit `4d62580`).
 
@@ -398,6 +407,67 @@ varying from run to run. The merge conditions agreed with the founder (3 of 3 ev
 and minutes no worse) were not met; the founder chose to merge anyway (2026-11-24), since the
 check changed no answer, and to look into issue 14 next.
 
+On branch `confidence-rule-check` (issue 14, option (a)), scored 2026-11-24 (`2026-11-24-4`
+healthcare, `2026-11-24-5` energy, code `5ecd749`):
+
+| | Issue 7 (`2026-11-12`, `-2`) | Issue 12 (`2026-11-24-2`, `-3`) | With option (a) |
+| --- | --- | --- | --- |
+| Hard pass: healthcare pack / update / energy | 3 / 3 / 3 of 3 | 3 / 3 / 2 of 3 | 3 / **2** / 3 of 3 |
+| Step errors | 0 | 0 | **1** (update run 2: no "Learn more" option, twice) |
+| HC-INC-99102 cited (pack and update) | 5 of 6 | 6 of 6 | 5 of 5 completed runs |
+| Safety record listed as not fitting: asked (healthcare / energy) | 2 / 0 | 0 / 4 | 0 / 5 (all 5 fixed) |
+| Safety record in neither list: asked / left | (no check) | 0 / 0 | 1 / 0 (healthcare pack) |
+| Confidence Low in any run | 0 | 1 (energy run 1) | **0** |
+| Confidence changed after the first answer | (not saved) | (not saved) | none |
+| Confidence below what the cited records support | (no check) | (no check) | none |
+| Findings removed (healthcare / energy) | 0 / 1 | 0 / 0 | 0 / 1 (energy run 3: the good catch, issue 11) |
+| Retries per run: pack / update / energy | 1.3 / 3.0 / 2.0 | 1.7 / 2.3 / 2.3 | 1.7 / 2.0 / 2.7 |
+| Minutes per run: pack / update / energy | 11 / 13 / 15 | 12 / 14 / 15 | 11 / 15 / 16 |
+
+The step error is in the options step, which option (a) doesn't touch; the same error (no "Learn
+more" option) stopped an update run once before, in `2026-11-04-4`. Energy's 5 not-fit retries
+all kept confidence at Medium (issue 12's run with 4 such retries came out Low). The merge
+conditions (3 of 3 everywhere, no step errors, retries and minutes no worse) were not met; the
+founder chose to merge anyway (2026-11-24) and to track the step error as issue 15.
+
+The healthcare pack's run 1 was the first scored run where issue 12's "in neither list" check
+fired (fixed on the retry). The web build had no label for that message, so a short label,
+"Safety record left out of both lists", was added to `web/retry-labels.js` (founder's approval,
+2026-11-24).
+
+On branch `retry-savings` (issues 13 and 15), scored 2026-11-24 to 25 (`2026-11-24-6`
+healthcare, `2026-11-25` energy, code `06ee1c4`):
+
+| | Issue 12 (`2026-11-24-2`, `-3`) | Option (a) (`2026-11-24-4`, `-5`) | `retry-savings` |
+| --- | --- | --- | --- |
+| Hard pass: healthcare pack / update / energy | 3 / 3 / 2 of 3 | 3 / 2 / 3 of 3 | 3 / **2** / **2** of 3 |
+| Step errors | 0 | 1 (no "Learn more") | **1** (update run 1: no "Learn more"; both tries saved) |
+| HC-INC-99102 cited (pack and update) | 6 of 6 | 5 of 5 completed runs | 5 of 5 completed runs |
+| Confidence Low in any run | 1 (energy run 1) | 0 | **1** (energy run 1, Low already on the first answer) |
+| Policy quote extended in code, no retry (healthcare / energy) | (no rule) | (no rule) | 5 of 5 / 0 of 3 |
+| Rationale shortened in code, no retry (pack / update / energy) | (no rule) | (no rule) | 1 of 3 / 2 of 2 / 1 of 3 |
+| Second window cited on the first update answer | 0 of 3 | 0 of 3 | **0 of 2** (both fixed on the retry) |
+| Retries per run: pack / update / energy | 1.7 / 2.3 / 2.3 | 1.7 / 2.0 / 2.7 | **1.0 / 1.0 / 1.3** |
+| Minutes per run: pack / update / energy | 12 / 14 / 15 | 11 / 15 / 16 | **11 / 13 / 12** |
+
+What worked: retries and minutes per run are down everywhere; no healthcare run needed a retry
+for the policy quote or the rationale. What didn't: (1) the TIME WINDOWS prompt section didn't
+change the first answer (still 0 of 2 citing 22 Sept; the code's retry fixed both). (2) The
+update run that stopped wrote three "Process adjustment" options and no "Learn more" on the
+**first** try, and the retry's answer, as saved, was the same (5,574 characters). The saved
+answers are after the code's own adjustments (for example the rationale cut to two sentences),
+so the two tries may have differed only in parts code rewrites; not sure. So issue 15 isn't only
+about retries, as first thought; why the retry came back unchanged at temperature 0.5 is not
+known. (3) Energy run 1 came out Low on its first answer, with the reason
+"the incident reports do not directly relate to the trigger conditions" (not part of rule 5).
+The only retry in that step was issue 11's (good catch cited for a safety condition), which
+option (a)'s sentence doesn't cover; confidence didn't change on it. Energy's 0 of 3 policy
+quote extensions are as designed: two quotes were already long enough, and "work begin" isn't
+copied exactly (the policy says "work may begin"), so it got the retry. The merge conditions
+(3 of 3 everywhere, no step errors) were not met; the founder chose to merge anyway
+(2026-11-25), since neither failure comes from what the branch changed, and to look into issue
+15 next.
+
 ## Open issues
 
 1. ~~**HC-INC-99102 not cited**~~ **Fixed** (branch `safety-record-not-fit`, merged; cited in 6 of 6
@@ -484,6 +554,26 @@ check changed no answer, and to look into issue 14 next.
     rationale in 4 of 9. In energy, the good-catch report was cited for "Work started before
     zero-energy verification" on the first answer in 3 of 3 runs; the check from issue 11 caught
     each one (two fixed on the retry, one finding removed).
+    **Looked into (2026-11-24), the 28 runs since 2026-11-12:** policy quote too short in 26 of 28
+    (every healthcare run: "immediate access"; energy: "No work may" and others); second time
+    window not cited on the first answer in 9 of 9 update runs; three-sentence rationale in 13 of
+    28; the safety-condition checks (issues 1, 11, 12) 15 times, doing their job. Each retry seems
+    to add about 2–3 minutes (noisy; not sure). **Founder's decisions (2026-11-24):** a policy
+    quote copied exactly but shorter than 4 words is extended in code to its whole sentence in
+    the policy (the policy's own words, still checked), with no retry; a quote not in the policy
+    still gets the retry. A rationale over two sentences is cut to the first two in code, with no
+    retry (option b; before, that happened only after a failed retry). Both are logged, and shown
+    on the scorecard ("Policy quote extended to its whole sentence (no retry)", "Recommendation
+    rationale shortened to two sentences") and in the brief. **Built on branch `retry-savings`;
+    merged 2026-11-25.** **Second window (looked into, 2026-11-24):** the pattern prompt
+    never said there was more than one window (all flow records in one list, one "time_window"
+    field), so the model wrote up 20 Sept, the window with the complaint and incident; cited on the
+    first answer in 0 of 9 update runs, still uncited after the retry in 1, mentioned in the
+    write-up in 4 of 9. **Founder's decision (2026-11-24):** with more than one window, the
+    pattern prompt ends with a TIME WINDOWS section naming them and asking for at least one cited
+    record from each (the rule the code already checks); with one window the prompt is unchanged.
+    The second window has flow records only, so the expected confidence stays Medium. Also on
+    `retry-savings`.
 14. **Confidence drops to Low after the not-fit retry (not sure yet).** Two runs failed the
     confidence check on 2026-11-24, both with pattern confidence Low: `2026-11-24-3` energy run 1
     (issue 12 code, though its check didn't fire) and `2026-11-24` healthcare run 1 (another
@@ -504,18 +594,41 @@ check changed no answer, and to look into issue 14 next.
     are saved (`verification.confidence`); (2) a confidence lower than the cited records support
     is noted in the log, the brief and the scorecard, and kept as the model wrote it (no retry,
     no change). Two new scorecard rows: "Confidence changed after the first answer" and
-    "Confidence below what the cited records support". Answers are unchanged by this branch.
+    "Confidence below what the cited records support". Answers are unchanged by these two steps.
+    Merged 2026-11-24 (`b997607`). **Option (a), on the branch, not merged:** the not-fit retry
+    ends, once, with "Moving records between the lists doesn't change how confidence is set:
+    count only the source types and time windows in supporting_evidence (rule 5)."
+    **Scored 2026-11-24 (`2026-11-24-4`, `-5`):** confidence Medium in all 8 completed runs,
+    unchanged from the first answer, including all 5 not-fit retries in energy; none below what
+    the records support. One update run stopped with a step error in the options step (no "Learn
+    more" option), so the merge conditions weren't met. See the results table above. **Merged
+    anyway** (founder's decision, 2026-11-24); the step error is issue 15. Whether option (a)
+    holds up over more runs is still worth watching in the next scorecards.
+15. **Options step stops with no "Learn more" option (twice so far).** The options step asks for
+    at least one option of type "Learn more"; in `2026-11-04-4` and `2026-11-24-4` (both
+    healthcare update runs) the retry's answer had none, so the step stopped. Two in about 30
+    scored healthcare runs since 2026-11-04. **Looked into (2026-11-24):** in all 84 saved Thread
+    runs that finished, the first options answer already had a "Learn more" option (0 of 84
+    without); options retries were almost all for a three-sentence rationale (50 in 84 runs).
+    So, not sure: the model probably dropped "Learn more" when rewriting its options on a retry
+    asked for something else. The two failed answers weren't saved, so this can't be checked.
+    **Founder's decisions (2026-11-24):** (1) when a step stops, both tries' answers and problems
+    are saved (the run file's `failed_steps`; answers unchanged by this); (2) the rationale is
+    shortened in code without a retry (issue 13), which removes most options retries. **Built on
+    branch `retry-savings`; merged 2026-11-25.** Scored: the stopped run had no "Learn more" on
+    its **first** try too, and the retry came back the same (see the results table above).
 
 ## Next steps
 
-1. Issue 14 (confidence drops to Low after the not-fit retry): steps 1 and 2 built on branch
-   `confidence-rule-check` (not merged). Next, with the founder's go-ahead: option (a), the
-   one-sentence change to the not-fit retry, then a 3-run scoring of both packs.
+1. Issues 13 and 15: built on branch `retry-savings` and scored (2026-11-25): retries and
+   minutes down everywhere, but one update step error (no "Learn more" on the first try, same
+   answer on the retry) and one energy run at Low. Merged anyway (founder's decision,
+   2026-11-25). Next: look into issue 15, starting from the saved tries.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins
    (`docs/specs/2026-11-24-web-check-stand-ins.md`); whether the sample names in the history
    scan are invented; whether to rerun the healthcare scorecard (one pack run came back Low on
    2026-11-24; see issue 14).
-3. Issue 13 (what retries are spent on) waits.
-4. Still not done: the app walkthrough (issue 10).
+3. Still not done: the app walkthrough (issue 10). The guide's step 5 is to be checked against
+   the new Signals screens (pull requests #5 to #9) first.

@@ -28,7 +28,7 @@ import { buildReviewCardPrompt } from "./prompts/reviewCard.js";
 import { qualitativeNear, policiesFor, safetyConditionsIn, safetyConditionsClaimedBy, maxConfidence, lowerOf, CONFIDENCE_ORDER, SOURCE_TYPE_NAMES, isPolicy } from "./records.js";
 import { words } from "./passages.js";
 import { windowLabel } from "./recurrence.js";
-import { evidenceProblems, policyQuoteProblem, thresholdsOf, safetyLabelsOf, categoryPhrasesFor, claimNumberProblems, fittingTrustLabel, resolveReferences } from "./verify.js";
+import { evidenceProblems, policyQuoteProblem, fullSentenceFor, thresholdsOf, safetyLabelsOf, categoryPhrasesFor, claimNumberProblems, fittingTrustLabel, resolveReferences } from "./verify.js";
 
 // What each confidence level needs from the cited records (Prompt 1 rule 5; see maxConfidence).
 const SUPPORTS = {
@@ -36,6 +36,10 @@ const SUPPORTS = {
   Medium: "two or more source types agree in one time window",
   Low: "one source type, or a single short window",
 };
+// Issue 14, option (a) (founder, 2026-11-24): after the not-fit retry the model sometimes set
+// Low although its cited records support Medium ("the other records do not fit").
+const NOT_FIT_CONFIDENCE = "Moving records between the lists doesn't change how confidence is set: " +
+  "count only the source types and time windows in supporting_evidence (rule 5).";
 
 /**
  * @param {object} run
@@ -130,20 +134,17 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     });
   };
 
-  // Prompt 3 rule 4: the recommendation's rationale is two sentences or fewer. After the retry,
-  // code keeps the first two.
+  // Prompt 3 rule 4: the recommendation's rationale is two sentences or fewer. Code keeps the
+  // first two straight away, without a retry (issue 13, founder 2026-11-24: the retry was asked in
+  // about half the runs, and a rewrite of the options on the retry could drop the "Learn more"
+  // option, issue 15). The shortening is logged and shown in the brief and on the scorecard.
   const sentencesOf = (text) => text.trim().split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean);
-  const verifyRationale = (o) => {
+  const shortenRationale = (o) => {
     const sentences = sentencesOf(o.recommendation.rationale);
-    if (sentences.length <= 2) return [];
-    return [{
-      problem: `recommendation.rationale has ${sentences.length} sentences; rule 4 allows two or fewer. Shorten it.`,
-      remove: () => {
-        o.recommendation.rationale = sentences.slice(0, 2).join(" ");
-        verification.rationale = "shortened";
-        return `rationale: still ${sentences.length} sentences after the retry; shortened to the first 2`;
-      },
-    }];
+    if (sentences.length <= 2) return;
+    o.recommendation.rationale = sentences.slice(0, 2).join(" ");
+    verification.rationale = "shortened";
+    note("options", `rationale: ${sentences.length} sentences; shortened to the first 2 (no retry)`);
   };
   // The rest of the text that describes the records (pattern statement, vignette, "evidence that
   // does not fit", compounding factors, the policy gap's wording): numbers must be in the records
@@ -215,17 +216,19 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   const verifySafetyNotFit = (o) => {
     const hits = safetyNotFit(o);
     notFitPerAnswer.push(hits.length);
-    return hits.map((h) => {
+    return hits.map((h, i) => {
       const ids = h.ids.join(", ");
       const one = h.ids.length === 1;
+      // Issue 14, option (a): said once, after the last entry.
+      const confidenceNote = i === hits.length - 1 ? ` ${NOT_FIT_CONFIDENCE}` : "";
       return {
-        problem: h.byWording
+        problem: (h.byWording
           ? `evidence_that_does_not_fit: "${h.entry}" describes a safety-relevant condition ("${h.label}"), which ${ids} record${one ? "s" : ""}. ` +
             `A record that describes a safety-relevant condition supports the pattern. Cite ${ids} under supporting_evidence, with ` +
             "its quote or values, and take this entry out of evidence_that_does_not_fit."
           : `evidence_that_does_not_fit: ${ids} describes a safety-relevant condition ("${h.label}"), so it supports the pattern. ` +
             "Cite it under supporting_evidence, with its quote or values, and take it out of evidence_that_does_not_fit. " +
-            "Keep it there only if it shows the condition did not happen, and say so in its entry.",
+            "Keep it there only if it shows the condition did not happen, and say so in its entry.") + confidenceNote,
         remove: () => `evidence_that_does_not_fit: ${ids} describe${one ? "s" : ""} a safety-relevant condition ("${h.label}") but ` +
           `${one ? "is" : "are"} still listed as not fitting after the retry (accepted as the model wrote it)`,
       };
@@ -306,7 +309,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   };
   const pattern = await step({
     name: "pattern", schema: schemas.pattern, temperature: config.temperatures.pattern,
-    prompt: buildPatternPrompt({ thresholds: promptThresholds, flowRecords: forModel(flowRecords), qualitativeRecords: forModel(qualitativeRecords), byReference }),
+    prompt: buildPatternPrompt({ thresholds: promptThresholds, flowRecords: forModel(flowRecords), qualitativeRecords: forModel(qualitativeRecords), timeWindows: windows.map(windowLabel), byReference }),
     sourceIds: recordIds,
     checks: (o) => (/^Records suggest\b/.test(o.pattern_statement.trim()) ? [] : ['pattern_statement must begin with "Records suggest".']),
     verify: (o) => [
@@ -381,6 +384,9 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   }
 
   // ---- Prompt 2: system analysis ----
+  // A policy quote copied exactly but too short is extended to its whole sentence in the policy,
+  // instead of a retry (issue 13, founder 2026-11-24). Set for the answer the step keeps.
+  let policyQuoteExtended = null;
   onStep("analysis");
   const analysis = await step({
     name: "analysis", schema: schemas.analysis, temperature: config.temperatures.analysis,
@@ -420,6 +426,9 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       });
       const gap = o.policy_practice_gap;
       const policy = gap.policy_source_id && byId.get(gap.policy_source_id);
+      const sentence = policy && isPolicy(policy) ? fullSentenceFor(gap.policy_quote, policy) : null;
+      policyQuoteExtended = sentence ? { source_id: policy.source_id, from: gap.policy_quote, to: sentence } : null;
+      if (sentence) gap.policy_quote = sentence;
       // The gap's own wording: "policy expects" against the cited policy, "records suggest"
       // against the step's records. A replaced "policy expects" uses the policy's own words.
       const policyQuoted = () => (gap.policy_quote?.trim() ? `\u201c${gap.policy_quote.trim()}\u201d (quoted from the policy)` : PLAIN);
@@ -455,6 +464,11 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       ...(new Set(o.graph.nodes.map((n) => n.id)).size === o.graph.nodes.length ? [] : ["Graph node ids must be unique."]),
     ],
   });
+  if (policyQuoteExtended) {
+    const { source_id, from, to } = policyQuoteExtended;
+    note("analysis", `policy_practice_gap: the quote "${from}" is too short; extended to its whole sentence in ${source_id}: "${to}" (no retry)`);
+    verification.policy_quote_extended = { from, to };
+  }
   tidyGraph(analysis.graph, (detail) => note("analysis", detail));
   if (analysis.graph.nodes.length < 6) note("analysis", `the map has ${analysis.graph.nodes.length} nodes after removals (usually 6 to 12); nothing was added to make up the number`);
   // Each claim's trust label must fit what it cites (corrected in code, no retry needed).
@@ -495,7 +509,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     prompt: buildOptionsPrompt({ patternConfidence: pattern.confidence, analysis, evidence: evidence.map(forEvidencePrompt) }),
     evidenceIds: new Set(evidence.map((e) => e.evidence_id)),
     sourceIds: allIds,
-    verify: (o) => [...verifyRationale(o), ...verifyLearnMore(o)],
+    verify: (o) => verifyLearnMore(o),
     checks: (o) => [
       ...(o.options.some((x) => x.type === "Learn more") ? [] : [
         'Include at least one option whose "type" is exactly "Learn more": for example, track this pattern for two weeks, ' +
@@ -509,6 +523,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   if (verification.learn_more === "relabelled" && !options.options.some((x) => x.type === "Learn more")) {
     note("options", 'no genuine "Learn more" option is left after relabelling; reviewers should know every option changes something');
   }
+  shortenRationale(options);
   enforceEvidenceRules(options, evidence, pattern.confidence, (detail) => note("options", detail));
 
   // The badge shown to people comes from the records the analysis cites, not the model's wording.
