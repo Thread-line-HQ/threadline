@@ -45,6 +45,7 @@ function mapAndCardLines(tallies, scored) {
     ...windowAndRationaleLines(scored),
     safetyNotFitLine(scored),
     safetyLeftOutLine(scored),
+    ...confidenceLines(scored),
     ...referenceLines(tallies),
   ];
 }
@@ -84,6 +85,27 @@ function safetyNotFitLine(scored) {
   const n = [...left.values()].reduce((sum, rs) => sum + rs.length, 0);
   const detail = n ? `: ${[...left].map(([id, rs]) => `${id} in run${rs.length === 1 ? "" : "s"} ${rs.join(", ")}`).join("; ")}` : "";
   return `| Safety records listed as not fitting | ${asked} asked about on a retry (${Math.max(0, asked - n)} fixed; ${n} left as the model wrote ${n === 1 ? "it" : "them"}${detail}) |`;
+}
+
+/**
+ * Pattern confidence (issue 14): changed between the first answer and the kept one, and below
+ * what the cited records support. Run numbers count every run.
+ */
+function confidenceLines(scored) {
+  const runs = scored.map((s, i) => ({ c: s.verification?.confidence, run: i + 1 })).filter((x) => x.c);
+  if (runs.length === 0) {
+    return ["| Confidence changed after the first answer | n/a (runs from before this check) |",
+      "| Confidence below what the cited records support | n/a (runs from before this check) |"];
+  }
+  const levels = ["Low", "Medium", "High"];
+  const changed = runs.filter((x) => x.c.first !== x.c.model);
+  const below = runs.filter((x) => levels.indexOf(x.c.model) < levels.indexOf(x.c.supported));
+  return [
+    `| Confidence changed after the first answer | ${changed.length ? changed.map((x) => `run ${x.run} (${x.c.first} → ${x.c.model})`).join("; ") : "none"} |`,
+    `| Confidence below what the cited records support | ${below.length
+      ? `${below.length} of ${runs.length} runs: ${below.map((x) => `run ${x.run} (${x.c.model}; the records support ${x.c.supported})`).join("; ")}`
+      : "none"} |`,
+  ];
 }
 
 /** Safety records in neither list (issue 12): on a first answer, and still at the end. Run numbers count every run. */

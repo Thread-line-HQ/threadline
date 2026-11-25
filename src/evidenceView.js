@@ -7,6 +7,7 @@ import { fieldName } from "./records.js";
 
 const quoted = (s) => `“${s}”`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const LEVELS = ["Low", "Medium", "High"]; // confidence, lowest first
 
 /**
  * @param {object} pattern  Prompt 1's output (after checks).
@@ -60,6 +61,10 @@ export function verificationSummary(v) {
   }
   for (const s of v.safety_not_fit?.left ?? []) {
     parts.push(`${s.source_id} describes a safety-relevant condition (${s.label}) but was listed as not fitting, even after a retry`);
+  }
+  const c = v.confidence;
+  if (c && LEVELS.indexOf(c.model) < LEVELS.indexOf(c.supported)) {
+    parts.push(`the draft's confidence (${c.model}) is lower than its cited records support (${c.supported}); kept as the model wrote it`);
   }
   return parts.join("; ") + ".";
 }

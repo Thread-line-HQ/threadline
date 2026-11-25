@@ -112,6 +112,7 @@ test("findings that match their records pass, and the tally says so", async () =
     learn_more: "not checked",
     safety_not_fit: { asked: 0, left: [] },
     safety_left_out: { asked: 0, left: [] },
+    confidence: { first: "Medium", model: "Medium", supported: "Medium" },
   });
 });
 
@@ -788,6 +789,55 @@ test("safety record left out: records that match no safety condition can be left
   const { result, replay } = await run();
   assert.equal(replay.calls.length, 4, "no retry");
   assert.deepEqual(result.meta.verification.safety_left_out, { asked: 0, left: [] });
+});
+
+// ---------- Confidence below what the cited records support (issue 14, 2026-11-24) ----------
+// In 2 of 76 saved answers the model set pattern confidence Low although its cited records
+// support Medium (two source types in one window), both after the not-fit retry. The first
+// answer's confidence wasn't saved, so it couldn't be told whether the retry lowered it.
+// Now: the first answer's confidence and the kept answer's are saved, with the level the cited
+// records support; a label below that level is noted. Code doesn't change it and doesn't retry.
+
+const BELOW = /confidence Low is lower than the cited records support \(Medium: two or more source types agree in one time window\); kept as the model wrote it/;
+
+test("confidence: the first answer's and the kept answer's are saved, with what the cited records support", async () => {
+  const first = (s) => listedNotFit(s.pattern, "HC-INC-99102"); // Medium, and asked about on the retry
+  const { result, replay } = await run({ answers: (s) => [first(s), { ...s.pattern, confidence: "Low" }, s.analysis, s.options, s.card] });
+  assert.equal(replay.calls.length, 5, "one retry, for the not-fit rule only");
+  assert.deepEqual(result.meta.verification.confidence, { first: "Medium", model: "Low", supported: "Medium" });
+});
+
+test("confidence below what the cited records support: noted, kept as the model wrote it, no retry", async () => {
+  const { result, replay } = await run({ answers: (s) => [{ ...s.pattern, confidence: "Low" }, s.analysis, s.options, s.card] });
+  assert.equal(replay.calls.length, 4, "no retry");
+  assert.equal(result.steps.pattern.confidence, "Low", "code doesn't raise it");
+  assert.equal(result.steps.card.confidence, "Low");
+  assert.deepEqual(result.meta.verification.confidence, { first: "Low", model: "Low", supported: "Medium" });
+  assert.match(logText(result, "pattern"), BELOW);
+});
+
+test("confidence above what the cited records support: lowered as before, and not noted as below", async () => {
+  const { result } = await run({ answers: (s) => [{ ...s.pattern, confidence: "High" }, s.analysis, s.options, s.card] });
+  assert.equal(result.steps.pattern.confidence, "Medium");
+  assert.deepEqual(result.meta.verification.confidence, { first: "High", model: "High", supported: "Medium" });
+  assert.doesNotMatch(logText(result, "pattern"), /lower than the cited records support/);
+});
+
+test("confidence: a Low that matches what is left after removals isn't noted", async () => {
+  const wrong = (s) => withEvidence(withEvidence(s.pattern, "HC-CMP-4471", { quote: "waited two hours in the exam room" }), "HC-INC-99102", { quote: "no beds anywhere in the whole department" });
+  const { result } = await run({ answers: (s) => [wrong(s), wrong(s), s.analysis, s.options, s.card] });
+  assert.deepEqual(result.meta.verification.confidence, { first: "Medium", model: "Medium", supported: "Low" });
+  assert.equal(result.steps.pattern.confidence, "Low");
+  assert.doesNotMatch(logText(result, "pattern"), /lower than the cited records support/);
+});
+
+test("confidence below what the cited records support: applies to update runs too", async () => {
+  const s = fixtureSteps("rooming", 1);
+  s.pattern = { ...s.pattern, confidence: "Low" };
+  const { result } = await runUpdate(s);
+  assert.equal(result.meta.verification.confidence.model, "Low");
+  assert.equal(result.meta.verification.confidence.supported, "Medium");
+  assert.match(logText(result, "pattern"), BELOW);
 });
 
 // ---------- The safety condition's label as the finding (2026-11-09) ----------

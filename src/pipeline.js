@@ -30,6 +30,13 @@ import { words } from "./passages.js";
 import { windowLabel } from "./recurrence.js";
 import { evidenceProblems, policyQuoteProblem, thresholdsOf, safetyLabelsOf, categoryPhrasesFor, claimNumberProblems, fittingTrustLabel, resolveReferences } from "./verify.js";
 
+// What each confidence level needs from the cited records (Prompt 1 rule 5; see maxConfidence).
+const SUPPORTS = {
+  High: "two or more source types agree in more than one time window",
+  Medium: "two or more source types agree in one time window",
+  Low: "one source type, or a single short window",
+};
+
 /**
  * @param {object} run
  * @param {Array}  run.windows   Triggered windows for this Thread (one, or more after updates), from findTriggeredWindows.
@@ -282,6 +289,14 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     });
   };
 
+  // Issue 14: each answer's confidence as the model wrote it (the first one is kept in meta, to
+  // see whether a retry changes it). Records only; asks for nothing.
+  const confidencePerAnswer = [];
+  const recordConfidence = (o) => {
+    confidencePerAnswer.push(o.confidence);
+    return [];
+  };
+
   // ---- Prompt 1: pattern and vignette ----
   onStep("pattern");
   const promptThresholds = {
@@ -295,6 +310,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     sourceIds: recordIds,
     checks: (o) => (/^Records suggest\b/.test(o.pattern_statement.trim()) ? [] : ['pattern_statement must begin with "Records suggest".']),
     verify: (o) => [
+      ...recordConfidence(o),
       ...verifyFindings(o),
       ...verifyWindows(o),
       ...verifySafetyNotFit(o),
@@ -353,6 +369,11 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   const cited = new Set(pattern.supporting_evidence.map((e) => e.source_id));
   const citedByWindow = windows.map((w, i) => [...w.flowRecords, ...nearByWindow[i]].filter((r) => cited.has(r.source_id)));
   const allowed = maxConfidence(citedByWindow);
+  // Issue 14: below what the cited records support is noted, not changed (people decide).
+  verification.confidence = { first: confidencePerAnswer[0] ?? pattern.confidence, model: pattern.confidence, supported: allowed };
+  if (CONFIDENCE_ORDER.indexOf(pattern.confidence) < CONFIDENCE_ORDER.indexOf(allowed)) {
+    note("pattern", `confidence ${pattern.confidence} is lower than the cited records support (${allowed}: ${SUPPORTS[allowed]}); kept as the model wrote it`);
+  }
   if (CONFIDENCE_ORDER.indexOf(pattern.confidence) > CONFIDENCE_ORDER.indexOf(allowed)) {
     note("pattern", `confidence ${pattern.confidence} → ${allowed}: the cited records cover ${windows.length} time window(s)`);
     pattern.confidence_reason += ` [Adjusted to ${allowed} by Threadline: the cited records cover ${windows.length} time window(s) and ${new Set(citedByWindow.flat().map((r) => r.source_type)).size} source type(s).]`;

@@ -132,6 +132,14 @@ test("the summary notes a safety record left out of both lists after the retry (
   assert.doesNotMatch(verificationSummary(okVerification), /neither cites/, "runs from before this check");
 });
 
+test("the summary notes a confidence lower than the cited records support (issue 14)", () => {
+  const below = { ...okVerification, confidence: { first: "Medium", model: "Low", supported: "Medium" } };
+  assert.match(verificationSummary(below), /; the draft's confidence \(Low\) is lower than its cited records support \(Medium\); kept as the model wrote it\.$/);
+  assert.doesNotMatch(verificationSummary({ ...okVerification, confidence: { first: "Medium", model: "Medium", supported: "Medium" } }), /lower than its cited records/);
+  assert.doesNotMatch(verificationSummary({ ...okVerification, confidence: { first: "High", model: "High", supported: "Medium" } }), /lower than its cited records/, "too high is lowered by code, not noted here");
+  assert.doesNotMatch(verificationSummary(okVerification), /lower than its cited records/, "runs from before this check");
+});
+
 test("the summary notes a safety record still listed as not fitting after the retry", () => {
   const v = { ...okVerification, safety_not_fit: { asked: 1, left: [{ source_id: "HC-INC-99102", label: "No monitored bed for a CTAS 1 or 2 arrival" }] } };
   assert.match(verificationSummary(v), /; HC-INC-99102 describes a safety-relevant condition \(No monitored bed for a CTAS 1 or 2 arrival\) but was listed as not fitting, even after a retry\.$/);
