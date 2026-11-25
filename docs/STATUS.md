@@ -20,8 +20,27 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 
 `ui-phone-layout` was merged on 2026-11-24 (pull request #6, merge commit `ce1f32b`).
 
-**This branch:** `ui-help-activity-look` (Help and Activity views, a calmer look), described
-below.
+`ui-help-activity-look` was merged on 2026-11-24 (pull request #7, merge commit `5d48808`).
+
+**This branch:** `ui-help-and-clicks` (the "i" explanations, and cards that open what they
+show), described below.
+
+**Branch `ui-help-and-clicks` (2026-11-24, not merged):**
+
+- **The "i" explanations** are now buttons: tap or click opens the explanation and again closes
+  it; with a mouse, resting on it opens it too; Escape, a tap elsewhere or a redraw closes it.
+  The explanation sits in one pop-over kept inside the window (before, a CSS hover tip that was
+  cut off at the screen edge on phones, covered the card, and often didn't open on a tap in
+  Safari or the Mac app). Bigger target for fingers.
+- **Cards open what they show:** Overview counts filter *Needs your attention* (Needs your
+  review → Flagged; Safety-relevant; Recurring, a new filter) or open the digest (Flags today),
+  with "Show all" to clear; each *Needs your attention* row and each day-strip row opens its
+  Thread; the Thread page's number tiles open the hourly chart, the map or every finding; each
+  chart bar shows that hour's record under the chart (works by tap); each quote card shows the
+  whole record it came from; each option card opens its reasoning; each Activity row opens its
+  Thread. A tap on an "i" never also opens its card.
+- Checked: `npm test` 445 of 445; web build guard passes; headless browser at 1280px and 390px:
+  every action above, the pop-over inside the screen on a phone, no console errors.
 
 **Branch `ui-help-activity-look` (2026-11-24, not merged):**
 
