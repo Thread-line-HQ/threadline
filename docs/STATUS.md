@@ -16,7 +16,8 @@ private repository can't have branch protection or rulesets.
 founder's decision, see issue 14). All data is synthetic.
 
 **This branch:** `confidence-rule-check` (issue 14). Steps 1 and 2 merged into `main` on 2026-11-24
-(`b997607`); option (a) added after that, **not merged** until it is scored.
+(`b997607`); option (a) added after that and scored on 2026-11-24 (`2026-11-24-4`, `-5`);
+**not merged**: one update run stopped with a step error (see issue 14).
 
 **Repository restructure for Base44 (Base Code): merged into `main` on 2026-11-24** (branch
 `repo-restructure`). The founder chose to merge without a 3-run healthcare pass. Base44 had
@@ -236,6 +237,28 @@ varying from run to run. The merge conditions agreed with the founder (3 of 3 ev
 and minutes no worse) were not met; the founder chose to merge anyway (2026-11-24), since the
 check changed no answer, and to look into issue 14 next.
 
+On branch `confidence-rule-check` (issue 14, option (a)), scored 2026-11-24 (`2026-11-24-4`
+healthcare, `2026-11-24-5` energy, code `5ecd749`):
+
+| | Issue 7 (`2026-11-12`, `-2`) | Issue 12 (`2026-11-24-2`, `-3`) | With option (a) |
+| --- | --- | --- | --- |
+| Hard pass: healthcare pack / update / energy | 3 / 3 / 3 of 3 | 3 / 3 / 2 of 3 | 3 / **2** / 3 of 3 |
+| Step errors | 0 | 0 | **1** (update run 2: no "Learn more" option, twice) |
+| HC-INC-99102 cited (pack and update) | 5 of 6 | 6 of 6 | 5 of 5 completed runs |
+| Safety record listed as not fitting: asked (healthcare / energy) | 2 / 0 | 0 / 4 | 0 / 5 (all 5 fixed) |
+| Safety record in neither list: asked / left | (no check) | 0 / 0 | 1 / 0 (healthcare pack) |
+| Confidence Low in any run | 0 | 1 (energy run 1) | **0** |
+| Confidence changed after the first answer | (not saved) | (not saved) | none |
+| Confidence below what the cited records support | (no check) | (no check) | none |
+| Findings removed (healthcare / energy) | 0 / 1 | 0 / 0 | 0 / 1 (energy run 3: the good catch, issue 11) |
+| Retries per run: pack / update / energy | 1.3 / 3.0 / 2.0 | 1.7 / 2.3 / 2.3 | 1.7 / 2.0 / 2.7 |
+| Minutes per run: pack / update / energy | 11 / 13 / 15 | 12 / 14 / 15 | 11 / 15 / 16 |
+
+The step error is in the options step, which option (a) doesn't touch; the same error (no "Learn
+more" option) stopped an update run once before, in `2026-11-04-4`. Energy's 5 not-fit retries
+all kept confidence at Medium (issue 12's run with 4 such retries came out Low). The merge
+conditions (3 of 3 everywhere, no step errors, retries and minutes no worse) were not met.
+
 ## Open issues
 
 1. ~~**HC-INC-99102 not cited**~~ **Fixed** (branch `safety-record-not-fit`, merged; cited in 6 of 6
@@ -345,14 +368,17 @@ check changed no answer, and to look into issue 14 next.
     "Confidence below what the cited records support". Answers are unchanged by these two steps.
     Merged 2026-11-24 (`b997607`). **Option (a), on the branch, not merged:** the not-fit retry
     ends, once, with "Moving records between the lists doesn't change how confidence is set:
-    count only the source types and time windows in supporting_evidence (rule 5)." To be scored
-    (3 runs, both packs) before it is merged.
+    count only the source types and time windows in supporting_evidence (rule 5)."
+    **Scored 2026-11-24 (`2026-11-24-4`, `-5`):** confidence Medium in all 8 completed runs,
+    unchanged from the first answer, including all 5 not-fit retries in energy; none below what
+    the records support. One update run stopped with a step error in the options step (no "Learn
+    more" option), so the merge conditions weren't met. See the results table above.
 
 ## Next steps
 
 1. Issue 14 (confidence drops to Low after the not-fit retry): steps 1 and 2 built on branch
-   `confidence-rule-check`, merged. Option (a) built on the branch; next: a 3-run scoring of
-   both packs at a time the founder chooses, then merge if it holds up.
+   `confidence-rule-check`, merged. Option (a) built on the branch and scored (2026-11-24):
+   no Low confidence, but one update step error (options step); founder to decide on merging.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins
