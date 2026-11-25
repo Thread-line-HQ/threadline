@@ -15,7 +15,42 @@ private repository can't have branch protection or rulesets.
 2026-11-24, `safety-record-left-out` (issue 12; energy passed 2 of 3, merged anyway by the
 founder's decision, see issue 14). All data is synthetic.
 
-**This branch:** `confidence-rule-check` (issue 14, steps 1 and 2), **not merged**.
+Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; merge commit
+`b997607`), and pull request #5 (merge commit `0a11199`), described below.
+
+**This branch:** `ui-phone-layout` (phone-sized layout, the `?role=` fix, tests for the checks
+panel), described below.
+
+**Signals screens from the Base44 prototype: merged on 2026-11-24 (pull request #5).** A
+separate Base44 app (UI only, synthetic sample data, nothing from this repository moved into
+it) was used to sketch screens; the ideas worth keeping were then built here, in allowed files
+only (`src/signals-ui.js`, `src/evidenceView.js`, `src/styles.css`):
+
+- **Lifecycle stepper** on every Thread page (Flagged → Under review → Validated pattern →
+  Decision recorded → Outcome review due → Closed; *Not confirmed* as a side exit), with a
+  "Next:" line naming the permission that acts next. Display only: `threads.js` still decides
+  which moves are allowed.
+- **"What was checked"** at the top of the Evidence tab: one row per check (`checkRows` in
+  `evidenceView.js`), rows with anything removed or replaced marked amber, the summary sentence,
+  and "Removed or replaced as unverified" always open.
+- **Overview filters** (domain, status, safety-relevant only) on *Needs your attention*; the four
+  counts still cover every open Thread.
+- **Text boxes** grow with what's typed; on touch screens inputs and menus are 16px so iPhones
+  don't zoom the page.
+- Checked: `npm test` 438 of 438; web build guard passes; headless browser, light and dark.
+
+**Branch `ui-phone-layout` (2026-11-24, not merged):**
+
+- **Phone-sized windows (760px and narrower):** the Thread list and the Thread page take turns,
+  with "‹ All Threads" to go back; the Threads view starts on the list; the whole page scrolls,
+  so the toolbar and the "Sample data" note scroll away instead of staying pinned. Wider windows
+  are unchanged.
+- **`?role=` in the web build** now applies on the first load (`web/main.js` loads the Signals
+  screen after saving the role; before, it only applied after a reload).
+- **Tests:** `tests/checkRows.test.js` (new, 7 tests; added with the founder's OK, since
+  `tests/` is protected). `npm test`: 445 of 445.
+- Checked in a headless browser at 390px and 1280px: no sideways scrolling at 390px, back
+  button only on narrow windows, no console errors.
 
 **Repository restructure for Base44 (Base Code): merged into `main` on 2026-11-24** (branch
 `repo-restructure`). The founder chose to merge without a 3-run healthcare pass. Base44 had

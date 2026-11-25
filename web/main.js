@@ -6,11 +6,13 @@ import "../src/styles.css";
 import "./sample.css";
 import appPage from "../src/index.html?raw";
 import domainRules from "../data/domain_rules.json";
-import { initSignals, renderSignals } from "../src/signals-ui.js";
 
 const params = new URLSearchParams(location.search);
 if (params.get("theme")) document.documentElement.dataset.theme = params.get("theme");
 if (params.get("role")) localStorage.setItem("signalsRole", params.get("role"));
+// Loaded only now, so the Signals screen reads the role ?role= just saved (a static import
+// would run it first, and the role would only apply after a reload).
+const { initSignals, renderSignals } = await import("../src/signals-ui.js");
 
 // Take the Signals part of the app's own page, so the web build can't drift from it.
 const page = new DOMParser().parseFromString(appPage, "text/html");
