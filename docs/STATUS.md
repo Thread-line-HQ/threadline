@@ -27,9 +27,10 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
-**This branch:** `learn-more-retry` (issue 15): with a full list of options and no "Learn more", the
-retry asks to replace the lowest-ranked option (not the leading one) instead of "keep your other
-options"; a step that stops also saves its prompt. **Not merged** until checked (see issue 15).
+**Branch `learn-more-retry` (issue 15), merged 2026-11-25 with the founder's approval:** with a
+full list of options and no "Learn more", the retry asks to replace the lowest-ranked option (not
+the leading one) instead of "keep your other options"; a step that stops also saves its prompt.
+Checked with a replay: "Learn more" in 10 of 10 retry answers, against 1 of 10 before.
 
 **Branch `retry-savings` (issues 13 and 15), merged 2026-11-25 by the founder's decision:** saves both tries when a step stops; a short
 policy quote is extended to its whole sentence and a too-long rationale shortened, both in code
@@ -557,11 +558,14 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     allowed, the retry asks to replace the lowest-ranked option that isn't the leading one with a
     "Learn more" option (with fewer, unchanged); not (b) 4 options, nor (c) code writing an
     option. Also, a step that stops saves its prompt (`failed_steps[].prompt`), so it can be
-    replayed exactly. **Built on branch `learn-more-retry`, not merged.** To check it: replay the
-    stopped answer with the old and the new retry message, about 10 times each (model needed).
-    The web build has no label for this retry message yet (it only ever appeared in stopped
-    runs); once it's fixed on a retry it will be saved in a Thread, and `tests/retryLabels.test.js`
-    will ask for one (`web/retry-labels.js`, protected).
+    replayed exactly. **Built on branch `learn-more-retry`.** **Checked (2026-11-25), a replay:** the stopped
+    answer sent back 10 times with each retry message (alternating; temperature 0.5; the prompt
+    rebuilt from a passing update run of the same scoring, as the stopped run's own wasn't saved
+    then, so close but not exact). Old message: "Learn more" in 1 of 10, the same answer again in
+    4, leading option kept in 6. New message: "Learn more" in **10 of 10**, the same answer in 0,
+    leading option kept in 9 (all 3 options in every answer). The web label "No \"Learn more\"
+    option" was added to `web/retry-labels.js` (founder's approval). **Merged 2026-11-25.** The
+    next scorecards will show whether it holds in full runs.
 
 ## Next steps
 
@@ -569,8 +573,8 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    minutes down everywhere, but one update step error (no "Learn more" on the first try, same
    answer on the retry) and one energy run at Low. Merged anyway (founder's decision,
    2026-11-25). Issue 15 looked into: the retry asked for a 4th option where only 3 are
-   allowed. Fix on branch `learn-more-retry` (not merged); next, a short replay with the model
-   (about 30 to 40 minutes, at a time the founder chooses), then merge if it holds up.
+   allowed. Fixed on branch `learn-more-retry`: in a replay, "Learn more" in 10 of 10 retry
+   answers (1 of 10 before); merged 2026-11-25. Watch it in the next scorecards.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins
