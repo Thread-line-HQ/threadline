@@ -110,7 +110,8 @@ export async function initSignals({ domainRules, showToast, discuss }) {
   }
   threads = await storage.listSignalThreads();
   records = await loadRecords();
-  selectedId = threads[0]?.id ?? null;
+  // On a phone-sized window, start on the list rather than inside the first Thread.
+  selectedId = matchMedia("(max-width: 760px)").matches ? null : threads[0]?.id ?? null;
   alertState = await storage.loadSignalsState();
   $("signals-digest").onclick = async () => {
     showingDigest = !showingDigest;
@@ -240,6 +241,8 @@ export function renderSignals() {
     renderOverview();
     return;
   }
+  // On a phone-sized window the list and the Thread page take turns (styles.css): this says which.
+  document.querySelector(".signals-body").classList.toggle("has-selection", showingDigest || threads.some((t) => t.id === selectedId));
   renderList();
   renderTuning();
   renderDetail();
@@ -269,6 +272,8 @@ function renderList() {
       editMode = false;
       causeFormOpen = false;
       renderSignals();
+      $("signals-detail").scrollTop = 0;
+      $("signals").scrollTop = 0; // on a phone-sized window the whole page scrolls
     };
     list.append(row);
   }
@@ -299,7 +304,20 @@ function renderDetail() {
     detail.append(text("p", "signals-empty", "Select a Thread to see its summary, evidence, map and options."));
     return;
   }
-  detail.append(renderHeader(thread), renderStepper(thread), renderTabs());
+  // Back to the list: only shown on a phone-sized window, where the list is hidden (styles.css).
+  const back = text("button", "text-button tp-back", "‹ All Threads");
+  back.type = "button";
+  back.onclick = () => {
+    selectedId = null;
+    form = null;
+    mapSelected = null;
+    editMode = false;
+    causeFormOpen = false;
+    renderSignals();
+    $("signals").scrollTop = 0;
+    $("signals-threads").querySelector(".signals-row")?.focus();
+  };
+  detail.append(back, renderHeader(thread), renderStepper(thread), renderTabs());
   const openForm_ = renderOpenForm(thread);
   if (openForm_) detail.append(openForm_);
   const parts = {
