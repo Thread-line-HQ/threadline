@@ -155,3 +155,29 @@ test("the scorecard says how often a safety record was left out of both lists, a
   assert.match(card, /## Healthcare pack[\s\S]*?\| Safety records in neither list \| 2 on a first answer; still in neither list at the end: HC-INC-99102 in run 1 \|/);
   assert.match(card, /## Healthcare update[\s\S]*\| Safety records in neither list \| none \|/);
 });
+
+test("a step that stops has both attempts' answers and problems saved in the run file (issue 15)", async () => {
+  const dir = outDir();
+  const s = fixtureSteps("rooming", 0);
+  const noLearnMore = { ...s.options, options: s.options.options.map((x) => ({ ...x, type: "Process adjustment" })) };
+  // The options step leaves out "Learn more" twice, so the step stops.
+  const replay = replayAsk([s.pattern, s.analysis, noLearnMore, noLearnMore]);
+  await runEvaluation({ ...options(replay.ask, dir), runs: 1 });
+  const run = JSON.parse(readFileSync(join(dir, "runs/healthcare-1.json"), "utf8"));
+  const [failed] = run.stages[0].failed_steps;
+  assert.equal(failed.step, "options");
+  assert.deepEqual(failed.attempts.map((a) => a.attempt), [1, 2]);
+  assert.match(failed.attempts[1].problems.join(" "), /Include at least one option whose "type" is exactly "Learn more"/);
+  assert.ok(failed.attempts[0].answer.options.every((x) => x.type === "Process adjustment"));
+  assert.equal(run.stages[1].failed_steps, undefined, "the skipped update stage has none");
+});
+
+test("the scorecard says how often the policy quote was extended to its whole sentence (issue 13)", async () => {
+  const dir = outDir();
+  const [pattern, analysis, ...rest] = four(0);
+  const short = { ...analysis, policy_practice_gap: { ...analysis.policy_practice_gap, policy_quote: "immediate access" } };
+  const replay = replayAsk([pattern, short, ...rest, ...update(), ...healthcareRun()]);
+  await runEvaluation(options(replay.ask, dir));
+  const card = readFileSync(join(dir, "scorecard.md"), "utf8");
+  assert.match(card, /## Healthcare pack[\s\S]*?\| Policy quote extended to its whole sentence \(no retry\) \| 1 of 2 runs \|/);
+});

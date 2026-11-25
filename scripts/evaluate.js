@@ -85,6 +85,7 @@ export async function runEvaluation({
       let earlierFailed = false;
       for (const stage of STAGES[pack]) {
         let error;
+        let failedSteps = [];
         const started = Date.now();
         if (earlierFailed) {
           error = "Skipped because the earlier stage of this run failed.";
@@ -95,11 +96,14 @@ export async function runEvaluation({
             const summary = await checkForSignals({ ...base, config, io: mem.io, ask,
               onProgress: (m) => onProgress(`  ${m}`) });
             if (summary.errors.length) error = summary.errors.join("; ");
+            failedSteps = summary.failedSteps ?? [];
           } catch (err) {
             error = err.message;
           }
         }
         const scored = scoreRun({ packKey: stage, answerKey, threads: mem.threads(), error, seconds: (Date.now() - started) / 1000 });
+        // A step that stopped: both attempts' answers and problems, saved for looking into (issue 15).
+        if (failedSteps.length) scored.failed_steps = failedSteps;
         if (error) earlierFailed = true;
         (stages[stage] ??= { scored: [] }).scored.push(scored);
         record.stages.push(scored);

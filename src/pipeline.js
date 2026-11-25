@@ -28,7 +28,7 @@ import { buildReviewCardPrompt } from "./prompts/reviewCard.js";
 import { qualitativeNear, policiesFor, safetyConditionsIn, safetyConditionsClaimedBy, maxConfidence, lowerOf, CONFIDENCE_ORDER, SOURCE_TYPE_NAMES, isPolicy } from "./records.js";
 import { words } from "./passages.js";
 import { windowLabel } from "./recurrence.js";
-import { evidenceProblems, policyQuoteProblem, thresholdsOf, safetyLabelsOf, categoryPhrasesFor, claimNumberProblems, fittingTrustLabel, resolveReferences } from "./verify.js";
+import { evidenceProblems, policyQuoteProblem, fullSentenceFor, thresholdsOf, safetyLabelsOf, categoryPhrasesFor, claimNumberProblems, fittingTrustLabel, resolveReferences } from "./verify.js";
 
 // What each confidence level needs from the cited records (Prompt 1 rule 5; see maxConfidence).
 const SUPPORTS = {
@@ -134,20 +134,17 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     });
   };
 
-  // Prompt 3 rule 4: the recommendation's rationale is two sentences or fewer. After the retry,
-  // code keeps the first two.
+  // Prompt 3 rule 4: the recommendation's rationale is two sentences or fewer. Code keeps the
+  // first two straight away, without a retry (issue 13, founder 2026-11-24: the retry was asked in
+  // about half the runs, and a rewrite of the options on the retry could drop the "Learn more"
+  // option, issue 15). The shortening is logged and shown in the brief and on the scorecard.
   const sentencesOf = (text) => text.trim().split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean);
-  const verifyRationale = (o) => {
+  const shortenRationale = (o) => {
     const sentences = sentencesOf(o.recommendation.rationale);
-    if (sentences.length <= 2) return [];
-    return [{
-      problem: `recommendation.rationale has ${sentences.length} sentences; rule 4 allows two or fewer. Shorten it.`,
-      remove: () => {
-        o.recommendation.rationale = sentences.slice(0, 2).join(" ");
-        verification.rationale = "shortened";
-        return `rationale: still ${sentences.length} sentences after the retry; shortened to the first 2`;
-      },
-    }];
+    if (sentences.length <= 2) return;
+    o.recommendation.rationale = sentences.slice(0, 2).join(" ");
+    verification.rationale = "shortened";
+    note("options", `rationale: ${sentences.length} sentences; shortened to the first 2 (no retry)`);
   };
   // The rest of the text that describes the records (pattern statement, vignette, "evidence that
   // does not fit", compounding factors, the policy gap's wording): numbers must be in the records
@@ -387,6 +384,9 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   }
 
   // ---- Prompt 2: system analysis ----
+  // A policy quote copied exactly but too short is extended to its whole sentence in the policy,
+  // instead of a retry (issue 13, founder 2026-11-24). Set for the answer the step keeps.
+  let policyQuoteExtended = null;
   onStep("analysis");
   const analysis = await step({
     name: "analysis", schema: schemas.analysis, temperature: config.temperatures.analysis,
@@ -426,6 +426,9 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       });
       const gap = o.policy_practice_gap;
       const policy = gap.policy_source_id && byId.get(gap.policy_source_id);
+      const sentence = policy && isPolicy(policy) ? fullSentenceFor(gap.policy_quote, policy) : null;
+      policyQuoteExtended = sentence ? { source_id: policy.source_id, from: gap.policy_quote, to: sentence } : null;
+      if (sentence) gap.policy_quote = sentence;
       // The gap's own wording: "policy expects" against the cited policy, "records suggest"
       // against the step's records. A replaced "policy expects" uses the policy's own words.
       const policyQuoted = () => (gap.policy_quote?.trim() ? `\u201c${gap.policy_quote.trim()}\u201d (quoted from the policy)` : PLAIN);
@@ -461,6 +464,11 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       ...(new Set(o.graph.nodes.map((n) => n.id)).size === o.graph.nodes.length ? [] : ["Graph node ids must be unique."]),
     ],
   });
+  if (policyQuoteExtended) {
+    const { source_id, from, to } = policyQuoteExtended;
+    note("analysis", `policy_practice_gap: the quote "${from}" is too short; extended to its whole sentence in ${source_id}: "${to}" (no retry)`);
+    verification.policy_quote_extended = { from, to };
+  }
   tidyGraph(analysis.graph, (detail) => note("analysis", detail));
   if (analysis.graph.nodes.length < 6) note("analysis", `the map has ${analysis.graph.nodes.length} nodes after removals (usually 6 to 12); nothing was added to make up the number`);
   // Each claim's trust label must fit what it cites (corrected in code, no retry needed).
@@ -501,7 +509,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     prompt: buildOptionsPrompt({ patternConfidence: pattern.confidence, analysis, evidence: evidence.map(forEvidencePrompt) }),
     evidenceIds: new Set(evidence.map((e) => e.evidence_id)),
     sourceIds: allIds,
-    verify: (o) => [...verifyRationale(o), ...verifyLearnMore(o)],
+    verify: (o) => verifyLearnMore(o),
     checks: (o) => [
       ...(o.options.some((x) => x.type === "Learn more") ? [] : [
         'Include at least one option whose "type" is exactly "Learn more": for example, track this pattern for two weeks, ' +
@@ -515,6 +523,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   if (verification.learn_more === "relabelled" && !options.options.some((x) => x.type === "Learn more")) {
     note("options", 'no genuine "Learn more" option is left after relabelling; reviewers should know every option changes something');
   }
+  shortenRationale(options);
   enforceEvidenceRules(options, evidence, pattern.confidence, (detail) => note("options", detail));
 
   // The badge shown to people comes from the records the analysis cites, not the model's wording.

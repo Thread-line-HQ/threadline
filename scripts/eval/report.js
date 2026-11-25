@@ -24,6 +24,8 @@ function verificationLines(scored) {
   return [
     `| Findings checked against their source | ${sum("findings_verified")} of ${sum("findings_checked")} verified (${sum("findings_removed")} removed as unverified; ${sum("fixed_on_retry")} fixed or dropped on retry) |`,
     `| Policy quote verified | ${tallies.filter((t) => t.policy_quote === "verified").length} of ${tallies.length} runs |`,
+    // Issue 13: a short policy quote extended in code to its whole sentence, instead of a retry.
+    `| Policy quote extended to its whole sentence (no retry) | ${tallies.filter((t) => t.policy_quote_extended).length} of ${tallies.length} runs |`,
     analysisLine(tallies),
     ...mapAndCardLines(tallies, scored),
   ];

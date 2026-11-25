@@ -20,12 +20,17 @@
 import { getModelResponse } from "./model.js";
 import { peoplesNamesIn } from "./names.js";
 
-/** An error from a Signals step, with the problems found (for the interface to show). */
+/**
+ * An error from a Signals step, with the problems found (for the interface to show), and each
+ * attempt's answer and problems (issue 15, founder 2026-11-24: so a step that stops can be
+ * looked at afterwards; the scorecard saves them in the run file).
+ */
 export class StepError extends Error {
-  constructor(step, problems) {
+  constructor(step, problems, attempts = []) {
     super(`Threadline couldn't complete the "${step}" step: ${problems.slice(0, 3).join("; ")}`);
     this.step = step;
     this.problems = problems;
+    this.attempts = attempts;
   }
 }
 
@@ -54,10 +59,12 @@ export async function runStep({ name, prompt, schema, model, temperature, source
     { role: "user", content: "Output the JSON now." },
   ];
 
+  const attempts = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
     const raw = await ask(messages, { model, temperature, format: schema });
     const { output, problems, issues } = checkAnswer(raw, { name, schema, sourceIds, evidenceIds, checks, verify, log });
     if (problems.length === 0) return { output, log };
+    attempts.push({ attempt, problems, answer: output ?? raw });
 
     // After the retry, items that still can't be verified are removed, not kept, and the step
     // carries on. (Only when nothing else is wrong: other problems still fail the step.)
@@ -67,7 +74,7 @@ export async function runStep({ name, prompt, schema, model, temperature, source
     }
 
     log.push(entry(name, "problems", problems.join("; "), attempt));
-    if (attempt === 2) throw new StepError(name, problems);
+    if (attempt === 2) throw new StepError(name, problems, attempts);
 
     // Second try: show the model its answer and exactly what was wrong with it.
     messages.push(

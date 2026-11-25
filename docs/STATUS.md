@@ -27,7 +27,10 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
-**This branch:** `ui-tour` (a short guided tour), described below.
+**This branch:** `retry-savings` (issues 13 and 15): saves both tries when a step stops; a short
+policy quote is extended to its whole sentence and a too-long rationale shortened, both in code
+without a retry. **Not merged** until a 3-run scoring of both packs. (The `ui-tour` notes below
+are from that branch, merged as pull request #9.)
 
 **Branch `ui-tour` (2026-11-24, not merged):**
 
@@ -443,6 +446,18 @@ fired (fixed on the retry). The web build had no label for that message, so a sh
     rationale in 4 of 9. In energy, the good-catch report was cited for "Work started before
     zero-energy verification" on the first answer in 3 of 3 runs; the check from issue 11 caught
     each one (two fixed on the retry, one finding removed).
+    **Looked into (2026-11-24), the 28 runs since 2026-11-12:** policy quote too short in 26 of 28
+    (every healthcare run: "immediate access"; energy: "No work may" and others); second time
+    window not cited on the first answer in 9 of 9 update runs; three-sentence rationale in 13 of
+    28; the safety-condition checks (issues 1, 11, 12) 15 times, doing their job. Each retry seems
+    to add about 2–3 minutes (noisy; not sure). **Founder's decisions (2026-11-24):** a policy
+    quote copied exactly but shorter than 4 words is extended in code to its whole sentence in
+    the policy (the policy's own words, still checked), with no retry; a quote not in the policy
+    still gets the retry. A rationale over two sentences is cut to the first two in code, with no
+    retry (option b; before, that happened only after a failed retry). Both are logged, and shown
+    on the scorecard ("Policy quote extended to its whole sentence (no retry)", "Recommendation
+    rationale shortened to two sentences") and in the brief. **Built on branch `retry-savings`,
+    not merged** until scored. The uncited second window is to be looked into separately.
 14. **Confidence drops to Low after the not-fit retry (not sure yet).** Two runs failed the
     confidence check on 2026-11-24, both with pattern confidence Low: `2026-11-24-3` energy run 1
     (issue 12 code, though its check didn't fire) and `2026-11-24` healthcare run 1 (another
@@ -475,18 +490,28 @@ fired (fixed on the retry). The web build had no label for that message, so a sh
     holds up over more runs is still worth watching in the next scorecards.
 15. **Options step stops with no "Learn more" option (twice so far).** The options step asks for
     at least one option of type "Learn more"; in `2026-11-04-4` and `2026-11-24-4` (both
-    healthcare update runs) the model left it out on the first answer and on the retry, so the
-    step stopped. Two in about 30 scored healthcare runs since 2026-11-04. Not looked into yet.
+    healthcare update runs) the retry's answer had none, so the step stopped. Two in about 30
+    scored healthcare runs since 2026-11-04. **Looked into (2026-11-24):** in all 84 saved Thread
+    runs that finished, the first options answer already had a "Learn more" option (0 of 84
+    without); options retries were almost all for a three-sentence rationale (50 in 84 runs).
+    So, not sure: the model probably dropped "Learn more" when rewriting its options on a retry
+    asked for something else. The two failed answers weren't saved, so this can't be checked.
+    **Founder's decisions (2026-11-24):** (1) when a step stops, both tries' answers and problems
+    are saved (the run file's `failed_steps`; answers unchanged by this); (2) the rationale is
+    shortened in code without a retry (issue 13), which removes most options retries. **Built on
+    branch `retry-savings`, not merged** until scored.
 
 ## Next steps
 
-1. Issue 15 (no "Learn more" option stops the options step): look into it when the founder
-   chooses. Issue 14's option (a) is merged; keep an eye on confidence in the next scorecards.
+1. Issues 13 and 15: built on branch `retry-savings` (2026-11-24). Next: a 3-run scoring of both
+   packs at a time the founder chooses, then merge if it holds up; expect fewer retries (about one
+   less per healthcare run). Keep an eye on confidence too (issue 14's option (a)). Then: the
+   uncited second window in update runs (issue 13).
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Still open: the check-function stand-ins
    (`docs/specs/2026-11-24-web-check-stand-ins.md`); whether the sample names in the history
    scan are invented; whether to rerun the healthcare scorecard (one pack run came back Low on
    2026-11-24; see issue 14).
-3. Issue 13 (what retries are spent on) waits.
-4. Still not done: the app walkthrough (issue 10).
+3. Still not done: the app walkthrough (issue 10). The guide's step 5 is to be checked against
+   the new Signals screens (pull requests #5 to #9) first.
