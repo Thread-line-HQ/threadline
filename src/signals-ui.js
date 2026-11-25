@@ -414,6 +414,13 @@ function openingStep(thread) {
   if (["Decision recorded", "Outcome review due"].includes(thread.status)) return "decide";
   return null;
 }
+// For the Chat's "Open the Thread in Signals" (app.js): the Threads view, on that Thread.
+export function showSignalThread(id) {
+  if (!threads.some((t) => t.id === id)) return toast("That Thread is no longer in Signals.");
+  view = "threads";
+  saveSetting("signalsView", view);
+  openThread(id);
+}
 // Opens a Thread from the list or the Overview at the step that matters for it.
 function openThread(id) {
   selectedId = id;
@@ -1094,8 +1101,8 @@ function detailSection(thread) {
   }
   const box = section("tp-full-detail", "", "", ...rows);
   if (discussInThread) {
-    const discuss = actionButton("Discuss in a thread", { onClick: () => discussSignal(thread) });
-    discuss.title = "Open these records in a chat thread, with citations and Find gaps";
+    const discuss = actionButton("Discuss in a conversation", { onClick: () => discussSignal(thread) });
+    discuss.title = "Open these records in a Chat conversation, with citations and Find gaps";
     box.append(discuss);
   }
   return box;
@@ -2394,7 +2401,7 @@ function validationStatus(thread) {
   return "not yet sent";
 }
 
-// "Discuss in a thread": the records behind this Thread, opened in a chat thread.
+// "Discuss in a conversation": the records behind this Thread, opened in a Chat conversation.
 async function discussSignal(thread) {
   try {
     const files = [];
@@ -2402,7 +2409,8 @@ async function discussSignal(thread) {
       const raw = await storage.readProcessedFile(name);
       files.push({ name, raw });
     }
-    await discussInThread({ title: `Signal: ${thread.pattern_type} (${thread.location})`, domain: thread.domain, files });
+    await discussInThread({ title: `Signal: ${thread.pattern_type} (${thread.location})`, domain: thread.domain, files,
+      threadId: thread.id, threadTitle: `${thread.pattern_type} (${thread.location})` });
   } catch (err) {
     toast(`Couldn't open the records: ${err.message}`);
   }

@@ -21,7 +21,7 @@ import { drawLines, styleFor, swatch, colorOf } from "./lines.js";
 import { icons, logo } from "./icons.js";
 import { initTheme } from "./theme.js";
 import { threadToMarkdown } from "./export.js";
-import { initSignals, renderSignals, updateBadge as updateSignalsBadge } from "./signals-ui.js";
+import { initSignals, renderSignals, updateBadge as updateSignalsBadge, showSignalThread } from "./signals-ui.js";
 import { recordFileAsText } from "./records.js";
 import { marked } from "./vendor/marked.esm.js";
 import DOMPurify from "./vendor/purify.es.mjs";
@@ -43,7 +43,7 @@ const el = {
   domainSelect: $("domain-select"), findGaps: $("find-gaps"), rulesDialog: $("rules-dialog"),
   sources: $("sources"), sourcesSummary: $("sources-summary"), sourceCards: $("source-cards"),
   review: $("review"), reviewTabs: $("review-tabs"), reviewScroll: $("review-scroll"), reviewPage: $("review-page"),
-  reviewIndicator: $("review-page-indicator"), threadPicker: $("thread-picker"),
+  reviewIndicator: $("review-page-indicator"),
   lines: $("lines"), viewer: $("file-viewer"), toast: $("toast"),
   selectThreads: $("select-threads"), threadSelectBar: $("thread-select-bar"), threadSelectCount: $("thread-select-count"),
   selectSources: $("select-sources"), sourceSelectBar: $("source-select-bar"), sourceSelectCount: $("source-select-count"),
@@ -51,18 +51,26 @@ const el = {
 };
 
 // ---------- App state (what's going on right now) ----------
-let conversation = null;  // the thread on screen
+let conversation = null;  // the conversation on screen
 let pending = [];         // files picked but not sent yet: { key, file, name, progress, extracted }
 let isWaiting = false;    // true while the AI is answering
 let live = null;          // while a reply streams in: { text, shown, numbers, row }
 let hover = null;         // what the pointer is over (see refreshLines for the kinds)
-const pinned = new Set(); // citations that were clicked, so their lines stay
-let searchText = "";      // what's typed in "Search threads"
+const pinned = new Set(); // citations whose lines stay (a click now opens the passage instead)
+let searchText = "";      // what's typed in "Search conversations"
 let renamingId = null;    // the thread whose title is being edited, if any
 let sourcesOpen = readSetting("sourcesOpen", true);
-let mode = readSetting("mode", "standard"); // "standard" | "focus" | "review"
+// Two places, Chat and Signals, under one bar. The chat has no modes: it adapts instead.
+// (Before, Standard / Focus / Review / Signals were four modes; an old saved mode maps across.)
+const oldMode = readSetting("mode", "standard");
+let place = readSetting("place", oldMode === "signals" ? "signals" : "chat"); // "chat" | "signals"
+let sidebarFolded = readSetting("sidebarFolded", oldMode === "focus");      // the list folded into the rail
+let docOpen = false; // the cited document is open on the right (what Review mode used to show)
+// What the right side of the chat shows: the cited document, Sources, or nothing (then each
+// answer's quotes sit beside it, as Focus mode did).
+const pane = () => (docOpen ? "document" : sourcesOpen ? "sources" : "none");
 let drag = null;          // while dragging a dot: { from: linkId, to: {x, y} }
-let review = { docId: null, key: null, anchor: null }; // what Review mode is showing
+let review = { docId: null, key: null, anchor: null }; // what the document pane is showing
 const docs = {};          // document id -> { text, passages } (loaded from disk once)
 let domainRules = {};     // house rules per domain, from domain_rules.json
 let selectingThreads = false;       // "Select" mode in the sidebar
@@ -74,15 +82,15 @@ const selectedSources = new Set();
 async function start() {
   // Fill in the icons that index.html left empty.
   document.querySelectorAll(".logo-slot").forEach((slot) => (slot.innerHTML = logo()));
-  el.newThread.innerHTML = icons.plus(15) + "New thread";
+  el.newThread.innerHTML = icons.plus(15) + "New conversation";
   $("search-icon").innerHTML = icons.search(15);
   $("attach-icon").innerHTML = icons.paperclip(16);
   $("rail-new").innerHTML = icons.plus(18);
   $("rail-history").innerHTML = icons.clock(18);
   $("rail-search").innerHTML = icons.search(18);
-  $("thread-picker-icon").innerHTML = icons.chevronDown(15);
   el.send.innerHTML = icons.arrowUp(16);
   el.toggleSources.innerHTML = icons.panelRight(17);
+  $("toggle-sidebar").innerHTML = icons.panelLeft(17);
   $("file-viewer-close").innerHTML = icons.x(18);
   $("rules-close").innerHTML = icons.x(18);
   document.querySelectorAll(".export-button").forEach((b) => {
@@ -90,7 +98,7 @@ async function start() {
     b.addEventListener("click", exportThread);
   });
   initTheme();
-  document.body.dataset.mode = mode;
+  applyLayout();
 
   await storage.initStorage();
   domainRules = await storage.loadDomainRules();
@@ -102,11 +110,11 @@ async function start() {
 
 function makeNewThread() {
   const now = new Date().toISOString();
-  return { id: storage.newId(), title: "New thread", createdAt: now, updatedAt: now, model: DEFAULT_MODEL, messages: [] };
+  return { id: storage.newId(), title: "New conversation", createdAt: now, updatedAt: now, model: DEFAULT_MODEL, messages: [] };
 }
 
-// "New chat" is what threads were called before the redesign.
-const isUntitled = (conv) => conv.title === "New thread" || conv.title === "New chat";
+// "New thread" and "New chat" are what conversations were called before.
+const isUntitled = (conv) => ["New conversation", "New thread", "New chat"].includes(conv.title);
 
 async function showConversation(conv) {
   conversation = conv;
@@ -115,6 +123,7 @@ async function showConversation(conv) {
   pinned.clear();
   hover = null;
   review = { docId: null, key: null, anchor: null };
+  docOpen = false;
   selectingSources = false;
   selectedSources.clear();
   closeDrawer();
@@ -448,7 +457,7 @@ function renderThread({ keepScroll = false } = {}) {
   el.scroller.scrollTop = keepScroll ? scrollBefore : el.scroller.scrollHeight;
 }
 
-// A row is the message itself, plus (in Focus mode) a connector and its margin notes.
+// A row is the message itself, plus (when the right side is empty) a connector and its margin notes.
 function messageRow(item, numberOf) {
   const row = document.createElement("div");
   row.className = "msg-row";
@@ -629,16 +638,11 @@ function wireCitations() {
     cite.dataset.anchor = anchor;
     cite.classList.toggle("is-pinned", pinned.has(anchor) || review.anchor === anchor);
     cite.style.setProperty("--src", srcColor(docIdOf(key)));
-    cite.title = mode === "review" ? "Show this passage" : "Hover to trace · click to keep the line";
+    cite.title = "Hover to trace · click to open the passage beside the conversation";
     cite.onmouseenter = () => setHover({ type: "cite", anchor });
     cite.onmouseleave = () => setHover(null);
-    cite.onclick = () => {
-      if (mode === "review") return showInReview(docIdOf(key), key, anchor);
-      pinned.has(anchor) ? pinned.delete(anchor) : pinned.add(anchor);
-      cite.classList.toggle("is-pinned", pinned.has(anchor));
-      if (mode === "standard" && !sourcesOpen) toggleSources(); // the line needs the panel to land on
-      refreshLines();
-    };
+    // A click opens the cited passage beside the conversation, with a line to it.
+    cite.onclick = () => showInReview(docIdOf(key), key, anchor);
   });
 }
 
@@ -650,9 +654,9 @@ el.messages.addEventListener("click", (event) => {
   if (/^(https?|mailto):/i.test(link.href)) window.__TAURI__.opener.openUrl(link.href);
 });
 
-// ---------- Focus mode: margin notes ----------
+// ---------- Margin notes ----------
 // Beside each answer: one note per passage it cites, with a quote from the passage.
-// (The notes exist in every mode but styles.css only shows them in Focus.)
+// (styles.css shows them when the right side is empty and the window is wide enough.)
 function addNotes(row, text, citations, numberOf) {
   row.querySelectorAll(".msg-gutter, .msg-notes").forEach((n) => n.remove());
   const keys = citedKeys(text, citations);
@@ -693,7 +697,7 @@ function addNotes(row, text, citations, numberOf) {
   row.append(gutter, notes);
 }
 
-// ---------- Sources panel (right column, Standard mode) ----------
+// ---------- Sources panel (the right side, unless a document is open) ----------
 let trustPicker = null;
 function renderSources() {
   el.sources.classList.toggle("is-closed", !sourcesOpen);
@@ -795,18 +799,48 @@ function shortCount(doc) {
   return doc.pageUnit === "sheet" ? plural(doc.pages, "sheet") : `${doc.pages} pp`;
 }
 
+// The Sources button: shows or hides Sources (and closes an open document, back to Sources).
 function toggleSources() {
-  sourcesOpen = !sourcesOpen;
+  if (docOpen) {
+    docOpen = false;
+    sourcesOpen = true;
+  } else sourcesOpen = !sourcesOpen;
   saveSetting("sourcesOpen", sourcesOpen);
+  review = { docId: review.docId, key: null, anchor: null };
+  applyLayout();
   renderSources();
-  refreshLines();
+  wireCitations();
+  scheduleLines();
 }
 
-// ---------- Review mode: the document viewer ----------
-// Shows one of the thread's documents beside the conversation. Clicking a citation
-// switches to its document, sweeps a highlight over the passage and draws a line to it.
+// The body's data attributes say what shows (styles.css): the place, the folded list, the pane.
+function applyLayout() {
+  document.body.dataset.place = place;
+  document.body.dataset.sidebar = sidebarFolded ? "folded" : "open";
+  document.body.dataset.pane = pane();
+  const fold = $("toggle-sidebar");
+  fold.setAttribute("aria-pressed", String(!sidebarFolded));
+  fold.title = sidebarFolded ? "Show the list of conversations" : "Hide the list of conversations";
+  fold.setAttribute("aria-label", fold.title);
+}
+function toggleSidebar() {
+  sidebarFolded = !sidebarFolded;
+  saveSetting("sidebarFolded", sidebarFolded);
+  closeDrawer();
+  applyLayout();
+  scheduleLines();
+}
+$("toggle-sidebar").addEventListener("click", toggleSidebar);
+$("review-close").addEventListener("click", () => {
+  sourcesOpen = false; // toggleSources() below turns it back on
+  toggleSources();
+});
+
+// ---------- The document pane ----------
+// Shows one of the conversation's documents beside it. Clicking a citation opens its
+// document, sweeps a highlight over the passage and draws a line to it.
 function renderReview() {
-  if (mode !== "review") return;
+  if (!docOpen) return;
   const list = documentsIn(conversation);
   if (!list.some((d) => d.id === review.docId)) review.docId = list[0]?.id ?? null;
 
@@ -857,6 +891,10 @@ function renderReview() {
 
 function showInReview(docId, key, anchor) {
   review = { docId, key, anchor };
+  if (!docOpen) {
+    docOpen = true;
+    applyLayout();
+  }
   renderReview();
   wireCitations();
   refreshLines();
@@ -922,7 +960,7 @@ function refreshLines() {
     const { anchor, key } = cite.dataset;
     const show =
       pinned.has(anchor) ||
-      (mode === "review" && review.anchor === anchor) ||
+      (docOpen && review.anchor === anchor) ||
       (hover?.type === "cite" && hover.anchor === anchor) ||
       (hover?.type === "source" && docIdOf(key) === hover.docId) ||
       (hover?.type === "passage" && key === hover.key) ||
@@ -932,8 +970,8 @@ function refreshLines() {
     const target = lineTargetFor(cite, key);
     if (!target) continue;
     const from = centerOf(cite);
-    // In Review, the line lands in the margin beside the passage, where the bar grows.
-    const to = mode === "review" ? marginOf(target) : centerOf(target);
+    // In the document, the line lands in the margin beside the passage, where the bar grows.
+    const to = docOpen ? marginOf(target) : centerOf(target);
     if (!isVisible(from, cite) || !isVisible(to, target)) continue;
     traces.push({ key: anchor, from, to, style: docStyle(docIdOf(key)) });
   }
@@ -941,10 +979,10 @@ function refreshLines() {
   drawLines(el.lines, { traces, links: linkLines(), drag: dragLine() });
 }
 
-// Where a citation's line ends, depending on the mode.
+// Where a citation's line ends, depending on what the right side shows.
 function lineTargetFor(cite, key) {
-  if (mode === "focus") return cite.closest(".msg-row")?.querySelector(`[data-note-key="${CSS.escape(key)}"] .cite`);
-  if (mode === "review") return el.reviewPage.querySelector(`[data-passage-key="${CSS.escape(key)}"]`);
+  if (docOpen) return el.reviewPage.querySelector(`[data-passage-key="${CSS.escape(key)}"]`);
+  if (!sourcesOpen) return cite.closest(".msg-row")?.querySelector(`[data-note-key="${CSS.escape(key)}"] .cite`);
   return el.sourceCards.querySelector(`[data-row-key="${CSS.escape(key)}"]`);
 }
 
@@ -1118,7 +1156,7 @@ function linkLines() {
   conversation.links.forEach((link, index) => {
     const a = linkEnd(link.a, link.b, index);
     const b = linkEnd(link.b, link.a, index);
-    if (!a || !b) return; // an end isn't on screen in this mode
+    if (!a || !b) return; // an end isn't on screen in this layout
     const sourceId = [link.a, link.b].find((id) => id.startsWith("s:"));
     lines.push({
       key: `l${link.a}-${link.b}`, from: a, to: b, index, faded: a.offScreen || b.offScreen,
@@ -1130,7 +1168,7 @@ function linkLines() {
 
 // If an end is scrolled out of view, the line runs to the edge of that panel instead
 // (pointing the way to it), so links stay visible. Ends that aren't shown at all in
-// this mode (e.g. Sources in Focus mode) hide the line.
+// this layout (e.g. Sources while it is hidden) hide the line.
 function linkEnd(id, otherId, index) {
   if (id.startsWith("s:")) {
     const handle = el.sourceCards.querySelector(`[data-link-id="${CSS.escape(id)}"] .source-handle`);
@@ -1170,12 +1208,11 @@ function dragLine() {
   return handle ? { from: centerOf(handle), to: drag.snap ?? drag.to } : null;
 }
 
-// ---------- Document pop-up (Standard and Focus) ----------
-// Shows the text we pulled out of a document, with page breaks marked, and
-// optionally one passage highlighted and scrolled into view. In Review mode,
-// documents open in the viewer beside the conversation instead.
+// ---------- Opening a document ----------
+// Documents open beside the conversation, with the passage (if any) highlighted. The pop-up
+// below is kept for a window too narrow to show both side by side.
 function openViewer(doc, passageIndex) {
-  if (mode === "review") {
+  if (innerWidth >= 900) {
     return showInReview(doc.id, passageIndex !== undefined ? `${doc.id}#${passageIndex}` : null, null);
   }
   const { text = "", passages = [] } = docs[doc.id] ?? {};
@@ -1241,7 +1278,7 @@ async function addFiles(fileList) {
 function renderComposer() {
   const isEmpty = el.main.classList.contains("is-empty");
   el.input.placeholder =
-    isEmpty ? "Ask anything, or drop files here" : mode === "review" ? "Ask about these sources" : "Continue the thread";
+    isEmpty ? "Ask anything, or drop files here" : docOpen ? "Ask about these sources" : "Continue the conversation";
   const stillReading = pending.some((p) => !p.extracted);
   el.hint.textContent = stillReading ? "Sends when all files are read" : "";
   el.send.disabled = isWaiting || stillReading;
@@ -1362,32 +1399,47 @@ function renderHeader() {
   el.sourcesPill.hidden = count === 0;
   el.sourcesPill.textContent = plural(count, "source");
 
-  // The Standard / Focus / Review / Signals switch (there's one in each header).
-  for (const container of document.querySelectorAll(".mode-switch")) {
-    container.innerHTML = "";
-    for (const [id, name] of [["standard", "Standard"], ["focus", "Focus"], ["review", "Review"], ["signals", "Signals"]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "mode-option";
-      button.dataset.mode = id;
-      button.textContent = name;
-      // Signals shows how many Threads are flagged and waiting (set by signals-ui.js).
-      if (id === "signals") button.insertAdjacentHTML("beforeend", '<span class="mode-badge" hidden></span>');
-      button.setAttribute("role", "tab");
-      button.setAttribute("aria-selected", String(mode === id));
-      button.onclick = () => setMode(id);
-      container.append(button);
-    }
+  // Opened from a Signals Thread: say which, and offer the way back.
+  const from = $("from-signal");
+  from.hidden = !conversation.from_signal;
+  from.innerHTML = "";
+  if (conversation.from_signal) {
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "text-button";
+    back.textContent = "Open the Thread in Signals ›";
+    back.onclick = () => {
+      setPlace("signals");
+      showSignalThread(conversation.from_signal.id);
+    };
+    from.append(textSpan(`From Signals: ${conversation.from_signal.title}. Its records are attached as sources.`, ""), back);
+  }
+
+  // The Chat | Signals switch, in the bar across the top.
+  const container = document.querySelector(".place-switch");
+  container.innerHTML = "";
+  for (const [id, name] of [["chat", "Chat"], ["signals", "Signals"]]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mode-option";
+    button.dataset.mode = id;
+    button.textContent = name;
+    // Signals shows how many Threads are flagged and waiting (set by signals-ui.js).
+    if (id === "signals") button.insertAdjacentHTML("beforeend", '<span class="mode-badge" hidden></span>');
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", String(place === id));
+    button.onclick = () => setPlace(id);
+    container.append(button);
   }
 }
 
-// Switching modes keeps the thread, its messages, pinned lines and links.
-function setMode(newMode) {
-  if (newMode === mode) return;
-  mode = newMode;
-  saveSetting("mode", mode);
-  document.body.dataset.mode = mode;
+// Switching places keeps the conversation, its messages, lines and links.
+function setPlace(newPlace) {
+  if (newPlace === place) return;
+  place = newPlace;
+  saveSetting("place", place);
   closeDrawer();
+  applyLayout();
   render();
 }
 
@@ -1399,7 +1451,6 @@ async function renderSidebar() {
   el.selectThreads.hidden = selectingThreads || all.length === 0;
   el.threadSelectBar.hidden = !selectingThreads;
   el.threadSelectCount.textContent = `${selectedThreads.size} selected`;
-  renderThreadPicker(all);
 
   let saved = all;
   if (searchText) {
@@ -1418,7 +1469,7 @@ async function renderSidebar() {
     section.append(items);
     el.history.append(section);
   }
-  if (saved.length === 0 && searchText) el.history.append(textSpan("No threads match.", "history-empty"));
+  if (saved.length === 0 && searchText) el.history.append(textSpan("No conversations match.", "history-empty"));
 }
 
 function historyItem(conv) {
@@ -1435,7 +1486,6 @@ function historyItem(conv) {
   const open = document.createElement("button");
   open.type = "button";
   open.className = "history-open";
-  open.title = "Double-click to open in Focus mode";
   const talk = conv.messages.filter((m) => m.role === "user" || m.role === "assistant").length;
   const sourceCount = documentsIn(conv).length;
   const meta = plural(talk, "message") + (sourceCount ? ` · ${plural(sourceCount, "source")}` : "");
@@ -1443,10 +1493,6 @@ function historyItem(conv) {
   open.onclick = () => {
     if (selectingThreads) return toggleIn(selectedThreads, conv.id, renderSidebar);
     if (!isWaiting && conv.id !== conversation.id) showConversation(conv);
-  };
-  // Double-click: open this thread in Focus mode (sidebar folds away, sources move beside the answers).
-  open.ondblclick = () => {
-    if (!isWaiting && !selectingThreads) setMode("focus");
   };
   if (selectingThreads) {
     item.append(open, checkMark(selectedThreads.has(conv.id)));
@@ -1456,8 +1502,8 @@ function historyItem(conv) {
   const actions = document.createElement("div");
   actions.className = "history-actions";
   actions.append(
-    actionButton(icons.pencil(13), "Rename thread", () => startRenaming(conv)),
-    actionButton(icons.x(14), "Delete thread", () => confirmDelete(conv))
+    actionButton(icons.pencil(13), "Rename conversation", () => startRenaming(conv)),
+    actionButton(icons.x(14), "Delete conversation", () => confirmDelete(conv))
   );
   item.append(open, actions);
   return item;
@@ -1489,22 +1535,6 @@ function groupByDate(list) {
   return groups.filter((g) => g.items.length > 0);
 }
 
-// Review mode's thread switcher (in its top bar, since there's no sidebar).
-function renderThreadPicker(all) {
-  el.threadPicker.innerHTML = "";
-  el.threadPicker.add(new Option("+ New thread", "__new"));
-  if (!all.some((c) => c.id === conversation.id)) el.threadPicker.add(new Option(conversation.title, conversation.id));
-  for (const conv of all) el.threadPicker.add(new Option(conv.title, conv.id));
-  el.threadPicker.value = conversation.id;
-}
-
-el.threadPicker.addEventListener("change", async () => {
-  if (isWaiting) return (el.threadPicker.value = conversation.id);
-  if (el.threadPicker.value === "__new") return showConversation(makeNewThread());
-  const conv = (await storage.listConversations()).find((c) => c.id === el.threadPicker.value);
-  if (conv) showConversation(conv);
-});
-
 el.search.addEventListener("input", () => {
   searchText = el.search.value.trim();
   renderSidebar();
@@ -1518,7 +1548,7 @@ function newThread() {
 el.newThread.addEventListener("click", newThread);
 $("rail-new").addEventListener("click", newThread);
 
-// In Focus mode, History and Search slide the full sidebar out over the page.
+// With the list folded, the rail's buttons slide the full list out over the page.
 function openDrawer(focusSearch) {
   document.body.classList.add("drawer-open");
   if (focusSearch) el.search.focus();
@@ -1574,19 +1604,19 @@ function renameBox(conv) {
   return box;
 }
 
-// ---------- Deleting a thread ----------
-// A native "Are you sure?" pop-up first, so one stray click can't lose a thread.
+// ---------- Deleting a conversation ----------
+// A native "Are you sure?" pop-up first, so one stray click can't lose a conversation.
 async function confirmDelete(conv) {
   if (isWaiting) return;
   const confirmed = await window.__TAURI__.dialog.ask(
     `Are you sure you want to delete "${conv.title}"?\n\nThis also deletes any files attached in it, and can't be undone.`,
-    { title: "Delete thread", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" }
+    { title: "Delete conversation", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" }
   );
   if (!confirmed) return;
   try {
     await storage.deleteConversation(conv);
   } catch (err) {
-    showError(`Couldn't delete that thread: ${err.message}`);
+    showError(`Couldn't delete that conversation: ${err.message}`);
     return;
   }
   // If we just deleted the thread on screen, show the next most recent one (or a new one).
@@ -1864,8 +1894,8 @@ $("thread-select-delete").addEventListener("click", async () => {
   const chosen = all.filter((c) => selectedThreads.has(c.id));
   const names = chosen.slice(0, 5).map((c) => `• ${c.title}`).join("\n") + (chosen.length > 5 ? `\n…and ${chosen.length - 5} more` : "");
   const confirmed = await window.__TAURI__.dialog.ask(
-    `Are you sure you want to delete ${plural(chosen.length, "thread")}?\n\n${names}\n\nThis also deletes any files attached in them, and can't be undone.`,
-    { title: "Delete threads", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" }
+    `Are you sure you want to delete ${plural(chosen.length, "conversation")}?\n\n${names}\n\nThis also deletes any files attached in them, and can't be undone.`,
+    { title: "Delete conversations", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" }
   );
   if (!confirmed) return;
   for (const conv of chosen) {
@@ -1913,7 +1943,7 @@ async function removeSources(ids) {
   if (docsToGo.length === 0) return;
   const names = docsToGo.slice(0, 5).map((d) => `• ${d.name}`).join("\n") + (docsToGo.length > 5 ? `\n…and ${docsToGo.length - 5} more` : "");
   const confirmed = await window.__TAURI__.dialog.ask(
-    `Are you sure you want to delete ${plural(docsToGo.length, "source")} from this thread?\n\n${names}\n\n` +
+    `Are you sure you want to delete ${plural(docsToGo.length, "source")} from this conversation?\n\n${names}\n\n` +
       "Answers that cited them keep their text, but those citations will no longer link. This can't be undone.",
     { title: "Delete sources", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" }
   );
@@ -1956,9 +1986,9 @@ async function removeSources(ids) {
 // the app permission to write just that one file).
 async function exportThread() {
   if (conversation.messages.length === 0) return showToast("Nothing to export yet");
-  const safeName = conversation.title.replace(/[\/\\:*?"<>|]/g, "-").slice(0, 80) || "Threadline thread";
+  const safeName = conversation.title.replace(/[\/\\:*?"<>|]/g, "-").slice(0, 80) || "Threadline conversation";
   const path = await window.__TAURI__.dialog.save({
-    title: "Export thread",
+    title: "Export conversation",
     defaultPath: `${safeName}.md`,
     filters: [{ name: "Markdown", extensions: ["md"] }],
   });
@@ -1996,18 +2026,19 @@ function render({ keepScroll = false } = {}) {
   renderSources();
   renderReview();
   renderComposer();
-  if (mode === "signals") renderSignals();
+  if (place === "signals") renderSignals();
   scheduleLines();
 }
 
-// ---------- "Discuss in a thread" (from Signals) ----------
-// Opens a chat thread holding a Signal's records, labelled Observed (logs, flow data) or
+// ---------- "Discuss in a conversation" (from Signals) ----------
+// Opens a conversation holding a Signal's records, labelled Observed (logs, flow data) or
 // Authoritative (policies), in the Signal's domain, so you can ask cited questions and use
 // Find gaps. It doesn't run the automatic overview; ask whatever you like.
-async function discussSignal({ title, domain, files }) {
+async function discussSignal({ title, domain, files, threadId, threadTitle }) {
   if (isWaiting) return showToast("Wait for the current answer to finish first.");
   const conv = makeNewThread();
   conv.title = title.slice(0, 60);
+  if (threadId) conv.from_signal = { id: threadId, title: threadTitle ?? title };
   conv.domain = domainRules[domain] ? domain : null;
   const attachments = [];
   for (const { name, raw } of files) {
@@ -2020,7 +2051,7 @@ async function discussSignal({ title, domain, files }) {
   }
   conv.messages.push({ role: "event", time: new Date().toISOString(), attachments });
   await storage.saveConversation(conv);
-  setMode("standard");
+  setPlace("chat");
   await showConversation(conv);
 }
 
@@ -2049,7 +2080,7 @@ function shortWhen(iso) {
     : date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-// Remembered view preferences (like the mode, or whether Sources is open). Stored in
+// Remembered view preferences (like the place, or whether Sources is open). Stored in
 // the browser's local storage, which can be unavailable, so failures are ignored.
 function readSetting(name, fallback) {
   try {

@@ -131,6 +131,7 @@ body {
   margin: 0;
   height: 100vh;
   display: flex;
+  flex-direction: column;
   overflow: hidden;
   background: var(--bg);
   color: var(--ink);
@@ -330,6 +331,25 @@ button { cursor: pointer; }
 /* ==========================================================================
    Workspace: everything right of the sidebar/rail
    ========================================================================== */
+/* ---------- The app bar: one bar across the top, the same in every place ---------- */
+:root { --app-bar-h: 48px; }
+.app-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--app-bar-h);
+  padding: 0 14px 0 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.app-bar .brand-inline { padding: 0 6px 0 0; }
+.app-bar .place-switch { margin-left: 10px; }
+.app-bar .place-switch .mode-option { min-width: 72px; }
+.app-bar .app-theme { margin-left: auto; }
+/* The fold button only belongs to the chat (it folds the list of conversations) */
+body[data-place="signals"] .app-sidebar-toggle { visibility: hidden; }
+.app-body { flex: 1; min-height: 0; display: flex; }
 .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .workspace-row { flex: 1; min-height: 0; display: flex; }
 
@@ -1006,18 +1026,16 @@ button.cite:hover,
 .mode-option:hover { color: var(--ink); }
 .mode-option[aria-selected="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
 
-/* Which parts show in which mode */
-.rail, .review-bar, .review, .drawer-backdrop { display: none; }
-body[data-mode="focus"] .sidebar,
-body[data-mode="review"] .sidebar,
-body[data-mode="focus"] .sources,
-body[data-mode="review"] .sources,
-body:not([data-mode="standard"]) #toggle-sources { display: none; }
+/* Which parts show: the place (Chat or Signals), whether the list of conversations is folded,
+   and what the right side shows (Sources, the cited document, or nothing). */
+.rail, .review, .drawer-backdrop { display: none; }
+body[data-sidebar="folded"] .sidebar,
+body[data-pane="document"] .sources { display: none; }
 
 /* ==========================================================================
    Focus mode: rail, margin notes
    ========================================================================== */
-body[data-mode="focus"] .rail {
+body[data-place="chat"][data-sidebar="folded"] .rail {
   width: 64px;
   flex: none;
   display: flex;
@@ -1028,7 +1046,6 @@ body[data-mode="focus"] .rail {
   background: var(--panel);
   border-right: 1px solid var(--line);
 }
-.rail-logo { display: flex; padding: 4px 0 12px; }
 .rail-button {
   width: 40px;
   height: 40px;
@@ -1041,42 +1058,44 @@ body[data-mode="focus"] .rail {
   color: var(--panel-ink3);
 }
 .rail-button:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-.rail-theme { margin-top: auto; }
 
 /* History / Search open the sidebar as a drawer over the page */
-body[data-mode="focus"].drawer-open .sidebar {
+body[data-sidebar="folded"].drawer-open .sidebar {
   display: flex;
   position: fixed;
   left: 64px;
-  top: 0;
+  top: var(--app-bar-h);
   bottom: 0;
   z-index: 30;
   box-shadow: 12px 0 40px rgba(0, 0, 0, 0.3);
   animation: drawer-in 0.2s var(--ease);
 }
-body[data-mode="focus"].drawer-open .drawer-backdrop {
+body[data-sidebar="folded"].drawer-open .drawer-backdrop {
   display: block;
   position: fixed;
-  inset: 0;
+  inset: var(--app-bar-h) 0 0 0;
   z-index: 29;
   background: rgb(10 14 20 / 0.25);
 }
 @keyframes drawer-in { from { transform: translateX(-16px); opacity: 0; } }
 
-/* Each message row: message · connector · notes (600 / 64 / 300 in the design) */
-body[data-mode="focus"] .scroller { padding: 0 40px; }
-body[data-mode="focus"] .thread { max-width: calc(42px + 600px + 64px + 300px); margin-left: 0; }
-body[data-mode="focus"] .msg-row {
-  display: grid;
-  grid-template-columns: minmax(0, 600px) 64px minmax(200px, 300px);
-  align-items: start;
-}
-body[data-mode="focus"] .composer-area { padding: 0 40px 24px; }
-body[data-mode="focus"] .composer { max-width: 642px; margin: 0; }
-body[data-mode="focus"] .main.is-empty .composer { margin: 0 auto; }
+/* With nothing on the right, each answer's quotes sit beside it (message · connector · notes,
+   600 / 64 / 300 in the design), when the window is wide enough for all three. */
 .msg-gutter, .msg-notes { display: none; }
-body[data-mode="focus"] .msg-gutter { display: block; padding-top: 2px; }
-body[data-mode="focus"] .msg-notes { display: flex; flex-direction: column; gap: 8px; }
+@media (min-width: 1180px) {
+  body[data-pane="none"] .scroller { padding: 0 40px; }
+  body[data-pane="none"] .thread { max-width: calc(42px + 600px + 64px + 300px); margin-left: 0; }
+  body[data-pane="none"] .msg-row {
+    display: grid;
+    grid-template-columns: minmax(0, 600px) 64px minmax(200px, 300px);
+    align-items: start;
+  }
+  body[data-pane="none"] .composer-area { padding: 0 40px 24px; }
+  body[data-pane="none"] .composer { max-width: 642px; margin: 0; }
+  body[data-pane="none"] .main.is-empty .composer { margin: 0 auto; }
+  body[data-pane="none"] .msg-gutter { display: block; padding-top: 2px; }
+  body[data-pane="none"] .msg-notes { display: flex; flex-direction: column; gap: 8px; }
+}
 .msg-gutter path {
   stroke: var(--thread);
   stroke-width: 1.5;
@@ -1106,16 +1125,8 @@ body[data-mode="focus"] .msg-notes { display: flex; flex-direction: column; gap:
 /* ==========================================================================
    Review mode: top bar, conversation pane, document viewer
    ========================================================================== */
-body[data-mode="review"] .review-bar {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--line);
-}
 .brand-inline { padding: 0; color: var(--ink); font-size: 16px; }
 .brand-inline svg circle:first-of-type { fill: var(--bg); }
-.bar-divider { width: 1px; height: 20px; background: var(--line); }
 .thread-picker { position: relative; display: flex; align-items: center; min-width: 0; }
 .thread-picker select {
   appearance: none;
@@ -1132,15 +1143,14 @@ body[data-mode="review"] .review-bar {
 }
 .thread-picker select:hover { background: var(--hover); }
 .thread-picker > span { position: absolute; right: 9px; display: flex; color: var(--ink3); pointer-events: none; }
-.review-theme { margin-left: auto; }
+/* The cited document, beside the conversation */
+body[data-pane="document"] .main { flex: none; width: min(560px, 46%); border-right: 1px solid var(--line); }
+body[data-pane="document"] .main::before { display: none; }
+body[data-pane="document"] .composer-area { padding: 0 20px 20px; }
+body[data-pane="document"] .composer { max-width: 100%; }
+.review-close { flex: none; }
 
-body[data-mode="review"] .thread-header { display: none; }
-body[data-mode="review"] .main { flex: none; width: 560px; border-right: 1px solid var(--line); }
-body[data-mode="review"] .main::before { display: none; }
-body[data-mode="review"] .composer-area { padding: 0 20px 20px; }
-body[data-mode="review"] .composer { max-width: 100%; }
-
-body[data-mode="review"] .review {
+body[data-pane="document"] .review {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -1562,24 +1572,13 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
    Signals mode
    ========================================================================== */
 .signals { display: none; }
-body[data-mode="signals"] .sidebar,
-body[data-mode="signals"] .main,
-body[data-mode="signals"] .sources,
-body[data-mode="signals"] .review,
-body[data-mode="signals"] .thread-picker,
-body[data-mode="signals"] .export-button { display: none; }
-/* The Mac app's top bar, as in Review mode: the logo sits inside the window's margin, not on its edge. */
-body[data-mode="signals"] .review-bar {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--line);
-}
-body[data-mode="signals"] .bar-divider { display: none; }
-body[data-mode="signals"] .review-bar .review-theme,
-body[data-mode="signals"] .review-bar .theme-button { margin-left: auto; }
-body[data-mode="signals"] .signals {
+body[data-place="signals"] .sidebar,
+body[data-place="signals"] .rail,
+body[data-place="signals"] .drawer-backdrop,
+body[data-place="signals"] .main,
+body[data-place="signals"] .sources,
+body[data-place="signals"] .review { display: none; }
+body[data-place="signals"] .signals {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -2322,7 +2321,7 @@ body[data-mode="signals"] .signals {
   .signals-group { flex-wrap: wrap; }
   .signals-group + .signals-group { padding-left: 0; border-left: 0; }
   /* The whole page scrolls (the toolbar and the sample note scroll away), not just the body. */
-  body[data-mode="signals"] .signals { overflow-y: auto; }
+  body[data-place="signals"] .signals { overflow-y: auto; }
   .signals-body { display: block; flex: none; overflow: visible; }
   .signals-list { width: auto; padding: 12px 16px; border-right: 0; overflow: visible; }
   .signals-detail { padding: 12px 16px 32px; overflow: visible; }
@@ -2651,3 +2650,18 @@ body[data-mode="signals"] .signals {
   .tp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .tp-group-title { font-size: 18px; }
 }
+
+/* ---------- Chat: a conversation opened from a Signals Thread ---------- */
+.from-signal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 24px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--ink2);
+  font-size: 13px;
+}
+.from-signal .text-button { padding: 0; }

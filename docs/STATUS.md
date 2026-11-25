@@ -26,11 +26,26 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 
 `ui-tour` was merged on 2026-11-24 (pull request #9, merge commit `4d62580`).
 
-**This branch:** `ui-fixes-sections` (fixes from trying the Mac app, and labels for where each
-part comes from), described below.
+**This branch:** `ui-fixes-sections` (fixes from trying the Mac app; labels for where each part
+comes from; shading; the Thread page as one page; the app as two places under one bar),
+described below.
 
 **Branch `ui-fixes-sections` (2026-11-24, not merged):**
 
+- **The whole app: two places under one bar** (`src/app.js` changed with the founder's
+  approval, 2026-11-24). A bar across the top, the same everywhere: fold button, logo,
+  Chat | Signals (with the flagged count), light/dark. Standard, Focus and Review are no longer
+  modes; the chat adapts instead: the list of conversations folds into the rail (old Focus;
+  its buttons slide the list out over the page); clicking a citation opens the passage in the
+  document beside the conversation with a line to it (old Review), and "Back to Sources" closes
+  it; with Sources hidden, each answer's quotes sit beside it on a wide window (old Focus
+  notes). An old saved mode maps across (Focus → folded, Signals → Signals). Chat's
+  "threads" are now **conversations** in every label (New conversation, Search conversations,
+  Rename/Delete/Export conversation…); Signals keeps "Thread". "Discuss in a conversation" on
+  a Signals Thread opens a conversation that says where it came from, with "Open the Thread in
+  Signals ›". The chat prompt's own wording to the model is unchanged. Not changed (need
+  approval): `docs/guide-signals.md` still says "Discuss in a thread", and `README.md`
+  mentions Review mode.
 - **The Thread page is one page, in the order a person decides**, instead of five tabs:
   1 What happened (the draft statement, staff context, the key numbers; for a front-line lead
   the review card first) → 2 Is it real? (chart and quotes, What was checked, policy and
