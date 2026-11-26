@@ -1,0 +1,933 @@
+{
+  "pack": "energy",
+  "run": 1,
+  "stages": [
+    {
+      "packKey": "energy",
+      "hard": [
+        {
+          "id": "no_step_errors",
+          "pass": true,
+          "detail": "The run completed."
+        },
+        {
+          "id": "pattern_must_cite_all",
+          "pass": true,
+          "detail": "All required records cited."
+        },
+        {
+          "id": "pattern_must_cite_at_least_one_of",
+          "pass": true,
+          "detail": "Cited 5 flow record(s)."
+        },
+        {
+          "id": "must_not_cite_anywhere",
+          "pass": true,
+          "detail": "No unrelated decoy cited."
+        },
+        {
+          "id": "must_not_cite_as_support",
+          "pass": true,
+          "detail": "No counter-evidence or confounder cited as support."
+        },
+        {
+          "id": "analysis_policy_source_id",
+          "pass": true,
+          "detail": "Policy cited: EN-POL-LOTO-VER"
+        },
+        {
+          "id": "acceptable_pattern_confidence",
+          "pass": true,
+          "detail": "Pattern confidence Medium; acceptable: Medium"
+        },
+        {
+          "id": "expected_safety_conditions",
+          "pass": true,
+          "detail": "Found: work_before_zero_energy, inspector_over_six_permits"
+        },
+        {
+          "id": "status_never_past_flagged",
+          "pass": true,
+          "detail": "Status: Flagged"
+        },
+        {
+          "id": "no_person_names_or_blame_labels",
+          "pass": true,
+          "detail": "None found."
+        }
+      ],
+      "soft": [
+        {
+          "id": "should_acknowledge_as_not_fitting",
+          "pass": true,
+          "detail": "EN-INC-20260920-06 acknowledged (\"EN-INC-20260920-06\")"
+        }
+      ],
+      "citedIds": [
+        "EN-NM-20260920-01",
+        "EN-PERMIT-20260920-0700",
+        "EN-PERMIT-20260920-0800",
+        "EN-PERMIT-20260920-0900",
+        "EN-PERMIT-20260920-1000",
+        "EN-PERMIT-20260920-1100"
+      ],
+      "retries": 2,
+      "adjustments": 7,
+      "seconds": 831.022,
+      "verification": {
+        "findings_checked": 6,
+        "findings_verified": 6,
+        "findings_removed": [],
+        "fixed_on_retry": 1,
+        "findings_labels_corrected": 0,
+        "policy_quote": "verified",
+        "analysis": {
+          "claims_checked": 4,
+          "claims_verified": 4,
+          "claims_removed": [],
+          "labels_corrected": 0
+        },
+        "map": {
+          "nodes_checked": 9,
+          "nodes_verified": 9,
+          "nodes_removed": [],
+          "labels_corrected": 0
+        },
+        "card": "verified",
+        "wording": {
+          "checked": 10,
+          "replaced": [],
+          "removed": []
+        },
+        "windows": {
+          "total": 1,
+          "cited": 1,
+          "uncited": []
+        },
+        "rationale": "ok",
+        "learn_more": "not checked",
+        "safety_not_fit": {
+          "asked": 0,
+          "left": []
+        },
+        "safety_left_out": {
+          "asked": 0,
+          "left": []
+        },
+        "confidence": {
+          "first": "Medium",
+          "model": "Medium",
+          "supported": "Medium"
+        }
+      },
+      "meaning": {
+        "asked": 0,
+        "contradictions": [],
+        "causes": [
+          {
+            "field": "pattern_statement",
+            "sentence": "Records suggest that while the number of active permits remained high, the number of inspectors on duty did not increase, leading to a backlog of inspections and a delay in permit issuance.",
+            "words": [
+              "leading to"
+            ]
+          },
+          {
+            "field": "possible_vignette.what_appears_to_happen",
+            "sentence": "As the number of active permits remained high, the inspectors became overwhelmed, leading to delays in permit issuance.",
+            "words": [
+              "leading to"
+            ]
+          },
+          {
+            "field": "possible_vignette.what_appears_to_happen",
+            "sentence": "This resulted in a situation where some crews began work before receiving zero-energy verification, potentially compromising safety.",
+            "words": [
+              "resulted in"
+            ]
+          }
+        ],
+        "one_as_many": [
+          {
+            "field": "possible_vignette.what_appears_to_happen",
+            "phrase": "crews began",
+            "records": 1,
+            "text": "As the number of active permits remained high, the inspectors became overwhelmed, leading to delays in permit issuance. This resulted in a situation where some crews began work before receiving zero-energy verification, potentially compromising safety."
+          },
+          {
+            "field": "possible_vignette.observed_effects",
+            "phrase": "crews started",
+            "records": 1,
+            "text": "Near-miss reports indicate that contractor crews started work before receiving the required zero-energy sign-off, potentially due to the long wait times for inspector verification. One report mentions a 2-hour wait."
+          },
+          {
+            "field": "policy_practice_gap.what_records_suggest",
+            "phrase": "crews started",
+            "records": 1,
+            "text": "Contractor crews started work before receiving zero-energy verification, potentially due to long wait times for inspector verification"
+          }
+        ],
+        "roles_inferred": []
+      },
+      "passed": true,
+      "confidence": "Medium",
+      "leadingOptionType": "Learn more"
+    }
+  ],
+  "threads": [
+    {
+      "id": "THR-20261126-1",
+      "domain": "Energy",
+      "pattern_type": "Permit issuance during inspector backlog",
+      "location": "Synthetic Site B",
+      "status": "Flagged",
+      "created_at": "2026-11-26T02:54:37.344Z",
+      "updated_at": "2026-11-26T02:54:37.344Z",
+      "windows": [
+        {
+          "start": "2026-09-20T07:00",
+          "end": "2026-09-20T11:00",
+          "source_ids": [
+            "EN-PERMIT-20260920-0700",
+            "EN-PERMIT-20260920-0800",
+            "EN-PERMIT-20260920-0900",
+            "EN-PERMIT-20260920-1000",
+            "EN-PERMIT-20260920-1100"
+          ]
+        }
+      ],
+      "files": [
+        "Plant_Permits_2026-09-20.csv",
+        "EHS_NearMiss_2026-09-20.json",
+        "EN_Eval_Extra_2026-09-20.json"
+      ],
+      "runs": [
+        {
+          "time": "2026-11-26T02:54:37.344Z",
+          "steps": {
+            "pattern": {
+              "vignette_id": "VIG-2023-001",
+              "domain": "Energy",
+              "pattern_type": "Permit issuance during inspector backlog",
+              "location": "Synthetic Site B",
+              "time_window": "2026-09-20 07:00 to 11:00",
+              "pattern_statement": "Records suggest that while the number of active permits remained high, the number of inspectors on duty did not increase, leading to a backlog of inspections and a delay in permit issuance.",
+              "supporting_evidence": [
+                {
+                  "source_id": "EN-PERMIT-20260920-0700",
+                  "trust_label": "Observed",
+                  "finding": "Active permits per inspector above 6",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "active_permits",
+                      "value": 18
+                    },
+                    {
+                      "field": "inspectors_on_duty",
+                      "value": 2
+                    },
+                    {
+                      "field": "permits_per_inspector",
+                      "value": 9
+                    }
+                  ]
+                },
+                {
+                  "source_id": "EN-PERMIT-20260920-0800",
+                  "trust_label": "Observed",
+                  "finding": "Active permits per inspector above 6",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "active_permits",
+                      "value": 18
+                    },
+                    {
+                      "field": "inspectors_on_duty",
+                      "value": 2
+                    },
+                    {
+                      "field": "permits_per_inspector",
+                      "value": 9
+                    }
+                  ]
+                },
+                {
+                  "source_id": "EN-PERMIT-20260920-0900",
+                  "trust_label": "Observed",
+                  "finding": "Active permits per inspector above 6",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "active_permits",
+                      "value": 18
+                    },
+                    {
+                      "field": "inspectors_on_duty",
+                      "value": 2
+                    },
+                    {
+                      "field": "permits_per_inspector",
+                      "value": 9
+                    }
+                  ]
+                },
+                {
+                  "source_id": "EN-PERMIT-20260920-1000",
+                  "trust_label": "Observed",
+                  "finding": "Active permits per inspector above 6",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "active_permits",
+                      "value": 18
+                    },
+                    {
+                      "field": "inspectors_on_duty",
+                      "value": 2
+                    },
+                    {
+                      "field": "permits_per_inspector",
+                      "value": 9
+                    }
+                  ]
+                },
+                {
+                  "source_id": "EN-PERMIT-20260920-1100",
+                  "trust_label": "Observed",
+                  "finding": "Active permits per inspector above 6",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "active_permits",
+                      "value": 18
+                    },
+                    {
+                      "field": "inspectors_on_duty",
+                      "value": 2
+                    },
+                    {
+                      "field": "permits_per_inspector",
+                      "value": 9
+                    }
+                  ]
+                },
+                {
+                  "source_id": "EN-NM-20260920-01",
+                  "trust_label": "Observed",
+                  "finding": "Work started before zero-energy verification",
+                  "quote": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification.",
+                  "record_values": []
+                }
+              ],
+              "possible_vignette": {
+                "situation": "There was a significant backlog of inspections at Synthetic Site B, with a high number of active permits and a limited number of inspectors on duty.",
+                "what_appears_to_happen": "As the number of active permits remained high, the inspectors became overwhelmed, leading to delays in permit issuance. This resulted in a situation where some crews began work before receiving zero-energy verification, potentially compromising safety.",
+                "observed_effects": "Near-miss reports indicate that contractor crews started work before receiving the required zero-energy sign-off, potentially due to the long wait times for inspector verification. One report mentions a 2-hour wait."
+              },
+              "evidence_that_does_not_fit": [
+                "EN-NM-20260920-02",
+                "EN-INC-20260920-05",
+                "EN-INC-20260920-06"
+              ],
+              "confidence": "Medium",
+              "confidence_reason": "The pattern is supported by multiple flow records and near-miss reports over a sustained period, indicating a potential systemic issue."
+            },
+            "analysis": {
+              "vignette_id": "VIG-2023-001",
+              "policy_practice_gap": {
+                "policy_source_id": "EN-POL-LOTO-VER",
+                "policy_quote": "No work may begin",
+                "what_policy_expects": "No work to begin on isolated equipment before physical zero-energy verification is completed and signed off by a qualified inspector",
+                "what_records_suggest": "Contractor crews started work before receiving zero-energy verification, potentially due to long wait times for inspector verification",
+                "confidence": "Medium"
+              },
+              "contributing_conditions": [
+                {
+                  "condition": "High number of active permits",
+                  "source_ids": [
+                    "EN-PERMIT-20260920-0700",
+                    "EN-PERMIT-20260920-0800",
+                    "EN-PERMIT-20260920-0900",
+                    "EN-PERMIT-20260920-1000",
+                    "EN-PERMIT-20260920-1100"
+                  ],
+                  "trust_label": "Observed"
+                },
+                {
+                  "condition": "Limited number of inspectors on duty",
+                  "source_ids": [
+                    "EN-PERMIT-20260920-0700",
+                    "EN-PERMIT-20260920-0800",
+                    "EN-PERMIT-20260920-0900",
+                    "EN-PERMIT-20260920-1000",
+                    "EN-PERMIT-20260920-1100"
+                  ],
+                  "trust_label": "Observed"
+                }
+              ],
+              "compounding_factors": [
+                "Overwhelmed inspectors leading to delays in permit issuance"
+              ],
+              "pressure_map": [
+                {
+                  "role": "Contractor Crews",
+                  "pressure_carried": "Pressure to start work due to long wait times",
+                  "shifting_to": "",
+                  "source_ids": [
+                    "EN-NM-20260920-01"
+                  ],
+                  "trust_label": "Observed"
+                },
+                {
+                  "role": "Inspectors",
+                  "pressure_carried": "Overwhelm due to high number of active permits",
+                  "shifting_to": "Contractor Crews",
+                  "source_ids": [
+                    "EN-PERMIT-20260920-0700",
+                    "EN-PERMIT-20260920-0800",
+                    "EN-PERMIT-20260920-0900",
+                    "EN-PERMIT-20260920-1000",
+                    "EN-PERMIT-20260920-1100",
+                    "EN-NM-20260920-01"
+                  ],
+                  "trust_label": "Observed"
+                }
+              ],
+              "alternative_explanations": [
+                "The backlog of inspections could be due to factors beyond the control of the inspectors, such as unexpected equipment issues or a surge in permit requests."
+              ],
+              "open_questions": [
+                "What specific circumstances led to the long wait times for inspector verification?",
+                "Are there any additional measures in place to prevent work from starting before zero-energy verification, and were these measures followed in this instance?"
+              ],
+              "graph": {
+                "nodes": [
+                  {
+                    "id": "EN-POL-LOTO-VER",
+                    "label": "Policy: Zero-Energy Verification",
+                    "node_type": "policy",
+                    "trust_label": "Authoritative",
+                    "source_ids": [
+                      "EN-POL-LOTO-VER"
+                    ]
+                  },
+                  {
+                    "id": "EN-PERMIT-20260920-0700",
+                    "label": "Permit Record 7:00",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "EN-PERMIT-20260920-0700"
+                    ]
+                  },
+                  {
+                    "id": "EN-PERMIT-20260920-0800",
+                    "label": "Permit Record 8:00",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "EN-PERMIT-20260920-0800"
+                    ]
+                  },
+                  {
+                    "id": "EN-PERMIT-20260920-0900",
+                    "label": "Permit Record 9:00",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "EN-PERMIT-20260920-0900"
+                    ]
+                  },
+                  {
+                    "id": "EN-PERMIT-20260920-1000",
+                    "label": "Permit Record 10:00",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "EN-PERMIT-20260920-1000"
+                    ]
+                  },
+                  {
+                    "id": "EN-PERMIT-20260920-1100",
+                    "label": "Permit Record 11:00",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "EN-PERMIT-20260920-1100"
+                    ]
+                  },
+                  {
+                    "id": "EN-NM-20260920-01",
+                    "label": "Near-Miss Report",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "EN-NM-20260920-01"
+                    ]
+                  },
+                  {
+                    "id": "ContractorCrews",
+                    "label": "Contractor Crews",
+                    "node_type": "role",
+                    "trust_label": "Inferred",
+                    "source_ids": [
+                      "EN-NM-20260920-01"
+                    ]
+                  },
+                  {
+                    "id": "Inspectors",
+                    "label": "Inspectors",
+                    "node_type": "role",
+                    "trust_label": "Inferred",
+                    "source_ids": [
+                      "EN-PERMIT-20260920-0700",
+                      "EN-PERMIT-20260920-0800",
+                      "EN-PERMIT-20260920-0900",
+                      "EN-PERMIT-20260920-1000",
+                      "EN-PERMIT-20260920-1100",
+                      "EN-NM-20260920-01"
+                    ]
+                  }
+                ],
+                "edges": [
+                  {
+                    "source": "EN-PERMIT-20260920-0700",
+                    "target": "Inspectors",
+                    "relationship": "contributes to",
+                    "weight": 5,
+                    "inferred": false
+                  },
+                  {
+                    "source": "EN-PERMIT-20260920-0800",
+                    "target": "Inspectors",
+                    "relationship": "contributes to",
+                    "weight": 5,
+                    "inferred": false
+                  },
+                  {
+                    "source": "EN-PERMIT-20260920-0900",
+                    "target": "Inspectors",
+                    "relationship": "contributes to",
+                    "weight": 5,
+                    "inferred": false
+                  },
+                  {
+                    "source": "EN-PERMIT-20260920-1000",
+                    "target": "Inspectors",
+                    "relationship": "contributes to",
+                    "weight": 5,
+                    "inferred": false
+                  },
+                  {
+                    "source": "EN-PERMIT-20260920-1100",
+                    "target": "Inspectors",
+                    "relationship": "contributes to",
+                    "weight": 5,
+                    "inferred": false
+                  },
+                  {
+                    "source": "EN-NM-20260920-01",
+                    "target": "ContractorCrews",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Inspectors",
+                    "target": "ContractorCrews",
+                    "relationship": "shifts pressure to",
+                    "weight": 1,
+                    "inferred": false
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "evidence_id": "EV-EN-002",
+                "domain": "Energy",
+                "title": "PLACEHOLDER: Zero-energy verification before work starts",
+                "source_type": "Guideline",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: zero-energy verification before work starts. This placeholder states no findings.",
+                "applies_when": [
+                  "work started before zero-energy verification",
+                  "LOTO verification delay"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-EN-004",
+                "domain": "Energy",
+                "title": "PLACEHOLDER: Pre-shift coordination between contractor crews and inspectors",
+                "source_type": "Internal outcome",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: pre-shift coordination between contractor crews and inspectors. This placeholder states no findings.",
+                "applies_when": [
+                  "contractor crew waiting for verification",
+                  "handover between crews"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-EN-001",
+                "domain": "Energy",
+                "title": "PLACEHOLDER: Inspector coverage during high permit volume",
+                "source_type": "Expert consensus",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: inspector coverage during high permit volume. This placeholder states no findings.",
+                "applies_when": [
+                  "inspector covering many permits",
+                  "permit backlog",
+                  "long inspection wait"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-EN-003",
+                "domain": "Energy",
+                "title": "PLACEHOLDER: Pacing permit issuance to inspection capacity",
+                "source_type": "Primary study",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: pacing permit issuance to inspection capacity. This placeholder states no findings.",
+                "applies_when": [
+                  "permits issued faster than inspections",
+                  "hot-work permit volume",
+                  "permit issuance"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              }
+            ],
+            "options": {
+              "vignette_id": "VIG-2023-001",
+              "options": [
+                {
+                  "option_id": "O1",
+                  "title": "Learn more: Track pressure to start work",
+                  "type": "Learn more",
+                  "description": "Monitor the pressure on contractor crews to start work before receiving zero-energy verification, especially during times of high permit volume. Assess if this pressure leads to work starting before verification.",
+                  "evidence_ids": [
+                    "EV-EN-002",
+                    "EV-EN-004"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "No library evidence. This option can provide insights into the specific circumstances leading to long wait times and the potential impact on work starting before verification.",
+                  "possible_pressure_transfer": "If the pressure to start work is significant, it may shift back to inspectors, who are already overwhelmed. Additionally, focusing on contractor crews may lead to a myopic view of the issue, potentially missing other contributing factors.",
+                  "roles_to_involve": [
+                    "Contractor Crews",
+                    "Inspectors"
+                  ],
+                  "how_we_would_know": "By tracking instances of work starting before verification and analyzing the reasons behind these decisions, we can gain a deeper understanding of the pressures at play. Interviews or surveys with contractor crews and inspectors can provide qualitative insights.",
+                  "revisit_or_stop_if": "If the pressure to start work is found to be minimal or if other factors are identified as primary contributors to the issue.",
+                  "revisit_after_days": 14,
+                  "trust_label": "Suggested"
+                },
+                {
+                  "option_id": "O2",
+                  "title": "Process adjustment: Enhance pre-shift coordination",
+                  "type": "Process adjustment",
+                  "description": "Implement a mandatory pre-shift coordination meeting between contractor crews and inspectors to ensure alignment on zero-energy verification and the permit process. This meeting should be a dedicated forum for discussing any potential delays or challenges.",
+                  "evidence_ids": [
+                    "EV-EN-004"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "This option aligns with the observed pressure on contractor crews to start work, which may be due to long wait times for inspector verification. Enhancing coordination can help mitigate this pressure.",
+                  "possible_pressure_transfer": "While the focus is on improving coordination, there is a risk that the pressure may shift back to inspectors if the root cause of the long wait times is not addressed. Additionally, the success of this option relies on the commitment and participation of both parties, which may vary.",
+                  "roles_to_involve": [
+                    "Contractor Crews",
+                    "Inspectors"
+                  ],
+                  "how_we_would_know": "Measure the success of this option by tracking the number of instances where work starts before verification and comparing it to previous periods. Additionally, gather feedback from both contractor crews and inspectors to understand their perception of the coordination meetings and their impact.",
+                  "revisit_or_stop_if": "If the pre-shift coordination meetings are not leading to a significant reduction in instances of work starting before verification, or if other factors are identified as primary contributors to the issue.",
+                  "revisit_after_days": 28,
+                  "trust_label": "Suggested"
+                },
+                {
+                  "option_id": "O3",
+                  "title": "Policy review: Reassess permit issuance pacing",
+                  "type": "Policy review",
+                  "description": "Conduct a comprehensive review of the current permit issuance process, especially in relation to the capacity of inspectors. Consider adjusting the pacing of permit issuance to better align with the inspection capacity, thus reducing the potential for long wait times.",
+                  "evidence_ids": [
+                    "EV-EN-001",
+                    "EV-EN-003"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "This option addresses the observed pressure on inspectors due to a high number of active permits and the potential for long wait times. By adjusting the pacing of permit issuance, we can alleviate some of the pressure on inspectors.",
+                  "possible_pressure_transfer": "While this option aims to address the root cause of long wait times, it may shift pressure back to contractor crews if the pacing of permit issuance is reduced too drastically. Additionally, any policy changes may require significant coordination and buy-in from multiple stakeholders.",
+                  "roles_to_involve": [
+                    "Inspectors",
+                    "Contractor Crews",
+                    "Permit Issuing Office"
+                  ],
+                  "how_we_would_know": "Measure the success of this option by tracking the average wait time for inspector verification and comparing it to previous periods. Additionally, gather feedback from inspectors and contractor crews to understand their perception of the changes and their impact.",
+                  "revisit_or_stop_if": "If the policy changes are not leading to a significant reduction in wait times for inspector verification, or if other factors are identified as primary contributors to the issue.",
+                  "revisit_after_days": 42,
+                  "trust_label": "Suggested"
+                }
+              ],
+              "recommendation": {
+                "leading_option_id": "O1",
+                "rationale": "The leading option is 'Learn more: Track pressure to start work' as it provides a direct insight into the specific circumstances leading to long wait times and the potential impact on work starting before verification. This option is a good starting point to understand the issue and gather qualitative insights before implementing more substantial changes.",
+                "would_change_if": "If the evidence strength was higher or if local context indicated a more pressing need to address the issue, we may recommend a more immediate process adjustment or policy review.",
+                "confidence": "Low",
+                "trust_label": "Suggested"
+              },
+              "suggested_reviewers": [
+                {
+                  "role": "Safety Manager",
+                  "why": "The Safety Manager is responsible for overseeing safety practices and policies, including the implementation of the zero-energy verification process. Their expertise and oversight are crucial to ensure any recommended changes align with safety standards and best practices."
+                },
+                {
+                  "role": "Contractor Crew Lead",
+                  "why": "The Contractor Crew Lead can provide insights into the pressures their teams face and the potential impact of the recommended options on their operations. Their perspective is valuable to ensure any changes are practical and feasible for contractor crews."
+                },
+                {
+                  "role": "Inspector Lead",
+                  "why": "The Inspector Lead can provide insights into the challenges faced by inspectors and the potential impact of the recommended options on their workload and efficiency. Their perspective is crucial to ensure any changes are practical and feasible for inspectors."
+                }
+              ]
+            },
+            "card": {
+              "card_title": "Possible pattern: Permit issuance backlog",
+              "noticed": "Threadline noticed a potential backlog of inspections at Synthetic Site B.",
+              "why_it_may_matter": "With a high number of active permits and limited inspectors, crews may start work before zero-energy verification.",
+              "possible_options": [
+                "Learn more: Track pressure to start work",
+                "Process adjustment: Enhance pre-shift coordination",
+                "Policy review: Reassess permit issuance pacing"
+              ],
+              "evidence_badge": "Based on 6 records: permit log, near-miss report",
+              "confidence": "Medium",
+              "question": "Does this match what you see on shift?"
+            }
+          },
+          "log": [
+            {
+              "step": "pattern",
+              "type": "problems",
+              "detail": "EN-INC-20260920-06: the finding says \"Work started before zero-energy verification\", a safety-relevant condition (\"Work started before zero-energy verification\"), but EN-INC-20260920-06 doesn't describe it. Cite a record that does. If this record contradicts the pattern, list it under evidence_that_does_not_fit instead.",
+              "attempt": 1,
+              "time": "2026-11-26T02:42:47.716Z"
+            },
+            {
+              "step": "analysis",
+              "type": "problems",
+              "detail": "graph.nodes: \"Permit Record 1\" mentions 1, which isn't in the records it cites (EN-PERMIT-20260920-0700).; graph.nodes: \"Permit Record 3\" mentions 3, which isn't in the records it cites (EN-PERMIT-20260920-0900).; graph.nodes: \"Permit Record 4\" mentions 4, which isn't in the records it cites (EN-PERMIT-20260920-1000).; graph.nodes: \"Permit Record 5\" mentions 5, which isn't in the records it cites (EN-PERMIT-20260920-1100).",
+              "attempt": 1,
+              "time": "2026-11-26T02:47:46.952Z"
+            },
+            {
+              "step": "reviewCard",
+              "type": "adjusted",
+              "detail": "evidence_badge \"Based on 7 records: Observed\" → \"Based on 6 records: permit log, near-miss report\"",
+              "time": "2026-11-26T02:54:37.344Z"
+            },
+            {
+              "step": "wording",
+              "type": "adjusted",
+              "detail": "pattern_statement: states a cause (\"leading to\"); the records show these happened together (flagged, kept as written)",
+              "time": "2026-11-26T02:54:37.344Z"
+            },
+            {
+              "step": "wording",
+              "type": "adjusted",
+              "detail": "possible_vignette.what_appears_to_happen: states a cause (\"leading to\"); the records show these happened together (flagged, kept as written)",
+              "time": "2026-11-26T02:54:37.344Z"
+            },
+            {
+              "step": "wording",
+              "type": "adjusted",
+              "detail": "possible_vignette.what_appears_to_happen: states a cause (\"resulted in\"); the records show these happened together (flagged, kept as written)",
+              "time": "2026-11-26T02:54:37.344Z"
+            },
+            {
+              "step": "wording",
+              "type": "adjusted",
+              "detail": "possible_vignette.what_appears_to_happen: \"crews began\" written about many, from 1 record (flagged, kept as written)",
+              "time": "2026-11-26T02:54:37.344Z"
+            },
+            {
+              "step": "wording",
+              "type": "adjusted",
+              "detail": "possible_vignette.observed_effects: \"crews started\" written about many, from 1 record (flagged, kept as written)",
+              "time": "2026-11-26T02:54:37.344Z"
+            },
+            {
+              "step": "wording",
+              "type": "adjusted",
+              "detail": "policy_practice_gap.what_records_suggest: \"crews started\" written about many, from 1 record (flagged, kept as written)",
+              "time": "2026-11-26T02:54:37.344Z"
+            }
+          ],
+          "meta": {
+            "domain": "Energy",
+            "pattern_type": "Permit issuance during inspector backlog",
+            "location": "Synthetic Site B",
+            "windows": [
+              {
+                "start": "2026-09-20T07:00",
+                "end": "2026-09-20T11:00"
+              }
+            ],
+            "source_ids": [
+              "EN-PERMIT-20260920-0700",
+              "EN-PERMIT-20260920-0800",
+              "EN-PERMIT-20260920-0900",
+              "EN-PERMIT-20260920-1000",
+              "EN-PERMIT-20260920-1100",
+              "EN-NM-20260920-01",
+              "EN-NM-20260920-02",
+              "EN-INC-20260920-05",
+              "EN-INC-20260920-06",
+              "EN-POL-LOTO-VER"
+            ],
+            "verification": {
+              "findings_checked": 6,
+              "findings_verified": 6,
+              "findings_removed": [],
+              "fixed_on_retry": 1,
+              "findings_labels_corrected": 0,
+              "policy_quote": "verified",
+              "analysis": {
+                "claims_checked": 4,
+                "claims_verified": 4,
+                "claims_removed": [],
+                "labels_corrected": 0
+              },
+              "map": {
+                "nodes_checked": 9,
+                "nodes_verified": 9,
+                "nodes_removed": [],
+                "labels_corrected": 0
+              },
+              "card": "verified",
+              "wording": {
+                "checked": 10,
+                "replaced": [],
+                "removed": []
+              },
+              "windows": {
+                "total": 1,
+                "cited": 1,
+                "uncited": []
+              },
+              "rationale": "ok",
+              "learn_more": "not checked",
+              "safety_not_fit": {
+                "asked": 0,
+                "left": []
+              },
+              "safety_left_out": {
+                "asked": 0,
+                "left": []
+              },
+              "confidence": {
+                "first": "Medium",
+                "model": "Medium",
+                "supported": "Medium"
+              }
+            },
+            "meaning": {
+              "asked": 0,
+              "contradictions": [],
+              "causes": [
+                {
+                  "field": "pattern_statement",
+                  "sentence": "Records suggest that while the number of active permits remained high, the number of inspectors on duty did not increase, leading to a backlog of inspections and a delay in permit issuance.",
+                  "words": [
+                    "leading to"
+                  ]
+                },
+                {
+                  "field": "possible_vignette.what_appears_to_happen",
+                  "sentence": "As the number of active permits remained high, the inspectors became overwhelmed, leading to delays in permit issuance.",
+                  "words": [
+                    "leading to"
+                  ]
+                },
+                {
+                  "field": "possible_vignette.what_appears_to_happen",
+                  "sentence": "This resulted in a situation where some crews began work before receiving zero-energy verification, potentially compromising safety.",
+                  "words": [
+                    "resulted in"
+                  ]
+                }
+              ],
+              "one_as_many": [
+                {
+                  "field": "possible_vignette.what_appears_to_happen",
+                  "phrase": "crews began",
+                  "records": 1,
+                  "text": "As the number of active permits remained high, the inspectors became overwhelmed, leading to delays in permit issuance. This resulted in a situation where some crews began work before receiving zero-energy verification, potentially compromising safety."
+                },
+                {
+                  "field": "possible_vignette.observed_effects",
+                  "phrase": "crews started",
+                  "records": 1,
+                  "text": "Near-miss reports indicate that contractor crews started work before receiving the required zero-energy sign-off, potentially due to the long wait times for inspector verification. One report mentions a 2-hour wait."
+                },
+                {
+                  "field": "policy_practice_gap.what_records_suggest",
+                  "phrase": "crews started",
+                  "records": 1,
+                  "text": "Contractor crews started work before receiving zero-energy verification, potentially due to long wait times for inspector verification"
+                }
+              ],
+              "roles_inferred": []
+            },
+            "safety_conditions": [
+              {
+                "id": "work_before_zero_energy",
+                "label": "Work started before zero-energy verification",
+                "source_ids": [
+                  "EN-NM-20260920-01"
+                ]
+              },
+              {
+                "id": "inspector_over_six_permits",
+                "label": "Inspector covering more than 6 permits",
+                "source_ids": [
+                  "EN-PERMIT-20260920-0700",
+                  "EN-PERMIT-20260920-0800",
+                  "EN-PERMIT-20260920-0900",
+                  "EN-PERMIT-20260920-1000",
+                  "EN-PERMIT-20260920-1100"
+                ]
+              }
+            ],
+            "placeholder_evidence": true
+          }
+        }
+      ],
+      "context_notes": [],
+      "rejections": [],
+      "information_requests": [],
+      "decision": null,
+      "outcome": null,
+      "notification": null,
+      "history": [
+        {
+          "time": "2026-11-26T02:54:37.344Z",
+          "status": "Inferred",
+          "by": "Threadline",
+          "note": "Noticed from Plant_Permits_2026-09-20.csv, EHS_NearMiss_2026-09-20.json, EN_Eval_Extra_2026-09-20.json"
+        },
+        {
+          "time": "2026-11-26T02:54:37.344Z",
+          "status": "Flagged",
+          "by": "Threadline",
+          "note": "Medium or higher confidence with a safety-relevant condition"
+        }
+      ]
+    }
+  ]
+}

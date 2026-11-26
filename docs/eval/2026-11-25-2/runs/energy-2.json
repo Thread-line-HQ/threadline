@@ -1,0 +1,26 @@
+{
+  "pack": "energy",
+  "run": 2,
+  "stages": [
+    {
+      "packKey": "energy",
+      "hard": [
+        {
+          "id": "no_step_errors",
+          "pass": false,
+          "detail": "Permit issuance during inspector backlog at Synthetic Site B: Ollama error: an error was encountered while running the model: unexpected EOF (the file stays in the incoming folder; Check now will try again)"
+        }
+      ],
+      "soft": [],
+      "citedIds": [],
+      "retries": 0,
+      "adjustments": 0,
+      "seconds": 5342.178,
+      "verification": null,
+      "meaning": null,
+      "passed": false,
+      "error": "Permit issuance during inspector backlog at Synthetic Site B: Ollama error: an error was encountered while running the model: unexpected EOF (the file stays in the incoming folder; Check now will try again)"
+    }
+  ],
+  "threads": []
+}
