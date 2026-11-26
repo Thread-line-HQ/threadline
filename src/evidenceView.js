@@ -97,6 +97,32 @@ export function checkRows(v) {
   return rows;
 }
 
+/**
+ * The wording check's rows (meta.meaning; empty for runs from before it). Flags are kept as the
+ * model wrote them and listed by flaggedLines(); relabelled roles are corrections, like trust labels.
+ * @returns {Array<{label: string, value: string, complete: boolean, plain?: boolean}>}
+ */
+export function meaningRows(m) {
+  if (!m) return [];
+  const flag = (label, n, what) => ({ label, value: n ? `${plural(n, what)} flagged` : "none", complete: n === 0 });
+  return [
+    flag("Causes stated as fact", m.causes.length, "sentence"),
+    flag("One record written as many", m.one_as_many.length, "passage"),
+    { label: "Roles relabelled Inferred", value: String(m.roles_inferred.length), complete: true, plain: true },
+  ];
+}
+
+/** What the wording check flagged, one line each (kept as written; people decide). */
+export function flaggedLines(m) {
+  if (!m) return [];
+  return [
+    ...m.causes.map((c) => `${TEXT_NAMES[c.field] ?? CARD_NAMES[c.field] ?? c.field}: ${quoted(c.sentence)} states a cause (${c.words.map(quoted).join(", ")}); the records show these happened together.`),
+    ...m.one_as_many.map((x) => `${TEXT_NAMES[x.field] ?? CARD_NAMES[x.field] ?? x.field}: ${quoted(x.phrase)} is written about many, from ${plural(x.records, "record")}.`),
+    ...m.roles_inferred.map((r) => `Pressure map: the role ${quoted(r.role)} was ${r.from}; relabelled Inferred, as no record it cites names this role.`),
+  ];
+}
+const CARD_NAMES = { "card.noticed": "Review card, what was noticed", "card.why_it_may_matter": "Review card, why it may matter" };
+
 const TEXT_NAMES = {
   pattern_statement: "Pattern statement",
   "possible_vignette.situation": "Situation",

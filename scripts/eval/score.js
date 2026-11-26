@@ -54,7 +54,7 @@ export function scoreRun({ packKey, answerKey, threads, error, seconds }) {
   const soft = [];
   const add = (list, id, pass, detail) => list.push({ id, pass, detail });
 
-  const base = { packKey, hard, soft, citedIds: [], retries: 0, adjustments: 0, seconds, verification: null };
+  const base = { packKey, hard, soft, citedIds: [], retries: 0, adjustments: 0, seconds, verification: null, meaning: null };
   if (error || !thread) {
     add(hard, "no_step_errors", false, error ?? `No Thread was found for "${expected.pattern_type}" at ${expected.location}.`);
     return { ...base, passed: false, ...(error ? { error } : {}) };
@@ -130,6 +130,8 @@ export function scoreRun({ packKey, answerKey, threads, error, seconds }) {
     leadingOptionType: leading?.type,
     // Step 2: how many findings were checked against their records (null for older runs).
     verification: meta?.verification ?? null,
+    // The wording check (2026-11-26): flags, contradictions removed, roles relabelled (null for older runs).
+    meaning: meta?.meaning ?? null,
     retries: log.filter((l) => l.type === "problems").length,
     adjustments: log.filter((l) => l.type !== "problems").length,
   };

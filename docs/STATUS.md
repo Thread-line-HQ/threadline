@@ -27,6 +27,23 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
+**Branch `wording-check-design` (2026-11-26, approved and built; not merged until the founder
+has seen a fresh scorecard):** a wording check, `src/wording.js`
+(`docs/specs/2026-11-26-wording-check.md`). Code now checks what the wording claims, not just its
+quotes and numbers. A finding its quote contradicts, a figure on the wrong side of the finding's
+threshold, or a time of day used as a wait gets one retry, then is removed or replaced. A cause
+stated as fact and one record written up as many are flagged on the Thread page and the
+scorecard, kept as written (no retry). A pressure-map role no cited record names is relabelled
+Inferred. Shared rule 2 gained an example ("at the same time as", not "leading to"). Replayed on
+the 92 saved runs with no clear false alarms: causes stated as fact in 86 runs (239 sentences),
+13 roles to relabel, 7 contradicted findings (all the good-catch report), one record written as
+many in 2, and one each of the rarer kinds. Results go in `meta.meaning`. 32 new tests; 505 pass.
+Also from the saved runs, **where the time goes** (no per-step timing is saved; worked out by
+comparing runs): about 7 to 10 minutes for the four steps with no retries; each retry adds
+about 1.5 (pattern), 3.4 (analysis), 2.2 (options) or 1.8 (review card) minutes; since
+`retry-savings` the median run is about 10 minutes (8 runs), against 14 before. Saving each
+step's time in the run log would make this exact (an engine change, for approval).
+
 **Branch `guide-count-and-quote-test` (2026-11-25, founder's OK for both files):** the
 walkthrough guide no longer expects a fixed test count (`ℹ fail 0` instead of `pass 464`), and
 `tests/webStandIns.test.js` has two more tests: every sample file `web/sample-storage.js` names
