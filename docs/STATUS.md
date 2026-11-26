@@ -27,6 +27,16 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
+**Branch `wording-check-design` (2026-11-26, not merged; nothing built):** the design for a
+wording check, `docs/specs/2026-11-26-wording-check.md`, for the founder's decisions. From the 92
+saved runs: a cause stated as fact in 81 (shared rule 2 is never checked), one record written up
+as many in 12, a pressure-map role no cited record mentions in 13, plus three rarer wrong facts.
+Also from the saved runs, **where the time goes** (no per-step timing is saved; worked out by
+comparing runs): about 7 to 10 minutes for the four steps with no retries; each retry adds
+about 1.5 (pattern), 3.4 (analysis), 2.2 (options) or 1.8 (review card) minutes; since
+`retry-savings` the median run is about 10 minutes (8 runs), against 14 before. Saving each
+step's time in the run log would make this exact (an engine change, for approval).
+
 **Branch `guide-count-and-quote-test` (2026-11-25, founder's OK for both files):** the
 walkthrough guide no longer expects a fixed test count (`ℹ fail 0` instead of `pass 464`), and
 `tests/webStandIns.test.js` has two more tests: every sample file `web/sample-storage.js` names
