@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateAgainstSchema, guardSources, findGuardrailProblems, runStep, StepError } from "../src/llm.js";
 import { fixtureSteps, replayAsk, loadSchemas, clone } from "./helpers.js";
+import { ReplyTooLongError } from "../src/model.js";
 
 const schemas = loadSchemas();
 const pattern = () => clone(fixtureSteps("rooming").pattern);
@@ -205,3 +206,42 @@ for (const text of ["Miss Smith", "Miss J. Smith", "reported by Miss Chen near t
     assert.ok(findGuardrailProblems({ label: text }).length > 0);
   });
 }
+
+// ---------- An answer that runs on (2026-11-25) ----------
+
+test("runStep: an answer that ran on gets one fresh retry, without the runaway text sent back", async () => {
+  let calls = 0;
+  const seen = [];
+  const ask = async (messages) => {
+    seen.push(messages.map((m) => m.content));
+    calls++;
+    if (calls === 1) throw new ReplyTooLongError(8192, "again again again");
+    return JSON.stringify(pattern());
+  };
+  const { output, log } = await runStep(stepArgs(ask));
+  assert.equal(output.confidence, pattern().confidence);
+  assert.equal(calls, 2);
+  assert.deepEqual(seen[1], seen[0], "the retry asks again from scratch");
+  const retries = log.filter((l) => l.type === "problems");
+  assert.equal(retries.length, 1);
+  assert.equal(retries[0].attempt, 1);
+  assert.match(retries[0].detail, /ran on past 8,192 tokens/);
+  assert.match(retries[0].detail, /again again again/);
+});
+
+test("runStep: two answers that run on stop the step, keeping their last words", async () => {
+  const ask = async () => { throw new ReplyTooLongError(8192, "loop loop"); };
+  await assert.rejects(runStep(stepArgs(ask)), (err) => {
+    assert.ok(err instanceof StepError);
+    assert.match(err.message, /ran on past 8,192 tokens/);
+    assert.deepEqual(err.attempts.map((a) => a.answer), ["loop loop", "loop loop"]);
+    return true;
+  });
+});
+
+test("runStep: other model errors are not retried", async () => {
+  let calls = 0;
+  const ask = async () => { calls++; throw new Error("Ollama error: model crashed"); };
+  await assert.rejects(runStep(stepArgs(ask)), /model crashed/);
+  assert.equal(calls, 1);
+});

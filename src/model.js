@@ -29,6 +29,26 @@ export function resolveModel(id) {
 // can take a few minutes before the first word arrives.
 export const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 
+// The most a Signals answer (one with a JSON format) may run to, in tokens (roughly ¾ of a word
+// each). On 2026-11-25 one analysis answer ran on past 54,000 tokens for 89 minutes and never
+// finished; the silence limit above can't catch that, since the reply keeps arriving. The
+// longest normal answer that night was about 4,300 tokens, so this is about twice that: at most
+// about 12 minutes on Command R. A chat answer in Trace has no cap.
+export const MAX_STRUCTURED_REPLY_TOKENS = 8192;
+
+/** A Signals answer that reached MAX_STRUCTURED_REPLY_TOKENS without finishing. */
+export class ReplyTooLongError extends Error {
+  /**
+   * @param {number} limit  The cap it reached, in tokens.
+   * @param {string} tail   The last words it wrote (up to 300 characters), to show what ran on.
+   */
+  constructor(limit, tail) {
+    super(`The answer ran on past ${limit.toLocaleString("en-US")} tokens without finishing, so it was stopped. It ended: "${tail}"`);
+    this.limit = limit;
+    this.tail = tail;
+  }
+}
+
 /**
  * Send a conversation to the AI and get its reply.
  *
@@ -55,6 +75,7 @@ export async function getModelResponse(messages, {
   // read at once. Big enough for a long attached document plus the chat.
   const options = { num_ctx: 16384 };
   if (temperature !== undefined) options.temperature = temperature;
+  if (format) options.num_predict = MAX_STRUCTURED_REPLY_TOKENS;
 
   // The silence timer: restarted every time something arrives; if it runs out, the request
   // is cancelled and we say so plainly.
@@ -115,6 +136,7 @@ export async function getModelResponse(messages, {
     const decoder = new TextDecoder();
     let unfinishedLine = ""; // a line can be split across two network chunks
     let reply = "";
+    let stoppedForLength = false; // Ollama's last line says why it stopped ("stop" or "length")
     const readLine = (line) => {
       if (!line.trim()) return;
       let data;
@@ -125,6 +147,7 @@ export async function getModelResponse(messages, {
       }
       if (data.error) throw new Error(`Ollama error: ${data.error}`);
       reply += data.message?.content ?? "";
+      if (data.done && data.done_reason === "length") stoppedForLength = true;
     };
 
     while (true) {
@@ -145,6 +168,9 @@ export async function getModelResponse(messages, {
       if (onProgress) onProgress(reply);
     }
     readLine(unfinishedLine + decoder.decode()); // a last line without a closing newline
+
+    // A Signals answer cut off at the cap is unfinished JSON: say so, with its last words.
+    if (format && stoppedForLength) throw new ReplyTooLongError(MAX_STRUCTURED_REPLY_TOKENS, reply.slice(-300));
 
     if (!reply.trim()) throw new Error("The model sent an empty reply. Try again.");
     return reply;

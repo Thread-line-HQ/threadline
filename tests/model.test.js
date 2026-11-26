@@ -2,7 +2,7 @@
 // sends nothing. A stand-in for fetch plays Ollama's part; nothing here talks to Ollama.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getModelResponse } from "../src/model.js";
+import { getModelResponse, MAX_STRUCTURED_REPLY_TOKENS, ReplyTooLongError } from "../src/model.js";
 
 const enc = new TextEncoder();
 const line = (content, done = false) => JSON.stringify({ message: { role: "assistant", content }, done }) + "\n";
@@ -82,4 +82,44 @@ test("an error reply that stalls while being read still gives the plain time-out
     start(c) { signal?.addEventListener("abort", () => c.error(Object.assign(new Error("This operation was aborted"), { name: "AbortError" }))); },
   }), { status: 500 }));
   await assert.rejects(getModelResponse([{ role: "user", content: "hi" }], { fetch: stallingError, idleTimeoutMs: 50 }), /stopped responding/);
+});
+
+// ---------- A reply that runs on (2026-11-25: one analysis answer ran past 54,000 tokens) ----------
+
+/** A stand-in for fetch that keeps the request body, then sends `chunks`. */
+function recordingFetch(chunks) {
+  const bodies = [];
+  const fetch = (url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return fakeFetch(chunks)(url, init);
+  };
+  return { fetch, bodies };
+}
+const done = (reason) => JSON.stringify({ message: { role: "assistant", content: "" }, done: true, done_reason: reason }) + "\n";
+
+test("a structured answer is capped at MAX_STRUCTURED_REPLY_TOKENS; a chat answer isn't", async () => {
+  const withFormat = recordingFetch([line("{}"), done("stop")]);
+  await getModelResponse([{ role: "user", content: "hi" }], { fetch: withFormat.fetch, format: { type: "object" } });
+  assert.equal(withFormat.bodies[0].options.num_predict, MAX_STRUCTURED_REPLY_TOKENS);
+  const chat = recordingFetch([line("Hello"), done("stop")]);
+  await getModelResponse([{ role: "user", content: "hi" }], { fetch: chat.fetch });
+  assert.equal(chat.bodies[0].options.num_predict, undefined);
+});
+
+test("a structured answer cut off at the cap is refused as ran on, keeping its last words", async () => {
+  const runOn = recordingFetch([line('{"a": "'), line("again ".repeat(200)), line("the end of it"), done("length")]);
+  await assert.rejects(
+    getModelResponse([{ role: "user", content: "hi" }], { fetch: runOn.fetch, format: { type: "object" } }),
+    (err) => {
+      assert.ok(err instanceof ReplyTooLongError);
+      assert.match(err.message, /ran on past 8,?192 tokens/);
+      assert.ok(err.tail.endsWith("the end of it"));
+      assert.ok(err.tail.length <= 300);
+      return true;
+    },
+  );
+});
+
+test("a chat answer that stops for length is still returned as before", async () => {
+  assert.equal(await ask([line("Hel"), line("lo"), done("length")]), "Hello");
 });

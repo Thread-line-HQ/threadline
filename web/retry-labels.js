@@ -23,6 +23,8 @@ const LABELS = [
   [/uses a time of day \([^)]*\) as a length of time/, "Time of day used as a length of time"],
   [/has \d+ sentences; rule \d+ allows/, "Rationale too long"],
   [/one option whose "type" is exactly "Learn more"/, "No \"Learn more\" option"],
+  // The length cap on an answer (src/model.js, 2026-11-25).
+  [/The answer ran on past [\d,]+ tokens without finishing/, "Answer ran on and was stopped"],
   [/looks like a person's name/, "Possible person's name"],
   [/labels individual behaviour/, "Behaviour label"],
   [/isn't a record this can cite|doesn't exist|unknown (record|source)/, "Cited a record that doesn't exist"],
