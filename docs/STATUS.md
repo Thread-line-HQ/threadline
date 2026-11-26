@@ -27,6 +27,14 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
+**Branch `runaway-answer-cap` (issue 16), merged 2026-11-25 with the founder's approval:** every
+Signals answer (one with a JSON format) is capped at 8,192 tokens (`src/model.js`), about twice
+the longest normal answer, so a runaway costs at most about 12 minutes on Command R instead of
+running forever. An answer that reaches the cap gets one fresh retry, without the runaway text
+sent back (`src/llm.js`); its last 300 characters go in the run log, to show what ran on. Two in
+a row stop the step. Trace chat has no cap. Web label "Answer ran on and was stopped". 6 new
+tests; 511 pass. Not yet seen working with the model: the next scorecard is its first real test.
+
 **Branch `wording-check-design`, merged as pull request #12 (2026-11-25):** a wording check, `src/wording.js`
 (`docs/specs/2026-11-26-wording-check.md`). Code now checks what the wording claims, not just its
 quotes and numbers. A finding its quote contradicts, a figure on the wrong side of the finding's
@@ -48,7 +56,7 @@ hard passes healthcare 3 of 3 (3 of 3 before), healthcare update 3 of 3 (2 of 3)
 (2 of 3). Retries per run 0.0 (1.0), 1.3 (1.0), 1.5 (1.3). Seconds per run 468 (636), 631
 (758), energy 802 without the stuck run (746). Energy run 2 failed because the model got stuck
 writing the analysis (about 54,800 tokens over 89 minutes; stopped by hand, recorded as a step
-error), not because of the wording check; see the runaway-answer issue. Wording check: causes
+error), not because of the wording check; see issue 16. Wording check: causes
 stated as fact in every run (11, 10 and 5 sentences); one record written as many in 1 energy
 run ("crews began" from one near-miss report); no contradicted wording and no roles relabelled.
 No clear false alarms; two energy sentences hedge ("leading to a potential backlog", "a
@@ -691,6 +699,15 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     leading option kept in 9 (all 3 options in every answer). The web label "No \"Learn more\"
     option" was added to `web/retry-labels.js` (founder's approval). **Merged 2026-11-25.** The
     next scorecards will show whether it holds in full runs.
+16. **An answer that runs on and never finishes (once so far).** In the scorecard `2026-11-25-2`,
+    energy run 2's analysis answer ran past 54,000 tokens over 89 minutes (normal answers that
+    night: at most about 4,300) and was stopped by hand; recorded as a step error. Nothing
+    limited an answer's length: the answer formats cap only the map's nodes (12), and the only
+    time limit is on silence (5 minutes), which a model writing steadily never trips. What it
+    was repeating wasn't saved, so why it looped isn't known. **Fixed on branch
+    `runaway-answer-cap`, merged 2026-11-25:** a length cap, one fresh retry, and the last words
+    logged. If it happens again, the log shows what ran on; then the cause can be fixed. Ollama
+    has an update waiting (0.40.16 → 0.40.18); not known to help, to install from its menu.
 
 ## Next steps
 
@@ -708,3 +725,5 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
 3. Still not done: the app walkthrough (issue 10). The guide (`docs/TESTING-ON-MAC.md`) now
    matches the current screens (rewritten 2026-11-25, branch `walkthrough-guide`). It needs about
    35 to 45 minutes of model time, with the founder at the keyboard.
+4. Issue 16: install the Ollama update (0.40.18) from its menu-bar icon; in the next scorecards,
+   watch for "Answer ran on and was stopped" and read the logged last words if it appears.
