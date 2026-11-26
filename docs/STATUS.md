@@ -27,7 +27,8 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
-**Branch `web-check-stand-ins` (2026-11-25, founder's OK for both proposals; not merged yet):**
+**Branch `web-check-stand-ins` (2026-11-25, founder's OK for both proposals; merged 2026-11-25 with the
+founder's approval, and the two new `web/` files added to the Protected list in `AGENTS.md`):**
 the web build no longer ships the two check functions. The quote check's answers are worked out
 when the build is made (`web/quote-answers.js`, run by `vite.config.js`), and the page gets
 only the list of sample quotes that passed: the same 4 quotes show, each "quote verified".
@@ -669,7 +670,7 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
    repository again. Done 2026-11-25: the check-function stand-ins (branch
-   `web-check-stand-ins`, to merge); the sample names are invented (founder). Still open: whether to rerun the healthcare scorecard (one pack run came back Low on
+   `web-check-stand-ins`, merged); the sample names are invented (founder). Still open: whether to rerun the healthcare scorecard (one pack run came back Low on
    2026-11-24; see issue 14).
 3. Still not done: the app walkthrough (issue 10). The guide (`docs/TESTING-ON-MAC.md`) now
    matches the current screens (rewritten 2026-11-25, branch `walkthrough-guide`). It needs about

@@ -66,6 +66,10 @@ points here.
 - `web/retry-labels.js` (the retry-label mapping: turns the engine's retry messages into short
   labels for the web build)
 - `web/no-engine.js` (stands in for the engine in the web build)
+- `web/quote-answers.js` (works out the quote check's answers at build time, so the web build
+  ships only the answers, not the check)
+- `web/no-names-check.js` (stands in for the names check in the web build, where Roles setup
+  is hidden)
 - `vite.config.js` (holds the check that keeps engine code out of the web build)
 
 ### Setup and these rules
