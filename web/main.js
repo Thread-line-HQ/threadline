@@ -1,6 +1,8 @@
 // Entry point of the web build (index.html here). It shows the real Signals screens from src/
-// with saved sample results: vite.config.js swaps src/storage.js for sample-storage.js and
-// src/monitor.js for no-engine.js, and fails the build if any engine file is pulled in.
+// with saved sample results: vite.config.js swaps src/storage.js for sample-storage.js,
+// src/monitor.js for no-engine.js, src/verify.js for the quote check's answers
+// (quote-answers.js) and src/names.js for no-names-check.js, and fails the build if any engine
+// file is pulled in.
 //   ?theme=dark or ?theme=light, ?role=Manager or ?role=Front-line lead, ?roles=healthcare
 import "../src/styles.css";
 import "./sample.css";

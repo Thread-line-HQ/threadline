@@ -1,6 +1,9 @@
-# Stand-ins for the two check functions in the web build (proposal, not applied)
+# Stand-ins for the two check functions in the web build
 
-Status: **proposed 2026-11-24, waiting for the founder's OK.** Nothing here is built yet.
+Status: **proposed 2026-11-24; both proposals approved by the founder and built on 2026-11-25**
+(branch `web-check-stand-ins`: `web/quote-answers.js`, `web/no-names-check.js`, `vite.config.js`,
+`web/sample.css`, `tests/webStandIns.test.js`). The quote check's answers sit in
+`keyQuotes()`, which now feeds "In the records' own words" (no longer a Summary tab).
 
 ## Why
 

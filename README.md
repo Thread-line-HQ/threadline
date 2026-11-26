@@ -214,7 +214,7 @@ them only with his approval. The design is in `docs/specs/2026-11-04-step1-tests
 | `data/` | Synthetic benchmark packs, placeholder evidence, domain rules (packaged with the app) |
 | `src/vendor/` | Copied in as-is: pdf.js, mammoth, SheetJS, marked (Markdown → HTML), DOMPurify (strips unsafe HTML), Cytoscape + dagre, Geist fonts |
 | `desktop/` | The Mac app: `package.json` (Tauri tools), `src-tauri/` (the native window wrapper, Rust, rarely needs touching), `scripts/set-setup-passcode.js` |
-| `web/` | The web build's entry: the Signals screens with saved sample results, and stand-ins for `src/storage.js` and `src/monitor.js` so no engine code is bundled |
+| `web/` | The web build's entry: the Signals screens with saved sample results, and stand-ins for `src/storage.js`, `src/monitor.js`, `src/verify.js` (the quote check's answers, worked out at build time) and `src/names.js`, so no engine code is bundled |
 | `vite.config.js` | One build for both: `npm run build` (web) and `npm run build:desktop` (the Mac app's page, run by `desktop/`) |
 
 ## How citations work
