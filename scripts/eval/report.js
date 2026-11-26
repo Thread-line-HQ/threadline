@@ -28,7 +28,41 @@ function verificationLines(scored) {
     `| Policy quote extended to its whole sentence (no retry) | ${tallies.filter((t) => t.policy_quote_extended).length} of ${tallies.length} runs |`,
     analysisLine(tallies),
     ...mapAndCardLines(tallies, scored),
+    ...meaningLines(scored),
   ];
+}
+
+/**
+ * The wording check (docs/specs/2026-11-26-wording-check.md): does the wording say what the
+ * records say? Counts over the runs that have it; each flagged sentence is listed below the table.
+ */
+function meaningLines(scored) {
+  const runs = scored.map((s) => s.meaning).filter(Boolean);
+  if (runs.length === 0) return ["| Wording check (what the wording claims) | n/a (runs from before this check) |"];
+  const total = (key) => runs.reduce((n, m) => n + m[key].length, 0);
+  const inRuns = (key) => runs.filter((m) => m[key].length).length;
+  const asked = runs.reduce((n, m) => n + m.asked, 0);
+  const counted = (key, what) => (total(key) ? `${total(key)} ${what} in ${inRuns(key)} of ${runs.length} runs` : "none");
+  return [
+    `| States a cause as fact (flagged, kept as written) | ${counted("causes", total("causes") === 1 ? "sentence" : "sentences")} |`,
+    `| Wording contradicts its record (retried, then removed) | ${asked || total("contradictions") ? `${asked} on a first answer; ${total("contradictions")} removed or replaced after the retry` : "none"} |`,
+    `| One record written as many (flagged, kept as written) | ${counted("one_as_many", total("one_as_many") === 1 ? "passage" : "passages")} |`,
+    `| Roles relabelled Inferred (no cited record names them) | ${counted("roles_inferred", total("roles_inferred") === 1 ? "role" : "roles")} |`,
+  ];
+}
+
+const FLAG_NAMES = {
+  pattern_statement: "pattern statement", "possible_vignette.situation": "situation",
+  "possible_vignette.what_appears_to_happen": "what appears to happen", "possible_vignette.observed_effects": "observed effects",
+  "policy_practice_gap.what_records_suggest": "records suggest", "card.noticed": "card, noticed", "card.why_it_may_matter": "card, why it may matter",
+};
+/** Every flagged passage, one line each, with its run number. */
+function flaggedLines(scored) {
+  return scored.flatMap((s, i) => [
+    ...(s.meaning?.causes ?? []).map((c) => `- Run ${i + 1}, ${FLAG_NAMES[c.field] ?? c.field}: states a cause ("${c.words.join('", "')}"): ${c.sentence}`),
+    ...(s.meaning?.one_as_many ?? []).map((m) => `- Run ${i + 1}, ${FLAG_NAMES[m.field] ?? m.field}: "${m.phrase}" from ${m.records} record${m.records === 1 ? "" : "s"}`),
+    ...(s.meaning?.roles_inferred ?? []).map((r) => `- Run ${i + 1}, pressure map: role "${r.role}" relabelled ${r.from} → Inferred (cites ${r.source_ids.join(", ") || "no record"})`),
+  ]);
 }
 
 /** The Thread map's nodes, and the review card's wording. */
@@ -203,6 +237,9 @@ export function renderScorecard(summary) {
       ...(s.verification?.wording?.replaced ?? []),
     ].map((r) => `- Run ${i + 1}: ${r.problem}`));
     if (removed.length) lines.push("", "**Removed or replaced as unverified**", ...removed);
+
+    const flagged = flaggedLines(scored);
+    if (flagged.length) lines.push("", "**Flagged by the wording check (kept as written; people decide)**", ...flagged);
 
     const softMisses = scored.flatMap((s, i) => s.soft.filter((c) => !c.pass && c.id !== "may_mention_as_possible_confounder").map((c) => `- Run ${i + 1}: ${c.id}: ${c.detail}`));
     if (softMisses.length) lines.push("", "**Soft checks not met**", ...softMisses);

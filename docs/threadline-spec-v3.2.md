@@ -47,6 +47,12 @@ number of supporting records.
 > policy). The prompt text below is as originally specified; the live prompts are in
 > `src/prompts/`. Details: `docs/specs/2026-11-04-step2-verify-findings.md`.
 >
+> **Change, 2026-11-26 (founder-approved).** Shared rule 2 gained a sentence and an example
+> (things happening together, not a cause), and code now checks what the wording means
+> (`src/wording.js`): a cause stated as fact is flagged, and so is one record written up as
+> many; a finding its own quote contradicts is retried, then removed; a role its records don't
+> name is relabelled Inferred. Details: `docs/specs/2026-11-26-wording-check.md`.
+>
 > **Change, 2026-11-04.** Prompt 1's `"domain"` is no longer limited to `"Healthcare" | "Energy"`
 > (code sets it from the trigger that fired), so domains added in House rules work in Signals.
 
@@ -57,7 +63,9 @@ THREADLINE SHARED RULES
 1. You describe patterns in approved records. You do not make decisions,
    and nothing you produce is applied automatically.
 2. Use tentative language: "records suggest", "appears", "possible".
-   Never state a cause as established fact.
+   Never state a cause as established fact. Records show things happening
+   together: write "at the same time as" or "alongside", not "leading to",
+   "due to" or "resulting in", unless you hedge it ("may be due to").
 3. Every claim must cite one or more source_ids from the input. If you
    cannot cite it, set trust_label to "Inferred" and say it is unconfirmed.
 4. Describe systems, conditions and roles. Never assess, classify or blame

@@ -25,7 +25,7 @@ import { SIGNALS_CONFIG } from "./config.js";
 import { routeAlerts, alertVolume, buildDigest, sendLocalNotification } from "./notify.js";
 import { confidenceText, byPriority } from "./recurrence.js";
 import { whenText, plainTimes, statusLabel } from "./signalsFormat.js";
-import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels, checkRows } from "./evidenceView.js";
+import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels, checkRows, meaningRows, flaggedLines } from "./evidenceView.js";
 import { contextLine, titleLine, whenTag, updatedNote, statusPill, confidenceMeter, occasionMarks, trustTag, reference, measure, actionButton } from "./signals-parts.js";
 import { overviewData } from "./signalsOverview.js";
 import { timelineData, driversData, recordDetails } from "./signalsMap.js";
@@ -986,10 +986,13 @@ function showHour(left, col, thread, day, x, chart) {
 // What the code checked, at a glance: one row per kind of check (evidenceView.js), the full
 // summary sentence, and everything removed or replaced, always open (never folded away).
 function checksSection(thread) {
-  const v = current(thread).meta?.verification;
-  const rows = checkRows(v);
+  const meta = current(thread).meta;
+  const v = meta?.verification;
+  const checked = checkRows(v);
+  const rows = checked && [...checked, ...meaningRows(meta?.meaning)];
   const removed = removedLines(v);
-  const box = section("tp-checks", "What was checked", "Code checked what the AI wrote against the records before anyone saw it. Anything that failed was removed or replaced, and is listed here.");
+  const flagged = flaggedLines(meta?.meaning);
+  const box = section("tp-checks", "What was checked", "Code checked what the AI wrote against the records before anyone saw it. Anything that failed was removed or replaced; wording that may claim more than the records show was flagged. Both are listed here.");
   if (rows) {
     const table = document.createElement("dl");
     table.className = "tp-check-rows";
@@ -1004,6 +1007,12 @@ function checksSection(thread) {
     box.append(table);
   }
   box.append(text("p", "brief-small", verificationSummary(v)));
+  if (flagged.length) {
+    const flags = document.createElement("div");
+    flags.className = "tp-removed tp-flagged";
+    flags.append(text("div", "card-label", "Flagged, kept as written (people decide)"), list(flagged));
+    box.append(flags);
+  }
   const gone = document.createElement("div");
   gone.className = "tp-removed";
   gone.append(text("div", "card-label", "Removed or replaced as unverified"));

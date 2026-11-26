@@ -1,9 +1,8 @@
 # Wording check: does the wording say what the records say?
 
-Status: **proposed 2026-11-26, for the founder's decisions** (see "Decisions" at the end).
-Nothing is built yet. Building it changes protected files (`src/verify.js` or a new engine file,
-`src/pipeline.js`, `src/prompts/sharedRules.js`, a new test file), so it needs the founder's
-approval of this design first.
+Status: **approved 2026-11-26 and built on the branch `wording-check-design`; not merged.** The
+founder's decisions are recorded at the end. Nothing merges until the founder has seen the replay
+below and a fresh 3-run scorecard.
 
 ## Why
 
@@ -74,17 +73,66 @@ adds about 1.5 (pattern), 3.4 (analysis), 2.2 (options) or 1.8 (review card) min
 and 2.4 retries before. W2, W3 and W6 are rare, so their retries should cost little. W1 and W4
 add no retries.
 
-## Decisions for the founder
+## Decisions (founder, 2026-11-26)
 
-1. **Hedged cause words:** is "may be due to" or "could be leading to" acceptable wording, or
-   should every cause word be flagged? (Proposed: hedged is allowed, as shared rule 2 asks for
-   tentative language.)
-2. **"Records suggest that X, leading to Y":** does the opening "records suggest" hedge the
-   whole sentence? (Proposed: no; the cause in the second half is still stated as fact.)
-3. **W1, a cause stated as fact:** prompt change plus flag (proposed), or also a retry?
-4. **W4, one record written as many:** flag (proposed), or retry?
-5. **W5, a role no cited record mentions:** code relabels it Inferred (proposed), or retry?
-6. **Approval to build:** `src/verify.js` (or a new `src/wording.js`), `src/pipeline.js`,
-   `src/prompts/sharedRules.js` (and the spec's section 6, where the shared rules are written
-   first), a new `tests/wordingCheck.test.js`, `scripts/eval/` (the scorecard rows), and the
-   screen labels in `src/evidenceView.js` and `web/retry-labels.js`.
+1. **Hedged cause words are allowed.** "may be due to" and "could be leading to" are tentative
+   language, as shared rule 2 asks.
+2. **"Records suggest that X, leading to Y" still counts.** The opening doesn't hedge the cause
+   in the second half.
+3. **W1: prompt change plus a visible flag; no retry.**
+4. **W4: flag; no retry.**
+5. **W5: code relabels the role Inferred.**
+6. **Approved to build** in `src/wording.js` (new), `src/pipeline.js`, `src/prompts/sharedRules.js`
+   and section 6 of the spec, `tests/wordingCheck.test.js` (new), `scripts/eval/` (scorecard rows),
+   `src/evidenceView.js` and `web/retry-labels.js`. The wrong-fact checks (W2, W3, W6) get one
+   retry, then the item is removed or its wording replaced.
+
+## As built (2026-11-26)
+
+- **Where the results go.** `meta.meaning` on each run, beside `meta.verification`:
+  `asked` (wrong-fact problems on the first answers), `contradictions` (removed or replaced
+  after the retry; these are also in verification's removed and replaced lists), `causes` and
+  `one_as_many` (flagged, kept as written), `roles_inferred`. Not inside `meta.verification`,
+  because a saved test pins that object's exact shape (`tests/pipeline.test.js`), and tests are
+  never edited to make a change pass. A relabelled role is also counted in
+  `verification.analysis.labels_corrected`, like the other label corrections.
+- **On the Thread page** ("Is it real?", What was checked): three new rows (causes stated as
+  fact, one record written as many, roles relabelled Inferred) and a list, "Flagged, kept as
+  written (people decide)". Screen file: `src/signals-ui.js` (on the allowed list).
+- **On the scorecard:** four rows and a list of every flagged passage, by run.
+- **Shared rule 2** gained: "Records show things happening together: write 'at the same time as'
+  or 'alongside', not 'leading to', 'due to' or 'resulting in', unless you hedge it ('may be due to')."
+- **Changes made while building, to avoid false alarms found in the replay:**
+  - W2 reads the negation's own words: the few words after "not" must be about the finding
+    ("did not see a physician for 85 minutes" is a wait, not a denial of "waits over 60 minutes").
+    A plain "no" in the quote is not read as a denial ("no available monitored bed" fits
+    "monitored bed shortage").
+  - W4 skips hedged wording ("some crews may have felt pressured").
+  - W5 needs all of a role's words in its records, with short forms ("RN" for nurse): "Nurses"
+    citing the triage RN's report is fine; "Charge nurse" citing it is not.
+- **Web build:** none of the engine's new wording ships; `web/retry-labels.js` turns the three new
+  retry messages into short labels.
+
+## Replay on the saved runs (2026-11-26; code only, no model)
+
+The checks run over the final output of all 92 saved Thread runs (2026-11-04 to 2026-11-25).
+Every flag was read.
+
+| | Kind | Flags | Runs | False alarms |
+| --- | --- | --- | --- | --- |
+| W1 | Cause stated as fact | 239 sentences | 86 of 92 (all 27 since 2026-11-24) | None clear. 4 are borderline: a patient's frustration put down to the wait ("frustration due to the lengthy wait"), which the complaint itself does. Left flagged; the founder can exempt them |
+| W2 | Finding says the opposite of its quote | 7 | 7 | None: all the good-catch report, before issue 11's fix |
+| W3 | Figure contradicts the quote | 1 | 1 | None: the compliment (HC-CMP-4475) |
+| W4 | One record written as many | 4 passages | 2 | None: all "Patients expressed…" from one complaint. Narrower than the 12 estimated above: "CTAS 1 and CTAS 2 patients" from two records isn't one record written as many, and isn't caught |
+| W5 | Role its records don't name | 15 (13 not already Inferred) | 15 | None |
+| W6 | Time of day as a length of time | 1 | 1 | None: "waited 16:10" |
+
+The saved runs hold only the answers that were kept, so this can't show how often the retry fixes
+W2, W3 or W6; the scorecard's "Wording contradicts its record" row does.
+
+**Tests:** 32 in `tests/wordingCheck.test.js` (each kind with failing and passing examples from
+the saved runs, the "Not counted" ones, and the pipeline end to end). All 505 tests pass; both
+builds pass.
+
+**Still to do before merging:** a fresh 3-run scorecard on the Mac (`npm run eval`), compared
+with `2026-11-25`: hard checks unchanged, the new rows, and minutes per run.

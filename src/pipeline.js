@@ -17,6 +17,11 @@
 //     text, or its field values, and the numbers in the finding's wording), and the
 //     policy-practice gap's quote against the policy (src/verify.js). What still can't be
 //     verified after the retry is removed and logged; a tally goes in meta.verification.
+//   • what the wording means (src/wording.js): a finding its own quote contradicts, or a time
+//     of day used as a length of time, gets the retry, then is removed or replaced; a cause
+//     stated as fact, or one record written up as many, is flagged and shown (no retry); a
+//     pressure-map role its records don't name is relabelled Inferred. Tally in
+//     meta.verification.meaning.
 //
 // Nothing here changes a Thread's status or applies anything: it only drafts.
 
@@ -29,6 +34,7 @@ import { qualitativeNear, policiesFor, safetyConditionsIn, safetyConditionsClaim
 import { words } from "./passages.js";
 import { windowLabel } from "./recurrence.js";
 import { evidenceProblems, policyQuoteProblem, fullSentenceFor, thresholdsOf, safetyLabelsOf, categoryPhrasesFor, claimNumberProblems, fittingTrustLabel, resolveReferences } from "./verify.js";
+import { causesStatedAsFact, negationProblem, figureProblem, clockAsWaitProblem, oneAsMany, roleUnsupported } from "./wording.js";
 
 // What each confidence level needs from the cited records (Prompt 1 rule 5; see maxConfidence).
 const SUPPORTS = {
@@ -98,6 +104,12 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     safety_not_fit: { asked: 0, left: [] },
     safety_left_out: { asked: 0, left: [] },
   };
+  // The wording check (docs/specs/2026-11-26-wording-check.md), kept beside meta.verification as
+  // meta.meaning. contradictions: removed or replaced after the retry (also listed in
+  // verification's removed and replaced items); asked: how many such problems the first answers
+  // had; causes and one_as_many: flagged, kept as written; roles_inferred: relabelled Inferred
+  // in code (also counted in verification.analysis.labels_corrected).
+  const meaning = { asked: 0, contradictions: [], causes: [], one_as_many: [], roles_inferred: [] };
 
   // "Learn more" options must gather information (only when config.learnMoreCheck is on): the
   // description must use one of config.learnMoreWords. After the retry, one that doesn't is
@@ -152,28 +164,41 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   // (Options, other explanations and open questions are proposals and questions, not claims.)
   const wording = verification.wording;
   const PLAIN = "The drafted wording mentioned figures that aren't in the records, so the wording was removed.";
+  const PLAIN_TIME = "The drafted wording used a time of day as a length of time, so the wording was removed.";
+  // The wording check's wrong-fact problems on each answer checked, per step (the first answers'
+  // counts add up to meaning.asked, to see how often the retry is spent on them).
+  const meaningPerAnswer = {};
+  let meaningStep = null;
+  const startAnswer = (stepName) => { meaningStep = stepName; (meaningPerAnswer[stepName] ??= []).push(0); return []; };
+  const countMeaning = (n) => { if (n && meaningStep) meaningPerAnswer[meaningStep][meaningPerAnswer[meaningStep].length - 1] += n; };
   const fieldIssues = (field, holder, key, records, fallback) => {
     const problems = claimNumberProblems(holder[key] ?? "", records, thresholds, { where: "this Thread's records", byReference, labels: labelsFor(records) });
-    if (problems.length === 0) return [];
-    const problem = `${field}: ${problems.join(" ")}`;
+    const clock = clockAsWaitProblem(holder[key] ?? "");
+    countMeaning(clock ? 1 : 0);
+    if (problems.length === 0 && !clock) return [];
+    const problem = `${field}: ${[...problems, ...(clock ? [clock] : [])].join(" ")}`;
     return [{
       problem,
       remove: () => {
         wording.replaced.push({ field, text: holder[key], problem });
-        holder[key] = typeof fallback === "function" ? fallback() : fallback;
+        if (clock) meaning.contradictions.push({ where: field, text: holder[key], kind: "time of day as a length of time", problem });
+        holder[key] = typeof fallback === "function" ? fallback() : (fallback === PLAIN && problems.length === 0 ? PLAIN_TIME : fallback);
         return `${field}: unverified, replaced with a plain line`;
       },
     }];
   };
   const itemIssues = (list, holder, records) => holder[list].flatMap((text) => {
     const problems = claimNumberProblems(text, records, thresholds, { where: "this Thread's records", byReference, labels: labelsFor(records) });
-    if (problems.length === 0) return [];
-    const problem = `${list}: ${problems.join(" ")}`;
+    const clock = clockAsWaitProblem(text);
+    countMeaning(clock ? 1 : 0);
+    if (problems.length === 0 && !clock) return [];
+    const problem = `${list}: ${[...problems, ...(clock ? [clock] : [])].join(" ")}`;
     return [{
       problem,
       remove: () => {
         holder[list].splice(holder[list].indexOf(text), 1);
         wording.removed.push({ list, text, problem });
+        if (clock) meaning.contradictions.push({ where: list, text, kind: "time of day as a length of time", problem });
         return `${list}: "${text}": unverified, removed`;
       },
     }];
@@ -272,12 +297,23 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       };
     });
   };
+  // The wording check on a quoted finding (src/wording.js): its quote says the opposite (W2;
+  // skipped when the safety-condition check above already asks about it), or gives a figure on
+  // the wrong side of the finding's threshold (W3), or the finding uses a time of day as a wait (W6).
+  const findingMeaningProblems = (e, safetyAsked) => [
+    ["says the opposite of its quote", safetyAsked ? null : negationProblem(e.finding, e.quote)],
+    ["figure contradicts its quote", figureProblem(e.finding, e.quote)],
+    ["time of day as a length of time", clockAsWaitProblem(e.finding)],
+  ].filter(([, p]) => p).map(([kind, p]) => ({ kind, problem: `${e.source_id}: ${p}` }));
   const failingPerAnswer = []; // how many findings failed on each answer checked
   const verifyFindings = (o) => {
     failingPerAnswer.push(0);
     return o.supporting_evidence.flatMap((e) => {
       const record = byId.get(e.source_id);
-      const problems = record ? [...evidenceProblems(e, record, thresholds, { byReference, labels: labelsFor([record]) }), ...safetyClaimProblems(e)] : [];
+      const safety = record ? safetyClaimProblems(e) : [];
+      const meant = record ? findingMeaningProblems(e, safety.length > 0) : [];
+      countMeaning(meant.length);
+      const problems = record ? [...evidenceProblems(e, record, thresholds, { byReference, labels: labelsFor([record]) }), ...safety, ...meant.map((m) => m.problem)] : [];
       if (problems.length === 0) return [];
       failingPerAnswer[failingPerAnswer.length - 1] += 1;
       const problem = problems.join(" ");
@@ -286,6 +322,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
         remove: () => {
           o.supporting_evidence.splice(o.supporting_evidence.indexOf(e), 1);
           verification.findings_removed.push({ source_id: e.source_id, finding: e.finding, problem });
+          for (const m of meant) meaning.contradictions.push({ where: `supporting_evidence ${e.source_id}`, text: e.finding, kind: m.kind, problem: m.problem });
           return `${e.source_id}: unverified, removed`;
         },
       }];
@@ -313,6 +350,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     sourceIds: recordIds,
     checks: (o) => (/^Records suggest\b/.test(o.pattern_statement.trim()) ? [] : ['pattern_statement must begin with "Records suggest".']),
     verify: (o) => [
+      ...startAnswer("pattern"),
       ...recordConfidence(o),
       ...verifyFindings(o),
       ...verifyWindows(o),
@@ -393,6 +431,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     prompt: buildAnalysisPrompt({ policies: forModel(policies), vignette: pattern, byReference }),
     sourceIds: allIds,
     verify: (o) => {
+      startAnswer("analysis");
       // Numbers in each claim must be in the records it cites (any input record if it cites none).
       const claimIssues = CLAIM_LISTS.flatMap(([list, textsOf]) => o[list].flatMap((claim) => {
         const records = claim.source_ids.length ? citedBy(claim) : inputRecords;
@@ -481,6 +520,16 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       verification.analysis.labels_corrected += 1;
     }
   }
+  // W5 (src/wording.js): a pressure-map role its cited records don't name is a relationship
+  // Threadline proposes, so it's Inferred (shared rule 3). Relabelled in code, no retry
+  // (founder, 2026-11-26).
+  for (const p of analysis.pressure_map) {
+    if (p.trust_label === "Inferred" || !roleUnsupported(p.role, citedBy(p))) continue;
+    note("analysis", `pressure_map: role "${p.role}": trust_label "${p.trust_label}" → "Inferred" (no record it cites names this role)`);
+    meaning.roles_inferred.push({ role: p.role, from: p.trust_label, source_ids: p.source_ids });
+    p.trust_label = "Inferred";
+    verification.analysis.labels_corrected += 1;
+  }
   for (const node of analysis.graph.nodes) {
     const fit = fittingTrustLabel(node.trust_label, citedBy(node));
     if (fit === node.trust_label) continue;
@@ -545,22 +594,26 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     noticed: `Threadline noticed a possible pattern: ${pattern_type} at ${location}.`,
     why_it_may_matter: "Wording removed: it mentioned figures not in the records.",
   };
+  const CARD_TIME_FALLBACK = "Wording removed: it used a time of day as a length of time.";
   // The card is asked to say how many records and source types support the pattern, and it may
   // say how many time windows: those counts are allowed alongside the thresholds.
   const cardCounts = [...thresholds, citedRecords.length, unique(citedRecords.map((r) => r.source_type)).length, windows.length];
   verification.card = "verified";
-  const verifyCard = (o) => Object.keys(CARD_FALLBACK).flatMap((field) => {
+  const verifyCard = (o) => [...startAnswer("reviewCard"), ...Object.keys(CARD_FALLBACK).flatMap((field) => {
     const problems = claimNumberProblems(o[field], cardRecords, cardCounts, { byReference, labels: labelsFor(cardRecords) });
-    if (problems.length === 0) return [];
+    const clock = clockAsWaitProblem(o[field]);
+    countMeaning(clock ? 1 : 0);
+    if (problems.length === 0 && !clock) return [];
     return [{
-      problem: `card.${field}: ${problems.join(" ")}`,
+      problem: `card.${field}: ${[...problems, ...(clock ? [clock] : [])].join(" ")}`,
       remove: () => {
-        o[field] = CARD_FALLBACK[field];
+        if (clock) meaning.contradictions.push({ where: `card.${field}`, text: o[field], kind: "time of day as a length of time", problem: clock });
+        o[field] = field === "why_it_may_matter" && problems.length === 0 ? CARD_TIME_FALLBACK : CARD_FALLBACK[field];
         verification.card = "replaced";
         return `card.${field}: unverified, replaced with a plain line`;
       },
     }];
-  });
+  })];
   onStep("reviewCard");
   const card = await step({
     name: "reviewCard", schema: schemas.reviewCard, temperature: config.temperatures.reviewCard,
@@ -581,6 +634,28 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     note("reviewCard", `the card is ${cardWordCount(card)} words after the replacement (limit 80)`);
   }
 
+  // W1 and W4 (src/wording.js): flagged and shown, kept as written, no retry (founder,
+  // 2026-11-26). The records show things happening together; people decide what caused what.
+  const FLAGGED_TEXT = [
+    ["pattern_statement", pattern.pattern_statement],
+    ...VIGNETTE_PARTS.map((key) => [`possible_vignette.${key}`, pattern.possible_vignette[key]]),
+    ["policy_practice_gap.what_records_suggest", analysis.policy_practice_gap.what_records_suggest],
+    ["card.noticed", card.noticed],
+    ["card.why_it_may_matter", card.why_it_may_matter],
+  ];
+  for (const [field, text] of FLAGGED_TEXT) {
+    for (const c of causesStatedAsFact(text)) {
+      meaning.causes.push({ field, sentence: c.sentence, words: c.words });
+      note("wording", `${field}: states a cause ("${c.words.join('", "')}"); the records show these happened together (flagged, kept as written)`);
+    }
+    const many = oneAsMany(text, runCited);
+    if (many) {
+      meaning.one_as_many.push({ field, phrase: many.phrase, records: many.records, text });
+      note("wording", `${field}: "${many.phrase}" written about many, from ${many.records} record${many.records === 1 ? "" : "s"} (flagged, kept as written)`);
+    }
+  }
+  meaning.asked = Object.values(meaningPerAnswer).reduce((n, answers) => n + (answers[0] ?? 0), 0);
+
   // Numbers by reference: every check above ran on the references; now fill them in with the
   // records' real values, so people read "90 minutes", "96%", "15:30".
   let steps = { pattern, analysis, evidence, options, card };
@@ -599,6 +674,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       windows: windows.map((w) => ({ start: w.start, end: w.end })),
       source_ids: [...allIds],
       verification,
+      meaning,
       safety_conditions: safetyConditionsIn([...flowRecords, ...qualitativeRecords], pack),
       placeholder_evidence: evidence.some((e) => e.synthetic_placeholder) &&
         options.options.some((o) => o.evidence_ids.some((id) => evidence.find((e) => e.evidence_id === id)?.synthetic_placeholder)),
