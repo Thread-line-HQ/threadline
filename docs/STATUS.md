@@ -27,6 +27,17 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
+**Branch `web-check-stand-ins` (2026-11-25, founder's OK for both proposals; not merged yet):**
+the web build no longer ships the two check functions. The quote check's answers are worked out
+when the build is made (`web/quote-answers.js`, run by `vite.config.js`), and the page gets
+only the list of sample quotes that passed: the same 4 quotes show, each "quote verified".
+"Set up roles…" is hidden in the web build, and `src/names.js` is swapped for
+`web/no-names-check.js`; "Acting as" still works. `src/verify.js` and `src/names.js` are now
+on the build's engine list. New saved test `tests/webStandIns.test.js` (7 tests: the stand-in
+agrees with the real check on every sample quote; the shipped roles pass the real names check).
+471 tests pass. `labelVerifySource` in `web/retry-labels.js` is no longer used by the build
+(left in place; that file is protected).
+
 **Branch `learn-more-retry` (issue 15), merged 2026-11-25 with the founder's approval:** with a
 full list of options and no "Learn more", the retry asks to replace the lowest-ranked option (not
 the leading one) instead of "keep your other options"; a step that stops also saves its prompt.
@@ -237,13 +248,15 @@ rejected the repository because `@tauri-apps/cli` was in the root `package.json`
     (apart from the 2026-11-24 moves). Two things for the founder:
     (i) person-like names in two sample files: "R. Okafor" and "L. Chen" in
     `samples/pharmacy-audit.xlsx`, and "RN J. Miller" in `samples/HC_Log_Shift_Change_2026-09-12.txt`.
-    They look invented, to exercise the names check; to confirm.
+    They look invented, to exercise the names check. **Confirmed invented by the founder
+    (2026-11-25).** "RN J. Miller" was already replaced by "Evening charge RN" on 2026-09-28.
     (ii) The founder's personal Gmail address is the author and committer email on most
     commits, and was visible while the repository was public. Not a secret. History not
     rewritten. Since 2026-11-24 this repository's own git settings use the name "Mohamed Elandry"
     and an Outlook address for new commits (global git settings unchanged).
-  - **Stand-ins proposed, not applied:** `docs/specs/2026-11-24-web-check-stand-ins.md`
-    (the quote check worked out at build time; Roles setup hidden in the web build).
+  - **Stand-ins:** `docs/specs/2026-11-24-web-check-stand-ins.md` (the quote check worked out
+    at build time; Roles setup hidden in the web build). Both approved by the founder on
+    2026-11-25 and built on branch `web-check-stand-ins`.
 - **Root dependencies are registry-only (2026-11-24):** the unused `xlsx` package (from
   cdn.sheetjs.com) was removed; `src/extract.js` uses the vendored `src/vendor/xlsx.mjs`. A clean
   `npm ci`, web build and `npm test` in a fresh copy all work.
@@ -522,8 +535,11 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    Confirmed by the founder (2026-11-13): wording about the whole Thread (the pattern statement,
    the vignette) may use the category phrase when one of the Thread's records was matched to
    the condition by code.
-8. **Duplicate citation:** every healthcare run cites HC-FLOW-20260920-1500 twice. This is harmless,
-   and the fix is deferred to its own change.
+8. ~~**Duplicate citation**~~ **Not a bug** (checked 2026-11-25): in 61 of the 63 saved healthcare
+   runs, HC-FLOW-20260920-1500 is cited twice, but always for two different findings from that
+   one row (bed occupancy above 90%, and room-to-physician time above 45 minutes), each with its
+   own value. Never the same finding twice, and the records going in have no repeats. The
+   screens list each record once where they list records. No change.
 9. **Numbers by reference:** not yet clearly better on this model. It stays off.
 10. **App walkthrough** (step 3 of `docs/TESTING-ON-MAC.md`) hasn't been done yet. The guide
     was rewritten to the current screens on 2026-11-25 (branch `walkthrough-guide`).
@@ -652,9 +668,8 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    answers (1 of 10 before); merged 2026-11-25. Watch it in the next scorecards.
 2. Repository restructure for Base44: steps 0 to 6 done and merged into `main` (2026-11-24),
    without a 3-run healthcare pass (founder's decision). Next: point Base44 (Base Code) at the
-   repository again. Still open: the check-function stand-ins
-   (`docs/specs/2026-11-24-web-check-stand-ins.md`); whether the sample names in the history
-   scan are invented; whether to rerun the healthcare scorecard (one pack run came back Low on
+   repository again. Done 2026-11-25: the check-function stand-ins (branch
+   `web-check-stand-ins`, to merge); the sample names are invented (founder). Still open: whether to rerun the healthcare scorecard (one pack run came back Low on
    2026-11-24; see issue 14).
 3. Still not done: the app walkthrough (issue 10). The guide (`docs/TESTING-ON-MAC.md`) now
    matches the current screens (rewritten 2026-11-25, branch `walkthrough-guide`). It needs about

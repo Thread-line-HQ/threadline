@@ -6,12 +6,15 @@
 //                                                   included. desktop/ runs these for Tauri.
 //
 // In the web build, src/storage.js and src/monitor.js are swapped for web/sample-storage.js
-// and web/no-engine.js, and the build stops if any engine file is still pulled in.
+// and web/no-engine.js; src/verify.js for the quote check's answers, worked out at build time
+// (web/quote-answers.js); and src/names.js for web/no-names-check.js. The build stops if any
+// engine file is still pulled in.
 import { defineConfig } from "vite";
 import { cpSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { labelThread, labelVerifySource } from "./web/retry-labels.js";
+import { labelThread } from "./web/retry-labels.js";
+import { quoteAnswers, quoteCheckStandIn } from "./web/quote-answers.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = resolve(here, "src");
@@ -22,12 +25,19 @@ const at = (path) => resolve(here, path);
 // They must never reach the web build.
 const ENGINE = [
   "src/model.js", "src/llm.js", "src/pipeline.js", "src/monitor.js", "src/storage.js",
-  "src/passages.js", "src/extract.js", "src/prompts/", "src/schemas/",
+  "src/passages.js", "src/extract.js", "src/verify.js", "src/names.js", "src/prompts/", "src/schemas/",
 ].map(at);
-const SWAPPED = { [at("src/storage.js")]: at("web/sample-storage.js"), [at("src/monitor.js")]: at("web/no-engine.js") };
+// The quote check's stand-in is generated, so it has no file of its own.
+const QUOTE_CHECK = "\0threadline-quote-check";
+const SWAPPED = {
+  [at("src/storage.js")]: at("web/sample-storage.js"),
+  [at("src/monitor.js")]: at("web/no-engine.js"),
+  [at("src/verify.js")]: QUOTE_CHECK,
+  [at("src/names.js")]: at("web/no-names-check.js"),
+};
 const isEngine = (id) => ENGINE.some((p) => (p.endsWith("/") ? id.startsWith(p) : id === p));
 
-/** Web build: swap the two engine entry points for stand-ins; refuse any other engine file. */
+/** Web build: swap four engine files for stand-ins; refuse any other engine file. */
 function webWithoutEngine() {
   return {
     name: "threadline-web-without-engine",
@@ -43,6 +53,11 @@ function webWithoutEngine() {
       }
       return null;
     },
+    load(id) {
+      // Worked out now, from the sample data this build ships; nothing else gets the answers.
+      if (id === QUOTE_CHECK) return quoteCheckStandIn(quoteAnswers(here));
+      return null;
+    },
     transform(code, id) {
       const file = id.split("?")[0];
       // The shipped roles file may one day hold the setup passcode's hash; never publish it.
@@ -56,8 +71,6 @@ function webWithoutEngine() {
       if (file.startsWith(at("docs/eval/")) && file.endsWith(".json")) {
         return { code: JSON.stringify({ threads: (JSON.parse(code).threads ?? []).map(labelThread) }), map: null };
       }
-      // The quote check the screens borrow from verify.js: same logic, labels for its messages.
-      if (file === at("src/verify.js")) return { code: labelVerifySource(code), map: null };
       return null;
     },
   };
