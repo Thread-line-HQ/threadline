@@ -755,5 +755,14 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    (e) Trace attaches the Thread's records but not the policy it quotes (perhaps by design);
    (f) no confirmation seen in Trace after "Add to the Thread" (the finding was saved);
    (g) once, the window went back to Trace after a click in Signals; not reproduced.
+   **Branch `screen-fixes` (2026-11-26, founder's choice; `src/app.js` for (b) only, founder's
+   approval):** (a) a closed or not-confirmed Thread now says "Closed. As Manager, you can
+   still:"; (b) Trace answers show record timestamps as "Sep 20, 4:10 pm" (display only, using
+   the Signals wording; the saved reply and the export keep the model's words); (d) the quote
+   card shows Safety-relevant and the trust label side by side, with a tooltip saying which is
+   which. Not changed, as not bugs: (c) the line is redrawn on the next animation frame, which
+   macOS pauses for a window behind others, the way Claude was clicking it; it was gone once
+   the founder used the window. (f) a 3-second "Added to the Thread as context" message already
+   exists; Claude looked a minute later. (e) and (g) left as they are.
 4. Issue 16: Ollama is on 0.40.18 (2026-11-26). In the next scorecards, watch for "Answer ran
    on and was stopped" and read the logged last words if it appears.
