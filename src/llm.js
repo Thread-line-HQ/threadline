@@ -17,7 +17,7 @@
 //
 // Nothing here talks to the network directly: model.js does that (only to local Ollama).
 
-import { getModelResponse } from "./model.js";
+import { getModelResponse, ReplyTooLongError } from "./model.js";
 import { peoplesNamesIn } from "./names.js";
 
 /**
@@ -64,7 +64,20 @@ export async function runStep({ name, prompt, schema, model, temperature, source
 
   const attempts = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const raw = await ask(messages, { model, temperature, format: schema });
+    let raw;
+    try {
+      raw = await ask(messages, { model, temperature, format: schema });
+    } catch (err) {
+      // An answer that ran on past the length cap (model.js) is asked for again from scratch:
+      // the same messages, without the runaway text. Its last words go in the log, to show what
+      // ran on. Twice in a row stops the step. Any other model error stops it at once.
+      if (!(err instanceof ReplyTooLongError)) throw err;
+      const problems = [err.message];
+      attempts.push({ attempt, problems, answer: err.tail });
+      log.push(entry(name, "problems", err.message, attempt));
+      if (attempt === 2) throw new StepError(name, problems, attempts, prompt);
+      continue;
+    }
     const { output, problems, issues } = checkAnswer(raw, { name, schema, sourceIds, evidenceIds, checks, verify, log });
     if (problems.length === 0) return { output, log };
     attempts.push({ attempt, problems, answer: output ?? raw });
