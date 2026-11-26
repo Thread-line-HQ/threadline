@@ -24,6 +24,35 @@ test("the sample files are read from web/sample-storage.js, and all exist", () =
   for (const f of [...runs, ...recordFiles]) assert.ok(existsSync(resolve(root, f)), f);
 });
 
+// If web/sample-storage.js ever lists its samples in another form, sampleFiles() could miss some,
+// and their quotes would quietly drop out of the web build (never shown as checked when they
+// weren't, but missing). These two tests catch that without fixing how many samples there are.
+test("every sample file web/sample-storage.js names is found by sampleFiles()", () => {
+  const source = readFileSync(resolve(root, "web/sample-storage.js"), "utf8");
+  const named = new Set([...source.matchAll(/"\.\.\/((?:docs|data)\/[^"]+)"/g)].map((m) => m[1]));
+  named.delete("data/roles.json"); // the shipped roles, not a sample record or run
+  const { runs, recordFiles } = sampleFiles(root);
+  assert.deepEqual([...named].sort(), [...runs, ...recordFiles].sort());
+});
+
+test("every quoted finding in the sample runs has its record among the sample files", () => {
+  const { runs, recordFiles } = sampleFiles(root);
+  const ids = new Set(recordFiles.flatMap((f) => parseRecordFile(basename(f), readFileSync(resolve(root, f), "utf8"))).map((r) => r.source_id));
+  let quoted = 0;
+  for (const file of runs) {
+    for (const thread of JSON.parse(readFileSync(resolve(root, file), "utf8")).threads) {
+      for (const run of thread.runs) {
+        for (const e of run.steps.pattern.supporting_evidence) {
+          if (!String(e.quote ?? "").trim()) continue;
+          assert.ok(ids.has(e.source_id), `${file}: no sample record ${e.source_id}`);
+          quoted++;
+        }
+      }
+    }
+  }
+  assert.ok(quoted > 0);
+});
+
 test("the stand-in agrees with the real quote check on every sample quote", async () => {
   const answers = quoteAnswers(root);
   const { quoteProblem: lookUp } = await standIn(answers);

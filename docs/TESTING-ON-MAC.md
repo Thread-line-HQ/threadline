@@ -32,7 +32,8 @@ npm install
 npm test
 ```
 
-**Expected:** the last lines say `ℹ pass 464` and `ℹ fail 0`. Report the pass and fail numbers.
+**Expected:** the last lines say `ℹ fail 0` (the pass number grows as tests are added, so it
+isn't fixed here). Report the pass and fail numbers.
 If anything fails, copy the failing test names and their error lines, and stop there.
 
 Then check that Ollama is ready:

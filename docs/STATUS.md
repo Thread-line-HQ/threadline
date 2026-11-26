@@ -27,6 +27,12 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
+**Branch `guide-count-and-quote-test` (2026-11-25, founder's OK for both files):** the
+walkthrough guide no longer expects a fixed test count (`ℹ fail 0` instead of `pass 464`), and
+`tests/webStandIns.test.js` has two more tests: every sample file `web/sample-storage.js` names
+is found by `sampleFiles()`, and every quoted finding in the sample runs has its record among the
+sample files, so sample quotes can't quietly drop out of the web build. 473 tests pass.
+
 **Branch `web-check-stand-ins` (2026-11-25, founder's OK for both proposals; merged 2026-11-25 with the
 founder's approval, and the two new `web/` files added to the Protected list in `AGENTS.md`):**
 the web build no longer ships the two check functions. The quote check's answers are worked out
