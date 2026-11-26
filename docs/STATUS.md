@@ -27,8 +27,7 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
-**Branch `wording-check-design` (2026-11-26, approved and built; not merged until the founder
-has seen a fresh scorecard):** a wording check, `src/wording.js`
+**Branch `wording-check-design`, merged as pull request #12 (2026-11-25):** a wording check, `src/wording.js`
 (`docs/specs/2026-11-26-wording-check.md`). Code now checks what the wording claims, not just its
 quotes and numbers. A finding its quote contradicts, a figure on the wrong side of the finding's
 threshold, or a time of day used as a wait gets one retry, then is removed or replaced. A cause
@@ -43,6 +42,17 @@ comparing runs): about 7 to 10 minutes for the four steps with no retries; each 
 about 1.5 (pattern), 3.4 (analysis), 2.2 (options) or 1.8 (review card) minutes; since
 `retry-savings` the median run is about 10 minutes (8 runs), against 14 before. Saving each
 step's time in the run log would make this exact (an engine change, for approval).
+First full scorecard with it (`docs/eval/2026-11-25-2`, code `9660bb5`, 3 runs per pack),
+against the last one on the code before it (`2026-11-24-6` healthcare, `2026-11-25` energy):
+hard passes healthcare 3 of 3 (3 of 3 before), healthcare update 3 of 3 (2 of 3), energy 2 of 3
+(2 of 3). Retries per run 0.0 (1.0), 1.3 (1.0), 1.5 (1.3). Seconds per run 468 (636), 631
+(758), energy 802 without the stuck run (746). Energy run 2 failed because the model got stuck
+writing the analysis (about 54,800 tokens over 89 minutes; stopped by hand, recorded as a step
+error), not because of the wording check; see the runaway-answer issue. Wording check: causes
+stated as fact in every run (11, 10 and 5 sentences); one record written as many in 1 energy
+run ("crews began" from one near-miss report); no contradicted wording and no roles relabelled.
+No clear false alarms; two energy sentences hedge ("leading to a potential backlog", "a
+potential backlog … due to") and are still flagged.
 
 **Branch `guide-count-and-quote-test` (2026-11-25, founder's OK for both files):** the
 walkthrough guide no longer expects a fixed test count (`ℹ fail 0` instead of `pass 464`), and

@@ -1,8 +1,8 @@
 # Wording check: does the wording say what the records say?
 
-Status: **approved 2026-11-26 and built on the branch `wording-check-design`; not merged.** The
-founder's decisions are recorded at the end. Nothing merges until the founder has seen the replay
-below and a fresh 3-run scorecard.
+Status: **approved, built on the branch `wording-check-design`, and merged as pull request #12
+(2026-11-25).** The founder's decisions are recorded at the end. Its first full run is the
+scorecard `docs/eval/2026-11-25-2`.
 
 ## Why
 
@@ -120,7 +120,7 @@ Every flag was read.
 
 | | Kind | Flags | Runs | False alarms |
 | --- | --- | --- | --- | --- |
-| W1 | Cause stated as fact | 239 sentences | 86 of 92 (all 27 since 2026-11-24) | None clear. 4 are borderline: a patient's frustration put down to the wait ("frustration due to the lengthy wait"), which the complaint itself does. Left flagged; the founder can exempt them |
+| W1 | Cause stated as fact | 239 sentences | 86 of 92 (all 27 since 2026-11-24) | None clear. 4 are borderline: a patient's frustration put down to the wait ("frustration due to the lengthy wait"), which the complaint itself does. The founder confirmed these count (2026-11-25); they stay flagged |
 | W2 | Finding says the opposite of its quote | 7 | 7 | None: all the good-catch report, before issue 11's fix |
 | W3 | Figure contradicts the quote | 1 | 1 | None: the compliment (HC-CMP-4475) |
 | W4 | One record written as many | 4 passages | 2 | None: all "Patients expressed…" from one complaint. Narrower than the 12 estimated above: "CTAS 1 and CTAS 2 patients" from two records isn't one record written as many, and isn't caught |
@@ -134,5 +134,9 @@ W2, W3 or W6; the scorecard's "Wording contradicts its record" row does.
 the saved runs, the "Not counted" ones, and the pipeline end to end). All 505 tests pass; both
 builds pass.
 
-**Still to do before merging:** a fresh 3-run scorecard on the Mac (`npm run eval`), compared
-with `2026-11-25`: hard checks unchanged, the new rows, and minutes per run.
+**Merged as pull request #12 (2026-11-25).** First full run: the scorecard
+`docs/eval/2026-11-25-2` (3 runs per pack), compared with `2026-11-24-6` (healthcare) and
+`2026-11-25` (energy): hard passes no worse (healthcare 3 of 3, update 3 of 3, energy 2 of 3;
+the energy failure was the model getting stuck, not this check), causes stated as fact flagged in
+every run, one record written as many in 1 energy run, nothing contradicted or relabelled, and
+no clear false alarms.
