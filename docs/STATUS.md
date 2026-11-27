@@ -749,8 +749,18 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     `map-edge-limit` (founder's approval for `src/schemas/analysis.schema.json`, 2026-11-27):** at
     most 24 edges. Ollama enforces an array limit while the model writes (checked with llama3.2:
     asked for 15 items with a limit of 3, it wrote 3), so that loop can't recur; the length cap
-    stays as the safety net. 4 new tests (`tests/mapEdgeLimit.test.js`); 519 pass. Not yet
-    scored.
+    stays as the safety net. 4 new tests (`tests/mapEdgeLimit.test.js`). **Then, from the code
+    review (founder: "do as many as we can", 2026-11-27), on the same branch:** (1) every other
+    list in the four answer formats got a limit too (15 more, about 2 to 3 times the largest
+    seen in 115 saved runs; e.g. supporting_evidence 40, largest seen 19); of 460 saved answers
+    only the 4 big maps are over any limit; (2) the analysis prompt says "At most 24 edges, each
+    pair of nodes linked once" (`src/prompts/analysis.js`); (3) the front-line card and the
+    policy gap's "what records suggest" show dates in plain words, like the statement; (4)
+    Trace's plain-words dates leave code and link addresses as written (`plainTimesInMarkdown`
+    in `src/signalsFormat.js`, used by `src/app.js`); (5) a closed Thread with nothing left to
+    do says just "Closed"; (6) tests: `tests/answerLimits.test.js` (every list limited, every
+    saved answer fits, a 24-edge map goes through the whole pipeline) and
+    `tests/plainTimesMarkdown.test.js`. 528 pass. Not yet scored (both packs).
 
 ## Next steps
 

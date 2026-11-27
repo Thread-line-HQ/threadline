@@ -20,11 +20,11 @@
           "title": { "type": "string" },
           "type": { "type": "string", "enum": ["Learn more", "Process adjustment", "Policy review"] },
           "description": { "type": "string" },
-          "evidence_ids": { "type": "array", "items": { "type": "string" } },
+          "evidence_ids": { "type": "array", "maxItems": 12, "items": { "type": "string" } },
           "evidence_strength": { "type": "string", "enum": ["High", "Moderate", "Low", "None"] },
           "local_fit": { "type": "string" },
           "possible_pressure_transfer": { "type": "string" },
-          "roles_to_involve": { "type": "array", "items": { "type": "string" } },
+          "roles_to_involve": { "type": "array", "maxItems": 8, "items": { "type": "string" } },
           "how_we_would_know": { "type": "string" },
           "revisit_or_stop_if": { "type": "string" },
           "revisit_after_days": { "type": "integer", "minimum": 1, "maximum": 365 },
@@ -46,6 +46,7 @@
     },
     "suggested_reviewers": {
       "type": "array",
+      "maxItems": 8,
       "items": {
         "type": "object",
         "additionalProperties": false,
