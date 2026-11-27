@@ -1,4 +1,4 @@
-# Threadline status (2026-11-26)
+# Threadline status (2026-11-27)
 
 A one-page summary for picking the work back up.
 
@@ -778,3 +778,12 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    exists; Claude looked a minute later. (e) and (g) left as they are.
 4. Issue 16: Ollama is on 0.40.18 (2026-11-26). No answer ran on in `2026-11-26` (9 runs). Keep
    watching for "Answer ran on and was stopped" and read the logged last words if it appears.
+5. **Branch `second-window-wording` (2026-11-27, founder's approval for `src/prompts/pattern.js`
+   and `scripts/eval/score.js`):** on an update run, the pattern prompt's time-windows part now
+   also asks the pattern statement to say the pattern was seen in each window ("on 2026-09-20
+   and again on 2026-09-22"). In 36 saved update runs it named the second occasion in 8 and no
+   time at all in 23; the scorecard's "Describes the first window only" now reads "Doesn't
+   mention the second window". The numbers check accepts those dates (checked against the
+   records). 4 new tests (`tests/patternPromptWindows.test.js`); 515 pass. To score: the
+   healthcare pack only. Also decided (spec, decision 7): a hedge after the cause word
+   ("leading to potential…") still counts as a cause stated as fact; no change.

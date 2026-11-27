@@ -118,7 +118,7 @@ export function scoreRun({ packKey, answerKey, threads, error, seconds }) {
   if (softKey.pattern_text_mentions_second_window) {
     const patternText = [steps.pattern.pattern_statement, ...Object.values(steps.pattern.possible_vignette)].join(" ").toLowerCase();
     const hit = mentions(patternText, softKey.pattern_text_mentions_second_window);
-    add(soft, "pattern_text_mentions_second_window", Boolean(hit), hit ? `Mentions the second window ("${hit}")` : "Describes the first window only");
+    add(soft, "pattern_text_mentions_second_window", Boolean(hit), hit ? `Mentions the second window ("${hit}")` : "Doesn't mention the second window");
   }
 
   const leading = steps.options.options.find((o) => o.option_id === steps.options.recommendation.leading_option_id);

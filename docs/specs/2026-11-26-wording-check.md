@@ -86,6 +86,11 @@ add no retries.
    and section 6 of the spec, `tests/wordingCheck.test.js` (new), `scripts/eval/` (scorecard rows),
    `src/evidenceView.js` and `web/retry-labels.js`. The wrong-fact checks (W2, W3, W6) get one
    retry, then the item is removed or its wording replaced.
+7. **A hedge after the cause word still counts (2026-11-27).** "…leading to potential safety
+   concerns" says the backlog caused the concern; "potential" hedges the size of the effect, not
+   the link. In the saved runs (109, 236 flagged sentences), 8 had every cause word followed
+   straight by "potential", and 27 more hedged later in the sentence ("…caused crews to begin
+   work…, potentially compromising safety"). All stay flagged. No change to `src/wording.js`.
 
 ## As built (2026-11-26)
 
