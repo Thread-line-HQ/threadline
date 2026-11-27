@@ -47,6 +47,18 @@ to long waits"), flagged and kept; after the new flow file the model hedged by i
 wait"), 0 flagged; one pressure-map role ("Physician lead") was relabelled Inferred. Seven small
 screen points, none broken, are in next step 3.
 
+**Scorecard `docs/eval/2026-11-26` (code `4e8e68c`, Ollama 0.40.18, 3 runs per pack): every run
+passed.** Against `2026-11-25-2`: hard passes healthcare 3 of 3 (3 of 3), update 3 of 3 (3 of 3),
+energy **3 of 3** (2 of 3). Retries per run 0.7 (0.0), 0.7 (1.3), 1.0 (1.5). Seconds per run 589
+(468), 487 (631), energy 707 (802 without the stuck run). No step errors; no answer ran on (the
+cap from issue 16 was never needed); no "Learn more" retry failure (issue 15). Wording check:
+causes stated as fact 3 sentences in 1 of 3 healthcare runs (11 in 3 of 3 before), 9 in the
+update (10), 6 in energy (5); one record written as many once in energy ("crews began", as
+before); one role relabelled Inferred (update); nothing contradicted. Soft check: the update's
+pattern statement described only the first time window in 3 of 3 runs (the same as before). Started from a separate
+copy of `main` while the screen fixes were made on another branch (light work only; the Mac app
+wasn't rebuilt until it finished).
+
 **Branch `runaway-answer-cap` (issue 16), merged 2026-11-25 with the founder's approval:** every
 Signals answer (one with a JSON format) is capped at 8,192 tokens (`src/model.js`), about twice
 the longest normal answer, so a runaway costs at most about 12 minutes on Command R instead of
@@ -764,5 +776,5 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    macOS pauses for a window behind others, the way Claude was clicking it; it was gone once
    the founder used the window. (f) a 3-second "Added to the Thread as context" message already
    exists; Claude looked a minute later. (e) and (g) left as they are.
-4. Issue 16: Ollama is on 0.40.18 (2026-11-26). In the next scorecards, watch for "Answer ran
-   on and was stopped" and read the logged last words if it appears.
+4. Issue 16: Ollama is on 0.40.18 (2026-11-26). No answer ran on in `2026-11-26` (9 runs). Keep
+   watching for "Answer ran on and was stopped" and read the logged last words if it appears.

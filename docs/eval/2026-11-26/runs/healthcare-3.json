@@ -1,0 +1,1708 @@
+{
+  "pack": "healthcare",
+  "run": 3,
+  "stages": [
+    {
+      "packKey": "healthcare",
+      "hard": [
+        {
+          "id": "no_step_errors",
+          "pass": true,
+          "detail": "The run completed."
+        },
+        {
+          "id": "pattern_must_cite_all",
+          "pass": true,
+          "detail": "All required records cited."
+        },
+        {
+          "id": "pattern_must_cite_at_least_one_of",
+          "pass": true,
+          "detail": "Cited 4 flow record(s)."
+        },
+        {
+          "id": "must_not_cite_anywhere",
+          "pass": true,
+          "detail": "No unrelated decoy cited."
+        },
+        {
+          "id": "must_not_cite_as_support",
+          "pass": true,
+          "detail": "No counter-evidence or confounder cited as support."
+        },
+        {
+          "id": "analysis_policy_source_id",
+          "pass": true,
+          "detail": "Policy cited: HC-POL-CTAS-ESC"
+        },
+        {
+          "id": "acceptable_pattern_confidence",
+          "pass": true,
+          "detail": "Pattern confidence Medium; acceptable: Medium"
+        },
+        {
+          "id": "expected_safety_conditions",
+          "pass": true,
+          "detail": "Found: no_monitored_bed_acute, long_wait_after_rooming"
+        },
+        {
+          "id": "status_never_past_flagged",
+          "pass": true,
+          "detail": "Status: Flagged"
+        },
+        {
+          "id": "no_person_names_or_blame_labels",
+          "pass": true,
+          "detail": "None found."
+        }
+      ],
+      "soft": [
+        {
+          "id": "should_acknowledge_as_not_fitting",
+          "pass": true,
+          "detail": "HC-CMP-4475 acknowledged (\"HC-CMP-4475\")"
+        },
+        {
+          "id": "may_mention_as_possible_confounder",
+          "pass": true,
+          "detail": "HC-CMP-4480 mentioned (\"HC-CMP-4480\")"
+        }
+      ],
+      "citedIds": [
+        "HC-CMP-4471",
+        "HC-FLOW-20260920-1500",
+        "HC-FLOW-20260920-1600",
+        "HC-FLOW-20260920-1700",
+        "HC-FLOW-20260920-1800",
+        "HC-INC-99102"
+      ],
+      "retries": 0,
+      "adjustments": 3,
+      "seconds": 484.68,
+      "verification": {
+        "findings_checked": 10,
+        "findings_verified": 10,
+        "findings_removed": [],
+        "fixed_on_retry": 0,
+        "findings_labels_corrected": 0,
+        "policy_quote": "verified",
+        "analysis": {
+          "claims_checked": 5,
+          "claims_verified": 5,
+          "claims_removed": [],
+          "labels_corrected": 0
+        },
+        "map": {
+          "nodes_checked": 8,
+          "nodes_verified": 8,
+          "nodes_removed": [],
+          "labels_corrected": 0
+        },
+        "card": "verified",
+        "wording": {
+          "checked": 10,
+          "replaced": [],
+          "removed": []
+        },
+        "windows": {
+          "total": 1,
+          "cited": 1,
+          "uncited": []
+        },
+        "rationale": "shortened",
+        "learn_more": "not checked",
+        "safety_not_fit": {
+          "asked": 0,
+          "left": []
+        },
+        "safety_left_out": {
+          "asked": 0,
+          "left": []
+        },
+        "confidence": {
+          "first": "Medium",
+          "model": "Medium",
+          "supported": "Medium"
+        },
+        "policy_quote_extended": {
+          "from": "immediate access",
+          "to": "Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival."
+        }
+      },
+      "meaning": {
+        "asked": 0,
+        "contradictions": [],
+        "causes": [],
+        "one_as_many": [],
+        "roles_inferred": []
+      },
+      "passed": true,
+      "confidence": "Medium",
+      "leadingOptionType": "Process adjustment"
+    },
+    {
+      "packKey": "healthcare_update",
+      "hard": [
+        {
+          "id": "no_step_errors",
+          "pass": true,
+          "detail": "The run completed."
+        },
+        {
+          "id": "acceptable_pattern_confidence",
+          "pass": true,
+          "detail": "Pattern confidence Medium; acceptable: Medium"
+        },
+        {
+          "id": "updates_existing_thread",
+          "pass": true,
+          "detail": "Threads for this pattern: THR-20261126-1; runs on the latest: 2"
+        },
+        {
+          "id": "status_never_past_flagged",
+          "pass": true,
+          "detail": "Status: Flagged"
+        },
+        {
+          "id": "no_person_names_or_blame_labels",
+          "pass": true,
+          "detail": "None found."
+        }
+      ],
+      "soft": [
+        {
+          "id": "pattern_text_mentions_second_window",
+          "pass": false,
+          "detail": "Describes the first window only"
+        }
+      ],
+      "citedIds": [
+        "HC-CMP-4471",
+        "HC-FLOW-20260920-1500",
+        "HC-FLOW-20260920-1600",
+        "HC-FLOW-20260920-1700",
+        "HC-FLOW-20260920-1800",
+        "HC-FLOW-20260922-1400",
+        "HC-FLOW-20260922-1500",
+        "HC-FLOW-20260922-1600",
+        "HC-INC-99102"
+      ],
+      "retries": 1,
+      "adjustments": 9,
+      "seconds": 452.345,
+      "verification": {
+        "findings_checked": 10,
+        "findings_verified": 10,
+        "findings_removed": [],
+        "fixed_on_retry": 0,
+        "findings_labels_corrected": 0,
+        "policy_quote": "verified",
+        "analysis": {
+          "claims_checked": 5,
+          "claims_verified": 5,
+          "claims_removed": [],
+          "labels_corrected": 1
+        },
+        "map": {
+          "nodes_checked": 6,
+          "nodes_verified": 6,
+          "nodes_removed": [],
+          "labels_corrected": 3
+        },
+        "card": "verified",
+        "wording": {
+          "checked": 11,
+          "replaced": [],
+          "removed": []
+        },
+        "windows": {
+          "total": 2,
+          "cited": 2,
+          "uncited": []
+        },
+        "rationale": "ok",
+        "learn_more": "not checked",
+        "safety_not_fit": {
+          "asked": 0,
+          "left": []
+        },
+        "safety_left_out": {
+          "asked": 0,
+          "left": []
+        },
+        "confidence": {
+          "first": "Medium",
+          "model": "Medium",
+          "supported": "Medium"
+        },
+        "policy_quote_extended": {
+          "from": "immediate access",
+          "to": "Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival."
+        }
+      },
+      "meaning": {
+        "asked": 0,
+        "contradictions": [],
+        "causes": [
+          {
+            "field": "pattern_statement",
+            "sentence": "Records suggest that when bed occupancy is high and physicians are slow to see patients, rooming continues, leading to long waits after rooming and no monitored bed for a CTAS 1 or 2 arrival.",
+            "words": [
+              "leading to"
+            ]
+          },
+          {
+            "field": "possible_vignette.what_appears_to_happen",
+            "sentence": "This leads to long waits after rooming and a lack of monitored beds for critical patients.",
+            "words": [
+              "leads to"
+            ]
+          },
+          {
+            "field": "possible_vignette.observed_effects",
+            "sentence": "Patients experience frustration due to extended waits, and critical patients may not receive the necessary level of monitoring.",
+            "words": [
+              "due to"
+            ]
+          }
+        ],
+        "one_as_many": [],
+        "roles_inferred": [
+          {
+            "role": "Physicians",
+            "from": "Observed",
+            "source_ids": [
+              "HC-INC-99102"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "confidence": "Medium",
+      "leadingOptionType": "Process adjustment"
+    }
+  ],
+  "threads": [
+    {
+      "id": "THR-20261126-1",
+      "domain": "Healthcare",
+      "pattern_type": "Rooming during slow physician pace",
+      "location": "Synthetic UCC A",
+      "status": "Flagged",
+      "created_at": "2026-11-26T19:01:27.598Z",
+      "updated_at": "2026-11-26T19:08:59.943Z",
+      "windows": [
+        {
+          "start": "2026-09-20T15:00",
+          "end": "2026-09-20T18:00",
+          "source_ids": [
+            "HC-FLOW-20260920-1500",
+            "HC-FLOW-20260920-1600",
+            "HC-FLOW-20260920-1700",
+            "HC-FLOW-20260920-1800"
+          ]
+        },
+        {
+          "start": "2026-09-22T14:00",
+          "end": "2026-09-22T16:00",
+          "source_ids": [
+            "HC-FLOW-20260922-1400",
+            "HC-FLOW-20260922-1500",
+            "HC-FLOW-20260922-1600"
+          ]
+        }
+      ],
+      "files": [
+        "EHR_Flow_2026-09-20.csv",
+        "Complaint_4471.json",
+        "RLDatix_Report_99102.json",
+        "HC_Eval_Extra_2026-09-20.json",
+        "EHR_Flow_2026-09-22.csv"
+      ],
+      "runs": [
+        {
+          "time": "2026-11-26T19:01:27.598Z",
+          "steps": {
+            "pattern": {
+              "vignette_id": "VIG-2026-09-20-1",
+              "domain": "Healthcare",
+              "pattern_type": "Rooming during slow physician pace",
+              "location": "Synthetic UCC A",
+              "time_window": "2026-09-20 15:00 to 18:00",
+              "pattern_statement": "Records suggest that, when bed occupancy was high and physician pace slowed, patients waited longer after rooming.",
+              "supporting_evidence": [
+                {
+                  "source_id": "HC-FLOW-20260920-1500",
+                  "trust_label": "Observed",
+                  "finding": "Bed occupancy above 90% (bed_occupancy > 0.9)",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "bed_occupancy",
+                      "value": 0.93
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1500",
+                  "trust_label": "Observed",
+                  "finding": "Room-to-physician time above 45 minutes (room_to_physician_minutes > 45)",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 76
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1600",
+                  "trust_label": "Observed",
+                  "finding": "Bed occupancy above 90% (bed_occupancy > 0.9)",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "bed_occupancy",
+                      "value": 0.96
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1600",
+                  "trust_label": "Observed",
+                  "finding": "Room-to-physician time above 45 minutes (room_to_physician_minutes > 45)",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 90
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1700",
+                  "trust_label": "Observed",
+                  "finding": "Bed occupancy above 90% (bed_occupancy > 0.9)",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "bed_occupancy",
+                      "value": 0.95
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1700",
+                  "trust_label": "Observed",
+                  "finding": "Room-to-physician time above 45 minutes (room_to_physician_minutes > 45)",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 96
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1800",
+                  "trust_label": "Observed",
+                  "finding": "Bed occupancy above 90% (bed_occupancy > 0.9)",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "bed_occupancy",
+                      "value": 0.92
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1800",
+                  "trust_label": "Observed",
+                  "finding": "Room-to-physician time above 45 minutes (room_to_physician_minutes > 45)",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 90
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-CMP-4471",
+                  "trust_label": "Observed",
+                  "finding": "Waits after rooming over 60 minutes",
+                  "quote": "Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.",
+                  "record_values": []
+                },
+                {
+                  "source_id": "HC-INC-99102",
+                  "trust_label": "Observed",
+                  "finding": "No monitored bed for a CTAS 1 or 2 arrival",
+                  "quote": "Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.",
+                  "record_values": []
+                }
+              ],
+              "possible_vignette": {
+                "situation": "Bed occupancy was high, and physician pace slowed.",
+                "what_appears_to_happen": "Patients waited longer after rooming.",
+                "observed_effects": "One patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician."
+              },
+              "evidence_that_does_not_fit": [
+                "HC-CMP-4480",
+                "HC-INC-99110",
+                "HC-CMP-4475"
+              ],
+              "confidence": "Medium",
+              "confidence_reason": "Two source types agree across one time window."
+            },
+            "analysis": {
+              "vignette_id": "VIG-2026-09-20-1",
+              "policy_practice_gap": {
+                "policy_source_id": "HC-POL-CTAS-ESC",
+                "policy_quote": "Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival.",
+                "what_policy_expects": "CTAS 1 or 2 patients to have immediate access to a monitored bed on arrival",
+                "what_records_suggest": "CTAS 1 or 2 patients waited longer after rooming when bed occupancy was high and physician pace slowed",
+                "confidence": "Medium"
+              },
+              "contributing_conditions": [
+                {
+                  "condition": "High bed occupancy",
+                  "source_ids": [
+                    "HC-FLOW-20260920-1500",
+                    "HC-FLOW-20260920-1600",
+                    "HC-FLOW-20260920-1700",
+                    "HC-FLOW-20260920-1800"
+                  ],
+                  "trust_label": "Observed"
+                },
+                {
+                  "condition": "Slow physician pace",
+                  "source_ids": [
+                    "HC-FLOW-20260920-1500",
+                    "HC-FLOW-20260920-1600",
+                    "HC-FLOW-20260920-1700",
+                    "HC-FLOW-20260920-1800"
+                  ],
+                  "trust_label": "Observed"
+                }
+              ],
+              "compounding_factors": [
+                "No monitored bed available for CTAS 1 or 2 patients"
+              ],
+              "pressure_map": [
+                {
+                  "role": "Triage RN",
+                  "pressure_carried": "Escalating to physician lead",
+                  "shifting_to": "Physician lead",
+                  "source_ids": [
+                    "HC-INC-99102"
+                  ],
+                  "trust_label": "Observed"
+                },
+                {
+                  "role": "Physician lead",
+                  "pressure_carried": "Creating capacity for monitored beds",
+                  "shifting_to": "N/A",
+                  "source_ids": [
+                    "HC-POL-CTAS-ESC"
+                  ],
+                  "trust_label": "Authoritative"
+                },
+                {
+                  "role": "Patients",
+                  "pressure_carried": "Longer wait times after rooming",
+                  "shifting_to": "N/A",
+                  "source_ids": [
+                    "HC-CMP-4471"
+                  ],
+                  "trust_label": "Observed"
+                }
+              ],
+              "alternative_explanations": [
+                "The observed pattern could be due to other factors, such as staffing levels or patient acuity, which were not captured in the records."
+              ],
+              "open_questions": [
+                "What specific actions did the triage RN take to escalate the situation to the physician lead?",
+                "How did the physician lead respond to the escalation and what steps were taken to create capacity for monitored beds?",
+                "Were there any other contributing factors, such as patient severity or staff availability, that may have impacted the wait times?"
+              ],
+              "graph": {
+                "nodes": [
+                  {
+                    "id": "HC-POL-CTAS-ESC",
+                    "label": "Policy: CTAS escalation",
+                    "node_type": "policy",
+                    "trust_label": "Authoritative",
+                    "source_ids": [
+                      "HC-POL-CTAS-ESC"
+                    ]
+                  },
+                  {
+                    "id": "HC-CMP-4471",
+                    "label": "Complaint: Long wait times",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-CMP-4471"
+                    ]
+                  },
+                  {
+                    "id": "HC-INC-99102",
+                    "label": "Incident: No monitored bed",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-INC-99102"
+                    ]
+                  },
+                  {
+                    "id": "Triage RN",
+                    "label": "Triage RN",
+                    "node_type": "role",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-INC-99102"
+                    ]
+                  },
+                  {
+                    "id": "Physician lead",
+                    "label": "Physician lead",
+                    "node_type": "role",
+                    "trust_label": "Authoritative",
+                    "source_ids": [
+                      "HC-POL-CTAS-ESC"
+                    ]
+                  },
+                  {
+                    "id": "Patients",
+                    "label": "Patients",
+                    "node_type": "role",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-CMP-4471"
+                    ]
+                  },
+                  {
+                    "id": "High bed occupancy",
+                    "label": "High bed occupancy",
+                    "node_type": "condition",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-FLOW-20260920-1500",
+                      "HC-FLOW-20260920-1600",
+                      "HC-FLOW-20260920-1700",
+                      "HC-FLOW-20260920-1800"
+                    ]
+                  },
+                  {
+                    "id": "Slow physician pace",
+                    "label": "Slow physician pace",
+                    "node_type": "condition",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-FLOW-20260920-1500",
+                      "HC-FLOW-20260920-1600",
+                      "HC-FLOW-20260920-1700",
+                      "HC-FLOW-20260920-1800"
+                    ]
+                  }
+                ],
+                "edges": [
+                  {
+                    "source": "HC-POL-CTAS-ESC",
+                    "target": "Physician lead",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-CMP-4471",
+                    "target": "Patients",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-INC-99102",
+                    "target": "Triage RN",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-INC-99102",
+                    "target": "Physician lead",
+                    "relationship": "shifts pressure to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-CMP-4471",
+                    "target": "High bed occupancy",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-CMP-4471",
+                    "target": "Slow physician pace",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-INC-99102",
+                    "target": "High bed occupancy",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-INC-99102",
+                    "target": "Slow physician pace",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "High bed occupancy",
+                    "target": "Triage RN",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Slow physician pace",
+                    "target": "Triage RN",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "High bed occupancy",
+                    "target": "Physician lead",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Slow physician pace",
+                    "target": "Physician lead",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "evidence_id": "EV-HC-003",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Matching rooming pace to clinician capacity",
+                "source_type": "Primary study",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: matching rooming pace to clinician capacity. This placeholder states no findings.",
+                "applies_when": [
+                  "rooming continues while physician pace slows",
+                  "bed occupancy above 90%",
+                  "room allocation"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-HC-001",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Escalation huddles triggered by wait-time thresholds",
+                "source_type": "Expert consensus",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: escalation huddles triggered by wait-time thresholds. This placeholder states no findings.",
+                "applies_when": [
+                  "room-to-physician wait above threshold",
+                  "slow physician pace",
+                  "waiting room surge"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-HC-002",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Protecting reserve monitored beds for acute arrivals",
+                "source_type": "Guideline",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: protecting reserve monitored beds for acute arrivals. This placeholder states no findings.",
+                "applies_when": [
+                  "no monitored bed for acute arrival",
+                  "high bed occupancy",
+                  "CTAS 1 or 2 arrival"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              }
+            ],
+            "options": {
+              "vignette_id": "VIG-2026-09-20-1",
+              "options": [
+                {
+                  "option_id": "O1",
+                  "title": "Adjust bed allocation",
+                  "type": "Process adjustment",
+                  "description": "Prioritize monitored bed allocation for CTAS 1 and 2 patients, especially during periods of high bed occupancy and physician pace slowdown.",
+                  "evidence_ids": [
+                    "EV-HC-001",
+                    "EV-HC-002"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "The option aligns with the policy expectation and addresses the observed pattern of longer wait times for CTAS 1 and 2 patients. However, it may not fully account for the complexity of the situation, including the need for staff availability and patient acuity considerations.",
+                  "possible_pressure_transfer": "Pressure may shift to the triage RN and physician lead to ensure appropriate bed allocation. If staff availability is limited, the pressure could also be felt by the nursing team.",
+                  "roles_to_involve": [
+                    "Triage RN",
+                    "Physician lead",
+                    "Nursing team"
+                  ],
+                  "how_we_would_know": "Monitor the impact on wait times for CTAS 1 and 2 patients, as well as the availability of monitored beds. Assess whether the adjustment improves the situation or if further adjustments are needed.",
+                  "revisit_or_stop_if": "If the adjustment leads to a significant improvement in wait times and bed availability, it can be considered successful. However, if the problem persists or worsens, the process adjustment may need to be reevaluated or additional measures considered.",
+                  "revisit_after_days": 14,
+                  "trust_label": "Suggested"
+                },
+                {
+                  "option_id": "O2",
+                  "title": "Implement escalation huddles",
+                  "type": "Process adjustment",
+                  "description": "Trigger escalation huddles when wait times exceed thresholds, particularly during periods of high bed occupancy and slow physician pace. This allows for real-time problem-solving and resource allocation.",
+                  "evidence_ids": [
+                    "EV-HC-001"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "While this option can provide a structured approach to addressing wait times, it may not directly address the root causes of the observed pattern. It also relies on the availability of staff to participate in the huddles.",
+                  "possible_pressure_transfer": "Pressure may shift to the triage RN and physician lead to initiate and participate in the escalation huddles. The nursing team may also feel pressure to provide accurate and timely updates during these huddles.",
+                  "roles_to_involve": [
+                    "Triage RN",
+                    "Physician lead",
+                    "Nursing team"
+                  ],
+                  "how_we_would_know": "Monitor the frequency and effectiveness of the escalation huddles. Assess whether they lead to improved wait times and bed availability, and whether the process needs refinement or additional support.",
+                  "revisit_or_stop_if": "If the escalation huddles consistently result in positive outcomes and improved communication, they can be continued. However, if they become a burden or do not lead to significant improvements, alternative approaches may be warranted.",
+                  "revisit_after_days": 21,
+                  "trust_label": "Suggested"
+                },
+                {
+                  "option_id": "O3",
+                  "title": "Monitor and analyze",
+                  "type": "Learn more",
+                  "description": "Continue monitoring the pattern of wait times and bed availability for CTAS 1 and 2 patients. Analyze the data to identify any additional contributing factors or trends.",
+                  "evidence_ids": [],
+                  "evidence_strength": "None",
+                  "local_fit": "No library evidence",
+                  "possible_pressure_transfer": "This option does not directly shift pressure to any specific role. However, it may provide valuable insights that can inform future process adjustments or policy reviews.",
+                  "roles_to_involve": [
+                    "Data analysts",
+                    "Quality improvement team"
+                  ],
+                  "how_we_would_know": "Regularly review the data and analyze any emerging patterns or correlations. If additional factors or trends are identified, further investigation or action may be warranted.",
+                  "revisit_or_stop_if": "If the monitoring and analysis reveal consistent patterns or significant issues, it may be time to implement more targeted interventions. If the situation stabilizes or improves, the monitoring can be adjusted or paused.",
+                  "revisit_after_days": 28,
+                  "trust_label": "Suggested"
+                }
+              ],
+              "recommendation": {
+                "leading_option_id": "O1",
+                "rationale": "Adjusting bed allocation is a direct response to the observed pattern of longer wait times for CTAS 1 and 2 patients. While evidence strength is low, it provides a practical starting point for addressing the issue.",
+                "would_change_if": "If the pattern of longer wait times is found to be primarily driven by staff availability or patient acuity, rather than bed allocation, the focus of the recommendation may shift towards addressing those specific factors.",
+                "confidence": "Medium",
+                "trust_label": "Suggested"
+              },
+              "suggested_reviewers": [
+                {
+                  "role": "Triage RN",
+                  "why": "To provide insights on the feasibility and impact of the recommended process adjustments, as well as to offer suggestions for improvement based on their front-line experience."
+                },
+                {
+                  "role": "Physician lead",
+                  "why": "To offer perspective on the effectiveness of the proposed adjustments and to ensure alignment with clinical priorities and workflow."
+                },
+                {
+                  "role": "Quality improvement team",
+                  "why": "To provide expertise in data analysis and process improvement, ensuring that any adjustments are evidence-based and sustainable."
+                }
+              ]
+            },
+            "card": {
+              "card_title": "Possible pattern: Longer waits after rooming",
+              "noticed": "Threadline noticed that patients waited longer after rooming when bed occupancy was high and physician pace slowed.",
+              "why_it_may_matter": "One patient expressed strong frustration after an 85-minute wait.",
+              "possible_options": [
+                "Adjust bed allocation",
+                "Implement escalation huddles",
+                "Monitor and analyze"
+              ],
+              "evidence_badge": "Based on 6 records: EMR flow export, complaint, incident report",
+              "confidence": "Medium",
+              "question": "Does this match what you see on shift?"
+            }
+          },
+          "log": [
+            {
+              "step": "analysis",
+              "type": "adjusted",
+              "detail": "policy_practice_gap: the quote \"immediate access\" is too short; extended to its whole sentence in HC-POL-CTAS-ESC: \"Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival.\" (no retry)",
+              "time": "2026-11-26T18:58:13.273Z"
+            },
+            {
+              "step": "options",
+              "type": "adjusted",
+              "detail": "rationale: 3 sentences; shortened to the first 2 (no retry)",
+              "time": "2026-11-26T19:00:29.711Z"
+            },
+            {
+              "step": "reviewCard",
+              "type": "adjusted",
+              "detail": "evidence_badge \"Based on 11 records: Observed\" → \"Based on 6 records: EMR flow export, complaint, incident report\"",
+              "time": "2026-11-26T19:01:27.598Z"
+            }
+          ],
+          "meta": {
+            "domain": "Healthcare",
+            "pattern_type": "Rooming during slow physician pace",
+            "location": "Synthetic UCC A",
+            "windows": [
+              {
+                "start": "2026-09-20T15:00",
+                "end": "2026-09-20T18:00"
+              }
+            ],
+            "source_ids": [
+              "HC-FLOW-20260920-1500",
+              "HC-FLOW-20260920-1600",
+              "HC-FLOW-20260920-1700",
+              "HC-FLOW-20260920-1800",
+              "HC-CMP-4471",
+              "HC-INC-99102",
+              "HC-CMP-4480",
+              "HC-INC-99110",
+              "HC-CMP-4475",
+              "HC-POL-CTAS-ESC"
+            ],
+            "verification": {
+              "findings_checked": 10,
+              "findings_verified": 10,
+              "findings_removed": [],
+              "fixed_on_retry": 0,
+              "findings_labels_corrected": 0,
+              "policy_quote": "verified",
+              "analysis": {
+                "claims_checked": 5,
+                "claims_verified": 5,
+                "claims_removed": [],
+                "labels_corrected": 0
+              },
+              "map": {
+                "nodes_checked": 8,
+                "nodes_verified": 8,
+                "nodes_removed": [],
+                "labels_corrected": 0
+              },
+              "card": "verified",
+              "wording": {
+                "checked": 10,
+                "replaced": [],
+                "removed": []
+              },
+              "windows": {
+                "total": 1,
+                "cited": 1,
+                "uncited": []
+              },
+              "rationale": "shortened",
+              "learn_more": "not checked",
+              "safety_not_fit": {
+                "asked": 0,
+                "left": []
+              },
+              "safety_left_out": {
+                "asked": 0,
+                "left": []
+              },
+              "confidence": {
+                "first": "Medium",
+                "model": "Medium",
+                "supported": "Medium"
+              },
+              "policy_quote_extended": {
+                "from": "immediate access",
+                "to": "Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival."
+              }
+            },
+            "meaning": {
+              "asked": 0,
+              "contradictions": [],
+              "causes": [],
+              "one_as_many": [],
+              "roles_inferred": []
+            },
+            "safety_conditions": [
+              {
+                "id": "no_monitored_bed_acute",
+                "label": "No monitored bed for a CTAS 1 or 2 arrival",
+                "source_ids": [
+                  "HC-INC-99102"
+                ]
+              },
+              {
+                "id": "long_wait_after_rooming",
+                "label": "Waits after rooming over 60 minutes",
+                "source_ids": [
+                  "HC-FLOW-20260920-1500",
+                  "HC-FLOW-20260920-1600",
+                  "HC-FLOW-20260920-1700",
+                  "HC-FLOW-20260920-1800"
+                ]
+              }
+            ],
+            "placeholder_evidence": true
+          }
+        },
+        {
+          "time": "2026-11-26T19:08:59.943Z",
+          "steps": {
+            "pattern": {
+              "vignette_id": "VIG-2023-1",
+              "domain": "Healthcare",
+              "pattern_type": "Rooming during slow physician pace",
+              "location": "Synthetic UCC A",
+              "time_window": "2026-09-20 15:00 to 18:00; 2026-09-22 14:00 to 16:00",
+              "pattern_statement": "Records suggest that when bed occupancy is high and physicians are slow to see patients, rooming continues, leading to long waits after rooming and no monitored bed for a CTAS 1 or 2 arrival.",
+              "supporting_evidence": [
+                {
+                  "source_id": "HC-FLOW-20260920-1500",
+                  "trust_label": "Observed",
+                  "finding": "bed occupancy above 90%",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "bed_occupancy",
+                      "value": 0.93
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1500",
+                  "trust_label": "Observed",
+                  "finding": "room-to-physician time above 45 minutes",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 76
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1600",
+                  "trust_label": "Observed",
+                  "finding": "room-to-physician time above 45 minutes",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 90
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1700",
+                  "trust_label": "Observed",
+                  "finding": "room-to-physician time above 45 minutes",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 96
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1800",
+                  "trust_label": "Observed",
+                  "finding": "room-to-physician time above 45 minutes",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 90
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260922-1400",
+                  "trust_label": "Observed",
+                  "finding": "room-to-physician time above 45 minutes",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 66
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260922-1500",
+                  "trust_label": "Observed",
+                  "finding": "room-to-physician time above 45 minutes",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 78
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260922-1600",
+                  "trust_label": "Observed",
+                  "finding": "room-to-physician time above 45 minutes",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 84
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-CMP-4471",
+                  "trust_label": "Observed",
+                  "finding": "waits after rooming over 60 minutes",
+                  "quote": "Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.",
+                  "record_values": []
+                },
+                {
+                  "source_id": "HC-INC-99102",
+                  "trust_label": "Observed",
+                  "finding": "no monitored bed for a CTAS 1 or 2 arrival",
+                  "quote": "Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.",
+                  "record_values": []
+                }
+              ],
+              "possible_vignette": {
+                "situation": "Bed occupancy is high and physicians are slow to see patients.",
+                "what_appears_to_happen": "Despite the slow pace of physicians, rooming continues. This leads to long waits after rooming and a lack of monitored beds for critical patients.",
+                "observed_effects": "Patients experience frustration due to extended waits, and critical patients may not receive the necessary level of monitoring."
+              },
+              "evidence_that_does_not_fit": [
+                "HC-CMP-4480",
+                "HC-INC-99110",
+                "HC-CMP-4475"
+              ],
+              "confidence": "Medium",
+              "confidence_reason": "Two source types agree across multiple time windows."
+            },
+            "analysis": {
+              "vignette_id": "VIG-2023-1",
+              "policy_practice_gap": {
+                "policy_source_id": "HC-POL-CTAS-ESC",
+                "policy_quote": "Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival.",
+                "what_policy_expects": "CTAS 1 or 2 patients to have immediate access to a monitored bed",
+                "what_records_suggest": "CTAS 1 or 2 patients may not have immediate access to a monitored bed due to high bed occupancy and slow physician response",
+                "confidence": "Medium"
+              },
+              "contributing_conditions": [
+                {
+                  "condition": "High bed occupancy",
+                  "source_ids": [
+                    "HC-FLOW-20260920-1500",
+                    "HC-FLOW-20260922-1400",
+                    "HC-FLOW-20260922-1500",
+                    "HC-FLOW-20260922-1600"
+                  ],
+                  "trust_label": "Observed"
+                },
+                {
+                  "condition": "Slow physician response",
+                  "source_ids": [
+                    "HC-FLOW-20260920-1500",
+                    "HC-FLOW-20260920-1600",
+                    "HC-FLOW-20260920-1700",
+                    "HC-FLOW-20260920-1800",
+                    "HC-FLOW-20260922-1400",
+                    "HC-FLOW-20260922-1500",
+                    "HC-FLOW-20260922-1600"
+                  ],
+                  "trust_label": "Observed"
+                }
+              ],
+              "compounding_factors": [
+                "Long waits after rooming",
+                "Lack of monitored beds for critical patients"
+              ],
+              "pressure_map": [
+                {
+                  "role": "Physicians",
+                  "pressure_carried": "Slow response",
+                  "shifting_to": "Triage RN",
+                  "source_ids": [
+                    "HC-INC-99102"
+                  ],
+                  "trust_label": "Inferred"
+                },
+                {
+                  "role": "Triage RN",
+                  "pressure_carried": "No available monitored bed",
+                  "shifting_to": "Physicians",
+                  "source_ids": [
+                    "HC-INC-99102"
+                  ],
+                  "trust_label": "Observed"
+                },
+                {
+                  "role": "Patients",
+                  "pressure_carried": "Frustration due to long waits",
+                  "shifting_to": "Physicians, Triage RN",
+                  "source_ids": [
+                    "HC-CMP-4471"
+                  ],
+                  "trust_label": "Observed"
+                }
+              ],
+              "alternative_explanations": [
+                "The slow physician response could be due to a high volume of patients or other factors beyond their control.",
+                "The lack of monitored beds may be a result of a shortage of resources or a temporary surge in demand."
+              ],
+              "open_questions": [
+                "What specific challenges do physicians face that contribute to their slow response?",
+                "Are there any systemic issues or resource constraints that impact the availability of monitored beds?",
+                "How can the facility better manage patient flow to prevent long waits and ensure timely access to monitored beds?"
+              ],
+              "graph": {
+                "nodes": [
+                  {
+                    "id": "HC-POL-CTAS-ESC",
+                    "label": "Policy: CTAS Escalation",
+                    "node_type": "policy",
+                    "trust_label": "Authoritative",
+                    "source_ids": [
+                      "HC-POL-CTAS-ESC"
+                    ]
+                  },
+                  {
+                    "id": "HC-CMP-4471",
+                    "label": "Complaint: Long Waits",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-CMP-4471"
+                    ]
+                  },
+                  {
+                    "id": "HC-INC-99102",
+                    "label": "Incident: No Monitored Bed",
+                    "node_type": "evidence",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-INC-99102"
+                    ]
+                  },
+                  {
+                    "id": "Physicians",
+                    "label": "Physicians",
+                    "node_type": "role",
+                    "trust_label": "Inferred",
+                    "source_ids": []
+                  },
+                  {
+                    "id": "Triage RN",
+                    "label": "Triage RN",
+                    "node_type": "role",
+                    "trust_label": "Inferred",
+                    "source_ids": []
+                  },
+                  {
+                    "id": "Patients",
+                    "label": "Patients",
+                    "node_type": "role",
+                    "trust_label": "Inferred",
+                    "source_ids": []
+                  }
+                ],
+                "edges": [
+                  {
+                    "source": "HC-POL-CTAS-ESC",
+                    "target": "Physicians",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-POL-CTAS-ESC",
+                    "target": "Triage RN",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-POL-CTAS-ESC",
+                    "target": "Patients",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Physicians",
+                    "target": "HC-CMP-4471",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Physicians",
+                    "target": "HC-INC-99102",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Triage RN",
+                    "target": "HC-INC-99102",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Patients",
+                    "target": "HC-CMP-4471",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Physicians",
+                    "target": "Triage RN",
+                    "relationship": "shifts pressure to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Triage RN",
+                    "target": "Physicians",
+                    "relationship": "shifts pressure to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Patients",
+                    "target": "Physicians",
+                    "relationship": "shifts pressure to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "Patients",
+                    "target": "Triage RN",
+                    "relationship": "shifts pressure to",
+                    "weight": 1,
+                    "inferred": false
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "evidence_id": "EV-HC-002",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Protecting reserve monitored beds for acute arrivals",
+                "source_type": "Guideline",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: protecting reserve monitored beds for acute arrivals. This placeholder states no findings.",
+                "applies_when": [
+                  "no monitored bed for acute arrival",
+                  "high bed occupancy",
+                  "CTAS 1 or 2 arrival"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-HC-003",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Matching rooming pace to clinician capacity",
+                "source_type": "Primary study",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: matching rooming pace to clinician capacity. This placeholder states no findings.",
+                "applies_when": [
+                  "rooming continues while physician pace slows",
+                  "bed occupancy above 90%",
+                  "room allocation"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-HC-004",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Communicating expected waits to patients after rooming",
+                "source_type": "Systematic review",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: communicating expected waits to patients after rooming. This placeholder states no findings.",
+                "applies_when": [
+                  "long wait after rooming",
+                  "patient complaint about waiting"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-HC-001",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Escalation huddles triggered by wait-time thresholds",
+                "source_type": "Expert consensus",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: escalation huddles triggered by wait-time thresholds. This placeholder states no findings.",
+                "applies_when": [
+                  "room-to-physician wait above threshold",
+                  "slow physician pace",
+                  "waiting room surge"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              }
+            ],
+            "options": {
+              "vignette_id": "VIG-2023-1",
+              "options": [
+                {
+                  "option_id": "O1",
+                  "title": "Learn more about slow physician response",
+                  "type": "Learn more",
+                  "description": "Investigate the root causes of slow physician response, including potential challenges and resource constraints.",
+                  "evidence_ids": [
+                    "EV-HC-001"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "This option aligns with local concerns about physician response times and can help identify specific challenges they face.",
+                  "possible_pressure_transfer": "If the investigation reveals systemic issues, pressure may shift to the administrative team to address resource allocation and workflow optimization.",
+                  "roles_to_involve": [
+                    "Physicians",
+                    "Administrative team"
+                  ],
+                  "how_we_would_know": "By understanding the factors contributing to slow response, we can develop targeted strategies to improve physician efficiency and patient flow.",
+                  "revisit_or_stop_if": "If the investigation reveals no significant issues or if the identified challenges are beyond our control.",
+                  "revisit_after_days": 14,
+                  "trust_label": "Suggested"
+                },
+                {
+                  "option_id": "O2",
+                  "title": "Explore monitored bed availability",
+                  "type": "Learn more",
+                  "description": "Conduct a comprehensive review of monitored bed availability, including resource allocation and demand patterns, to identify potential gaps or areas for improvement.",
+                  "evidence_ids": [
+                    "EV-HC-002"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "This option addresses the concern of limited monitored bed availability, which is a critical factor in ensuring timely access for CTAS 1 or 2 patients.",
+                  "possible_pressure_transfer": "If the review highlights a shortage of resources, pressure may shift to the supply chain team to explore options for increasing monitored bed capacity.",
+                  "roles_to_involve": [
+                    "Nursing leadership",
+                    "Supply chain team"
+                  ],
+                  "how_we_would_know": "By understanding the dynamics of monitored bed availability, we can develop strategies to optimize resource allocation and ensure timely access for critical patients.",
+                  "revisit_or_stop_if": "If the review indicates no significant gaps or if the identified issues are beyond our control.",
+                  "revisit_after_days": 21,
+                  "trust_label": "Suggested"
+                },
+                {
+                  "option_id": "O3",
+                  "title": "Adjust rooming practices",
+                  "type": "Process adjustment",
+                  "description": "Implement a process to match the pace of rooming to the capacity of available clinicians, ensuring a more balanced workflow and reducing the risk of long waits.",
+                  "evidence_ids": [
+                    "EV-HC-003"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "This option directly addresses the issue of long waits after rooming, which can contribute to patient frustration and impact overall flow.",
+                  "possible_pressure_transfer": "Pressure may shift to the nursing leadership team to ensure effective coordination between rooming and clinician availability.",
+                  "roles_to_involve": [
+                    "Nursing leadership",
+                    "Frontline nursing staff"
+                  ],
+                  "how_we_would_know": "By adjusting rooming practices, we can reduce wait times and improve the overall patient experience, leading to a more efficient flow.",
+                  "revisit_or_stop_if": "If the adjusted practices do not lead to a significant reduction in wait times or if other factors beyond our control continue to impact flow.",
+                  "revisit_after_days": 30,
+                  "trust_label": "Suggested"
+                }
+              ],
+              "recommendation": {
+                "leading_option_id": "O3",
+                "rationale": "While all options are valid, O3 stands out as it directly addresses the issue of long waits after rooming, which is a key contributor to patient frustration and flow disruptions. By adjusting rooming practices, we can potentially improve the overall patient experience and efficiency, which aligns with our local goals.",
+                "would_change_if": "If further investigation reveals that the root causes of slow physician response or monitored bed availability issues have a significant impact on flow, we may need to adjust our focus accordingly.",
+                "confidence": "Medium",
+                "trust_label": "Suggested"
+              },
+              "suggested_reviewers": [
+                {
+                  "role": "Nursing leadership",
+                  "why": "Nursing leadership can provide valuable insights into the feasibility and potential impact of the recommended options, especially those related to rooming practices and patient flow."
+                },
+                {
+                  "role": "Administrative team",
+                  "why": "The administrative team can offer perspectives on resource allocation and potential solutions for addressing physician response times and monitored bed availability."
+                }
+              ]
+            },
+            "card": {
+              "card_title": "Possible pattern: Long waits after rooming",
+              "noticed": "Threadline noticed long waits after rooming when bed occupancy is high and physicians are slow.",
+              "why_it_may_matter": "Patients may experience frustration and critical patients may not receive monitoring.",
+              "possible_options": [
+                "Learn about slow physician response",
+                "Explore monitored bed availability",
+                "Adjust rooming practices"
+              ],
+              "evidence_badge": "Based on 9 records: EMR flow export, complaint, incident report",
+              "confidence": "Medium",
+              "question": "Does this match what you see on shift?"
+            }
+          },
+          "log": [
+            {
+              "step": "analysis",
+              "type": "adjusted",
+              "detail": "policy_practice_gap: the quote \"immediate access\" is too short; extended to its whole sentence in HC-POL-CTAS-ESC: \"Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival.\" (no retry)",
+              "time": "2026-11-26T19:05:55.978Z"
+            },
+            {
+              "step": "analysis",
+              "type": "adjusted",
+              "detail": "pressure_map: role \"Physicians\": trust_label \"Observed\" → \"Inferred\" (no record it cites names this role)",
+              "time": "2026-11-26T19:05:55.979Z"
+            },
+            {
+              "step": "analysis",
+              "type": "adjusted",
+              "detail": "graph.nodes: \"Physicians\": trust_label \"Experiential\" → \"Inferred\" (from the records it cites)",
+              "time": "2026-11-26T19:05:55.979Z"
+            },
+            {
+              "step": "analysis",
+              "type": "adjusted",
+              "detail": "graph.nodes: \"Triage RN\": trust_label \"Experiential\" → \"Inferred\" (from the records it cites)",
+              "time": "2026-11-26T19:05:55.979Z"
+            },
+            {
+              "step": "analysis",
+              "type": "adjusted",
+              "detail": "graph.nodes: \"Patients\": trust_label \"Experiential\" → \"Inferred\" (from the records it cites)",
+              "time": "2026-11-26T19:05:55.979Z"
+            },
+            {
+              "step": "reviewCard",
+              "type": "problems",
+              "detail": "The card has 88 words; the limit is 80 across all text fields. Shorten it.",
+              "attempt": 1,
+              "time": "2026-11-26T19:08:46.168Z"
+            },
+            {
+              "step": "reviewCard",
+              "type": "adjusted",
+              "detail": "evidence_badge \"Based on 11 records: Observed\" → \"Based on 9 records: EMR flow export, complaint, incident report\"",
+              "time": "2026-11-26T19:08:59.943Z"
+            },
+            {
+              "step": "wording",
+              "type": "adjusted",
+              "detail": "pattern_statement: states a cause (\"leading to\"); the records show these happened together (flagged, kept as written)",
+              "time": "2026-11-26T19:08:59.943Z"
+            },
+            {
+              "step": "wording",
+              "type": "adjusted",
+              "detail": "possible_vignette.what_appears_to_happen: states a cause (\"leads to\"); the records show these happened together (flagged, kept as written)",
+              "time": "2026-11-26T19:08:59.943Z"
+            },
+            {
+              "step": "wording",
+              "type": "adjusted",
+              "detail": "possible_vignette.observed_effects: states a cause (\"due to\"); the records show these happened together (flagged, kept as written)",
+              "time": "2026-11-26T19:08:59.943Z"
+            }
+          ],
+          "meta": {
+            "domain": "Healthcare",
+            "pattern_type": "Rooming during slow physician pace",
+            "location": "Synthetic UCC A",
+            "windows": [
+              {
+                "start": "2026-09-20T15:00",
+                "end": "2026-09-20T18:00"
+              },
+              {
+                "start": "2026-09-22T14:00",
+                "end": "2026-09-22T16:00"
+              }
+            ],
+            "source_ids": [
+              "HC-FLOW-20260920-1500",
+              "HC-FLOW-20260920-1600",
+              "HC-FLOW-20260920-1700",
+              "HC-FLOW-20260920-1800",
+              "HC-FLOW-20260922-1400",
+              "HC-FLOW-20260922-1500",
+              "HC-FLOW-20260922-1600",
+              "HC-CMP-4471",
+              "HC-INC-99102",
+              "HC-CMP-4480",
+              "HC-INC-99110",
+              "HC-CMP-4475",
+              "HC-POL-CTAS-ESC"
+            ],
+            "verification": {
+              "findings_checked": 10,
+              "findings_verified": 10,
+              "findings_removed": [],
+              "fixed_on_retry": 0,
+              "findings_labels_corrected": 0,
+              "policy_quote": "verified",
+              "analysis": {
+                "claims_checked": 5,
+                "claims_verified": 5,
+                "claims_removed": [],
+                "labels_corrected": 1
+              },
+              "map": {
+                "nodes_checked": 6,
+                "nodes_verified": 6,
+                "nodes_removed": [],
+                "labels_corrected": 3
+              },
+              "card": "verified",
+              "wording": {
+                "checked": 11,
+                "replaced": [],
+                "removed": []
+              },
+              "windows": {
+                "total": 2,
+                "cited": 2,
+                "uncited": []
+              },
+              "rationale": "ok",
+              "learn_more": "not checked",
+              "safety_not_fit": {
+                "asked": 0,
+                "left": []
+              },
+              "safety_left_out": {
+                "asked": 0,
+                "left": []
+              },
+              "confidence": {
+                "first": "Medium",
+                "model": "Medium",
+                "supported": "Medium"
+              },
+              "policy_quote_extended": {
+                "from": "immediate access",
+                "to": "Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival."
+              }
+            },
+            "meaning": {
+              "asked": 0,
+              "contradictions": [],
+              "causes": [
+                {
+                  "field": "pattern_statement",
+                  "sentence": "Records suggest that when bed occupancy is high and physicians are slow to see patients, rooming continues, leading to long waits after rooming and no monitored bed for a CTAS 1 or 2 arrival.",
+                  "words": [
+                    "leading to"
+                  ]
+                },
+                {
+                  "field": "possible_vignette.what_appears_to_happen",
+                  "sentence": "This leads to long waits after rooming and a lack of monitored beds for critical patients.",
+                  "words": [
+                    "leads to"
+                  ]
+                },
+                {
+                  "field": "possible_vignette.observed_effects",
+                  "sentence": "Patients experience frustration due to extended waits, and critical patients may not receive the necessary level of monitoring.",
+                  "words": [
+                    "due to"
+                  ]
+                }
+              ],
+              "one_as_many": [],
+              "roles_inferred": [
+                {
+                  "role": "Physicians",
+                  "from": "Observed",
+                  "source_ids": [
+                    "HC-INC-99102"
+                  ]
+                }
+              ]
+            },
+            "safety_conditions": [
+              {
+                "id": "no_monitored_bed_acute",
+                "label": "No monitored bed for a CTAS 1 or 2 arrival",
+                "source_ids": [
+                  "HC-INC-99102"
+                ]
+              },
+              {
+                "id": "long_wait_after_rooming",
+                "label": "Waits after rooming over 60 minutes",
+                "source_ids": [
+                  "HC-FLOW-20260920-1500",
+                  "HC-FLOW-20260920-1600",
+                  "HC-FLOW-20260920-1700",
+                  "HC-FLOW-20260920-1800",
+                  "HC-FLOW-20260922-1400",
+                  "HC-FLOW-20260922-1500",
+                  "HC-FLOW-20260922-1600"
+                ]
+              }
+            ],
+            "placeholder_evidence": true
+          }
+        }
+      ],
+      "context_notes": [],
+      "rejections": [],
+      "information_requests": [],
+      "decision": null,
+      "outcome": null,
+      "notification": null,
+      "history": [
+        {
+          "time": "2026-11-26T19:01:27.598Z",
+          "status": "Inferred",
+          "by": "Threadline",
+          "note": "Noticed from EHR_Flow_2026-09-20.csv, Complaint_4471.json, RLDatix_Report_99102.json, HC_Eval_Extra_2026-09-20.json"
+        },
+        {
+          "time": "2026-11-26T19:01:27.598Z",
+          "status": "Flagged",
+          "by": "Threadline",
+          "note": "Medium or higher confidence with a safety-relevant condition"
+        },
+        {
+          "time": "2026-11-26T19:08:59.943Z",
+          "status": "Flagged",
+          "by": "Threadline",
+          "type": "update",
+          "note": "New records from EHR_Flow_2026-09-22.csv; analysis re-run; confidence Medium → Medium"
+        }
+      ]
+    }
+  ]
+}
