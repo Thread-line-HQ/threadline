@@ -26,6 +26,7 @@ import {
   setTraces, relatedThreads as relatedSignalThreads, signalsRole, addTraceFinding,
 } from "./signals-ui.js";
 import { recordFileAsText } from "./records.js";
+import { plainTimes } from "./signalsFormat.js";
 import { marked } from "./vendor/marked.esm.js";
 import DOMPurify from "./vendor/purify.es.mjs";
 
@@ -397,9 +398,12 @@ const existingCitations = (citations) =>
 marked.setOptions({ breaks: true }); // a single line break in the reply stays a line break
 
 function showFormatted(element, text, citations, numberOf) {
+  // Record timestamps the AI copies ("2026-09-20T16:10") read as "Sep 20, 4:10 pm", as in
+  // Signals. Display only: the saved reply and the export keep the AI's exact words.
   let markdown = tidyCodeFences(text);
   // Swap citations for placeholders that survive Markdown and cleaning…
   if (citations) markdown = replaceCitations(markdown, citations, (n) => `⟦${n}⟧`);
+  markdown = plainTimes(markdown);
   let html = DOMPurify.sanitize(marked.parse(markdown), { FORBID_TAGS: ["img", "style", "form", "input"] });
   // …then turn the placeholders into citation buttons.
   html = html.replace(/⟦(\d+)⟧/g, (_, n) => {

@@ -603,8 +603,10 @@ function actionsPanel(thread, at) {
   if (actions.length || note) {
     const mine = actions.some((a) => a.primary);
     side.classList.add(mine ? "is-your-move" : "is-waiting");
+    // A closed or not-confirmed Thread is nobody's turn: say what it is, not "not your turn yet".
+    const waiting = isOpen(thread) ? "Not your turn yet" : thread.status;
     side.append(text("div", "tp-actions-label", mine ? `Your move, as ${role}`
-      : actions.length ? `Not your turn yet. As ${role}, you can still:` : `Not your turn yet, as ${role}`));
+      : actions.length ? `${waiting}. As ${role}, you can still:` : `${waiting}, as ${role}`));
   }
   if (actions.length) {
     const row = document.createElement("div");
@@ -937,11 +939,14 @@ function chartAndQuotes(thread) {
     const top = document.createElement("div");
     top.className = "tp-quote-top";
     top.append(text("span", "tp-quote-kind", q.kind), text("span", "tp-quote-when", q.when));
+    // Both tags: Safety-relevant says what kind of record it is, the trust label how it is known.
+    // (Showing only the first made the incident read "Observed" here but not elsewhere.)
     if (q.safety) {
       const tag = text("span", "tag tag-inferred", "Safety-relevant");
-      tag.title = "Matches a safety condition in the domain rules, checked by code.";
+      tag.title = "The kind of record: it matches a safety condition in the domain rules, checked by code. The tag beside it is how the finding is known.";
       top.append(tag);
-    } else top.append(trustTag(q.trust_label));
+    }
+    top.append(trustTag(q.trust_label));
     // The card opens the whole record the quote came from (the button is the same action, for the keyboard).
     const more = text("button", "text-button tp-quote-more", "Show the full record ›");
     more.type = "button";

@@ -1,4 +1,4 @@
-# Threadline status (2026-11-25)
+# Threadline status (2026-11-26)
 
 A one-page summary for picking the work back up.
 
@@ -26,6 +26,38 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
+
+**App walkthrough done (2026-11-26, issue 10).** The Mac app, built from `main` at `4e8e68c`,
+Ollama 0.40.18, Command R; 511 tests pass. The founder's earlier test Threads were moved aside
+first (to `backup-before-walkthrough-2026-11-26` in the app's data folder; left there, founder's
+decision), so the list started empty. Claude saw and clicked the window; the founder typed and
+changed roles.
+
+| Step | Result |
+| --- | --- |
+| 3.1 Run benchmark packs | Both Threads in about 14 minutes (the guide says 20 to 30). No retries; nothing ran on |
+| 3.2 The list | Each: Flagged for review, Medium, 1 occasion, Your move |
+| 3.3 Healthcare page | Both quotes exact, "quote verified"; 7 of 7 findings, 4 of 4 claims, 7 of 7 map nodes checked; nothing removed; policy wording verified (its too-short quote extended to the whole sentence); All findings show each quote or flow value |
+| 3.4 Test flow file, Check now | 2 occasions (Sep 20 and Sep 22) in about 8 minutes, no retries |
+| 3.5 Decision path | All six stages, Flagged to Closed; the right role could act each time, the other saw "Not your turn yet" |
+| 3.6 Trace and Signals | Trace opened with the 4 records; the answer matched the complaint and its citation opened the passage; the finding showed under "Context from staff" with "From Trace", the Traced tag and both Activity entries appeared |
+
+The wording check in practice: the first healthcare run had 3 causes stated as fact ("leading
+to long waits"), flagged and kept; after the new flow file the model hedged by itself ("may
+wait"), 0 flagged; one pressure-map role ("Physician lead") was relabelled Inferred. Seven small
+screen points, none broken, are in next step 3.
+
+**Scorecard `docs/eval/2026-11-26` (code `4e8e68c`, Ollama 0.40.18, 3 runs per pack): every run
+passed.** Against `2026-11-25-2`: hard passes healthcare 3 of 3 (3 of 3), update 3 of 3 (3 of 3),
+energy **3 of 3** (2 of 3). Retries per run 0.7 (0.0), 0.7 (1.3), 1.0 (1.5). Seconds per run 589
+(468), 487 (631), energy 707 (802 without the stuck run). No step errors; no answer ran on (the
+cap from issue 16 was never needed); no "Learn more" retry failure (issue 15). Wording check:
+causes stated as fact 3 sentences in 1 of 3 healthcare runs (11 in 3 of 3 before), 9 in the
+update (10), 6 in energy (5); one record written as many once in energy ("crews began", as
+before); one role relabelled Inferred (update); nothing contradicted. Soft check: the update's
+pattern statement described only the first time window in 3 of 3 runs (the same as before). Started from a separate
+copy of `main` while the screen fixes were made on another branch (light work only; the Mac app
+wasn't rebuilt until it finished).
 
 **Branch `runaway-answer-cap` (issue 16), merged 2026-11-25 with the founder's approval:** every
 Signals answer (one with a JSON format) is capped at 8,192 tokens (`src/model.js`), about twice
@@ -583,8 +615,10 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    own value. Never the same finding twice, and the records going in have no repeats. The
    screens list each record once where they list records. No change.
 9. **Numbers by reference:** not yet clearly better on this model. It stays off.
-10. **App walkthrough** (step 3 of `docs/TESTING-ON-MAC.md`) hasn't been done yet. The guide
-    was rewritten to the current screens on 2026-11-25 (branch `walkthrough-guide`).
+10. ~~**App walkthrough**~~ **Done** (2026-11-26), on `main` at `4e8e68c`, with the founder at
+    the keyboard: steps 3.1 to 3.6 of `docs/TESTING-ON-MAC.md` all worked. Results in the entry
+    at the top. Seven small screen points came out of it (none broke anything); they are listed
+    there and in next step 3.
 11. ~~**Good-catch report cited as support**~~ **Fixed** by `f98c201`. In `2026-11-05-2` the
     model cited EN-INC-20260920-06 in all 3 energy runs for "Work started before zero-energy
     verification"; the record says the crew did not begin work until sign-off was complete. The
@@ -707,7 +741,7 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     was repeating wasn't saved, so why it looped isn't known. **Fixed on branch
     `runaway-answer-cap`, merged 2026-11-25:** a length cap, one fresh retry, and the last words
     logged. If it happens again, the log shows what ran on; then the cause can be fixed. Ollama
-    has an update waiting (0.40.16 → 0.40.18); not known to help, to install from its menu.
+    was updated to 0.40.18 on 2026-11-26 (not known to help).
 
 ## Next steps
 
@@ -722,8 +756,25 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    repository again. Done 2026-11-25: the check-function stand-ins (branch
    `web-check-stand-ins`, merged); the sample names are invented (founder). Still open: whether to rerun the healthcare scorecard (one pack run came back Low on
    2026-11-24; see issue 14).
-3. Still not done: the app walkthrough (issue 10). The guide (`docs/TESTING-ON-MAC.md`) now
-   matches the current screens (rewritten 2026-11-25, branch `walkthrough-guide`). It needs about
-   35 to 45 minutes of model time, with the founder at the keyboard.
-4. Issue 16: install the Ollama update (0.40.18) from its menu-bar icon; in the next scorecards,
-   watch for "Answer ran on and was stopped" and read the logged last words if it appears.
+3. The app walkthrough (issue 10) is done (2026-11-26). Small screen points it found, for the
+   founder to choose from (screen files, on the allowed list, except where noted):
+   (a) a closed Thread still says "Not your turn yet" above Reopen Thread;
+   (b) a Trace answer shows a record's timestamp as "2026-09-20T16:10", not "Sep 20, 4:10 pm"
+   (Trace is `src/app.js`, protected);
+   (c) after Back to Sources, the line from the citation to its passage stays on screen;
+   (d) the incident is labelled Safety-relevant in "In the records' own words" and Observed in
+   All findings (perhaps intended: one is the kind of record, the other the trust label);
+   (e) Trace attaches the Thread's records but not the policy it quotes (perhaps by design);
+   (f) no confirmation seen in Trace after "Add to the Thread" (the finding was saved);
+   (g) once, the window went back to Trace after a click in Signals; not reproduced.
+   **Branch `screen-fixes` (2026-11-26, founder's choice; `src/app.js` for (b) only, founder's
+   approval):** (a) a closed or not-confirmed Thread now says "Closed. As Manager, you can
+   still:"; (b) Trace answers show record timestamps as "Sep 20, 4:10 pm" (display only, using
+   the Signals wording; the saved reply and the export keep the model's words); (d) the quote
+   card shows Safety-relevant and the trust label side by side, with a tooltip saying which is
+   which. Not changed, as not bugs: (c) the line is redrawn on the next animation frame, which
+   macOS pauses for a window behind others, the way Claude was clicking it; it was gone once
+   the founder used the window. (f) a 3-second "Added to the Thread as context" message already
+   exists; Claude looked a minute later. (e) and (g) left as they are.
+4. Issue 16: Ollama is on 0.40.18 (2026-11-26). No answer ran on in `2026-11-26` (9 runs). Keep
+   watching for "Answer ran on and was stopped" and read the logged last words if it appears.
