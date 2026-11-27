@@ -75,6 +75,25 @@ export function plainTimes(text, now = new Date()) {
   });
 }
 
+// Markdown that must stay exactly as written: code blocks, `inline code`, link addresses
+// ("](…)", "<https://…>") and bare web addresses.
+const KEEP_AS_WRITTEN = /```[\s\S]*?(?:```|$)|`[^`\n]*`|\]\([^)\s]*\)|<https?:\/\/[^>\s]*>|https?:\/\/[^\s)>\]]+/g;
+
+/**
+ * plainTimes for Markdown (Trace answers): the same plain-words dates, but code and link
+ * addresses are left as written, so a date inside a web address can't break the link.
+ */
+export function plainTimesInMarkdown(markdown, now = new Date()) {
+  if (typeof markdown !== "string") return "";
+  let out = "";
+  let at = 0;
+  for (const m of markdown.matchAll(KEEP_AS_WRITTEN)) {
+    out += plainTimes(markdown.slice(at, m.index), now) + m[0];
+    at = m.index + m[0].length;
+  }
+  return out + plainTimes(markdown.slice(at), now);
+}
+
 /**
  * When the Thread last changed in the app: "Updated 2 hours ago". Minutes and hours for
  * today's changes, days for the last week, then the date.

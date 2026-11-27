@@ -20,20 +20,22 @@
     },
     "contributing_conditions": {
       "type": "array",
+      "maxItems": 10,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["condition", "source_ids", "trust_label"],
         "properties": {
           "condition": { "type": "string" },
-          "source_ids": { "type": "array", "items": { "type": "string" } },
+          "source_ids": { "type": "array", "maxItems": 24, "items": { "type": "string" } },
           "trust_label": { "type": "string", "enum": ["Authoritative", "Observed", "Historical", "Experiential", "Inferred"] }
         }
       }
     },
-    "compounding_factors": { "type": "array", "items": { "type": "string" } },
+    "compounding_factors": { "type": "array", "maxItems": 8, "items": { "type": "string" } },
     "pressure_map": {
       "type": "array",
+      "maxItems": 10,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -42,13 +44,13 @@
           "role": { "type": "string" },
           "pressure_carried": { "type": "string" },
           "shifting_to": { "type": "string" },
-          "source_ids": { "type": "array", "items": { "type": "string" } },
+          "source_ids": { "type": "array", "maxItems": 24, "items": { "type": "string" } },
           "trust_label": { "type": "string", "enum": ["Authoritative", "Observed", "Historical", "Experiential", "Inferred"] }
         }
       }
     },
-    "alternative_explanations": { "type": "array", "items": { "type": "string" } },
-    "open_questions": { "type": "array", "items": { "type": "string" } },
+    "alternative_explanations": { "type": "array", "maxItems": 8, "items": { "type": "string" } },
+    "open_questions": { "type": "array", "maxItems": 8, "items": { "type": "string" } },
     "graph": {
       "type": "object",
       "additionalProperties": false,
@@ -67,12 +69,13 @@
               "label": { "type": "string" },
               "node_type": { "type": "string", "enum": ["evidence", "policy", "condition", "role", "effect"] },
               "trust_label": { "type": "string", "enum": ["Authoritative", "Observed", "Historical", "Experiential", "Inferred"] },
-              "source_ids": { "type": "array", "items": { "type": "string" } }
+              "source_ids": { "type": "array", "maxItems": 24, "items": { "type": "string" } }
             }
           }
         },
         "edges": {
           "type": "array",
+          "maxItems": 24,
           "items": {
             "type": "object",
             "additionalProperties": false,

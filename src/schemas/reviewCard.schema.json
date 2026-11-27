@@ -7,7 +7,7 @@
     "card_title": { "type": "string" },
     "noticed": { "type": "string" },
     "why_it_may_matter": { "type": "string" },
-    "possible_options": { "type": "array", "items": { "type": "string" } },
+    "possible_options": { "type": "array", "maxItems": 6, "items": { "type": "string" } },
     "evidence_badge": { "type": "string" },
     "confidence": { "type": "string", "enum": ["Low", "Medium", "High"] },
     "question": { "type": "string", "enum": ["Does this match what you see on shift?"] }

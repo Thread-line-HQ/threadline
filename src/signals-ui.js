@@ -604,9 +604,10 @@ function actionsPanel(thread, at) {
     const mine = actions.some((a) => a.primary);
     side.classList.add(mine ? "is-your-move" : "is-waiting");
     // A closed or not-confirmed Thread is nobody's turn: say what it is, not "not your turn yet".
-    const waiting = isOpen(thread) ? "Not your turn yet" : thread.status;
+    const open = isOpen(thread);
+    const waiting = open ? "Not your turn yet" : thread.status;
     side.append(text("div", "tp-actions-label", mine ? `Your move, as ${role}`
-      : actions.length ? `${waiting}. As ${role}, you can still:` : `${waiting}, as ${role}`));
+      : actions.length ? `${waiting}. As ${role}, you can still:` : open ? `${waiting}, as ${role}` : waiting));
   }
   if (actions.length) {
     const row = document.createElement("div");
@@ -1046,7 +1047,7 @@ function policySection(thread) {
   row.append(
     side(trust.expects, gap.what_policy_expects, wording ? text("p", "brief-proof", wording) : null,
       gap.policy_source_id ? reference(`${gap.policy_source_id}${wording && verified ? " · wording verified" : ""}`) : null),
-    side(trust.suggests, gap.what_records_suggest),
+    side(trust.suggests, plainTimes(gap.what_records_suggest)),
   );
   return section("", "Policy and practice", "What the policy expects, beside what the records show happened.", row, trust.note ? text("p", "brief-small", trust.note) : null);
 }
@@ -1243,12 +1244,12 @@ function renderCard(thread) {
   const card = run.steps.card;
   const box = document.createElement("section");
   box.className = "review-card";
-  box.append(text("div", "card-kicker", "Front-line review"), text("h3", "", card.card_title), text("p", "", card.noticed));
-  const why = text("p", "", ` ${card.why_it_may_matter}`);
+  box.append(text("div", "card-kicker", "Front-line review"), text("h3", "", card.card_title), text("p", "", plainTimes(card.noticed)));
+  const why = text("p", "", ` ${plainTimes(card.why_it_may_matter)}`);
   why.prepend(text("strong", "", "Why it may matter:"));
   box.append(why, text("div", "card-label", "Possible options:"));
   const ul = document.createElement("ul");
-  for (const o of card.possible_options) ul.append(text("li", "", o));
+  for (const o of card.possible_options) ul.append(text("li", "", plainTimes(o)));
   box.append(ul);
   box.append(text("div", "card-badge", card.evidence_badge), text("div", "card-confidence", `Confidence: ${confidenceText(thread, SIGNALS_CONFIG.recurrenceEvery)}`));
   if (run.meta.placeholder_evidence) box.append(placeholderTag());

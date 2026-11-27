@@ -32,6 +32,7 @@ whether that pressure seems to be moving from one role to another.
 
 GRAPH RULES
 - 6 to 12 nodes. Labels of 6 words or fewer.
+- At most 24 edges, each pair of nodes linked once: keep the ones the records support best.
 - node_type must be one of: evidence, policy, condition, role, effect.
 - relationship must be one of: "contributes to", "conflicts with",
   "supported by", "shifts pressure to".
