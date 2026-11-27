@@ -88,7 +88,7 @@ Walk the founder through these, one at a time, and write down what they report:
    energy). *About 10–15 minutes each with Command R.*
 2. In the list, each row shows the domain and site, the pattern, then side by side: the status
    (for example "Flagged for review"), the confidence (for example "Medium") and the occasions
-   (for example "1 occasion"), and when it was updated. A blue **Your move** tag appears on a
+   (for example "1 occasion"), and when it was updated. A blue **Needs your review** tag appears on a
    Thread the chosen role can act on now. Does each new Thread show its confidence and
    "1 occasion"?
 3. Open the healthcare Thread. It's one page, in this order: **1 What happened**, **2 Is it
@@ -108,7 +108,7 @@ Walk the founder through these, one at a time, and write down what they report:
    **Check now** (in the Signals toolbar). The model reads the new file: *about 10–15 minutes*.
    The healthcare Thread should then show **"2 occasions"** in the list, and two dates at the top
    of its page (Sep 20 and Sep 22).
-5. The decision path, on the healthcare Thread. The buttons sit in a **"Your move"** panel under
+5. The decision path, on the healthcare Thread. The buttons sit in a **"Needs your review"** panel under
    the Thread's title (tinted blue when the chosen role can act now), and again under **5
    Decide**. When it's another role's turn, the panel is plain and says **"Not your turn yet"**.
    Use **Acting as** in the Signals toolbar to switch roles.

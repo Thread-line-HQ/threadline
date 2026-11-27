@@ -1,4 +1,4 @@
-// quickSearch.js — the quick search panel (⌘K on a Mac, Ctrl+K elsewhere, or the Search button).
+// quickSearch.js: the quick search panel (⌘K on a Mac, Ctrl+K elsewhere, or the Search button).
 //
 // It only finds and opens things; it never creates or changes anything. What it can find comes
 // from the screens that own it: signals-ui.js gives the Signals views, the Threads and the

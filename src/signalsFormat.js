@@ -117,6 +117,20 @@ export function occasionDots(occasions) {
 export const statusLabel = (status) => (status === "Flagged" ? "Flagged for review" : status);
 
 /**
+ * The heading on a Thread's actions card. With no role chosen there is none: the card says only
+ * "Choose a role (top right) to act on this Thread." (signalsData.js headerActions), never
+ * "Not your turn yet". A closed or not-confirmed Thread is nobody's turn, so it says what it is.
+ * @param {{role: string, mine: boolean, hasActions: boolean, open: boolean, status: string}} card
+ * @returns {string|null}
+ */
+export function actionsHeading({ role, mine, hasActions, open, status }) {
+  if (!role) return null;
+  if (mine) return `Needs your review, as ${role}`;
+  const waiting = open ? "Not your turn yet" : status;
+  return hasActions ? `${waiting}. As ${role}, you can still:` : `${waiting}, as ${role}`;
+}
+
+/**
  * Source of a claim: one look per trust label, everywhere. Copper = records, teal = policy,
  * purple dashed = suggested (needs a decision), amber = staff input. Inferred (proposed by
  * Threadline, unconfirmed) is dashed too; Historical is a past decision or outcome.

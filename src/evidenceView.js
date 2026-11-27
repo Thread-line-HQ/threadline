@@ -98,6 +98,19 @@ export function checkRows(v) {
 }
 
 /**
+ * The checks in one short line, for the card under "What Threadline noticed" (the full sentence is
+ * under the title and in "What was checked"). Always says how many were removed or replaced.
+ */
+export function checkShort(v) {
+  if (!v) return verificationSummary(v);
+  const removed = v.findings_removed.length + (v.analysis?.claims_removed.length ?? 0) + (v.map?.nodes_removed.length ?? 0) +
+    (v.wording?.removed.length ?? 0) + (v.policy_quote === "removed" ? 1 : 0);
+  const replaced = (v.wording?.replaced.length ?? 0) + (v.card === "replaced" ? 1 : 0);
+  const changes = [removed ? `${removed} removed` : "", replaced ? `${replaced} replaced` : ""].filter(Boolean).join(" and ");
+  return `Checked against the records; ${changes ? `${changes} as unverified` : "nothing removed"}.`;
+}
+
+/**
  * The checking, shown as it happens the first time a Thread opens (design update, phase 4): up
  * to three steps, each with its result, and a one-line summary for under the title. Every number
  * comes from checkRows, so the screen never shows one the saved run doesn't have.

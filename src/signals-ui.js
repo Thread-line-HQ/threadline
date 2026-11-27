@@ -24,8 +24,8 @@ import {
 import { SIGNALS_CONFIG } from "./config.js";
 import { routeAlerts, alertVolume, buildDigest, sendLocalNotification } from "./notify.js";
 import { confidenceText, byPriority } from "./recurrence.js";
-import { whenText, plainTimes, statusLabel } from "./signalsFormat.js";
-import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels, checkRows, meaningRows, flaggedLines, checkSequence } from "./evidenceView.js";
+import { whenText, plainTimes, statusLabel, actionsHeading } from "./signalsFormat.js";
+import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels, checkRows, meaningRows, flaggedLines, checkSequence, checkShort } from "./evidenceView.js";
 import { contextLine, titleLine, whenTag, updatedNote, statusPill, confidenceMeter, occasionMarks, trustTag, reference, measure, actionButton } from "./signals-parts.js";
 import { overviewData } from "./signalsOverview.js";
 import { timelineData, driversData, recordDetails } from "./signalsMap.js";
@@ -653,6 +653,22 @@ function announce(words) {
   }
   live.textContent = words;
 }
+// "What was checked ›": to the checks, under "Is it real?".
+function checksLink() {
+  const more = text("button", "text-button tl-check-summary-more", "What was checked ›");
+  more.type = "button";
+  more.onclick = () => {
+    showStep("real");
+    requestAnimationFrame(() => $("signals-detail").querySelector(".tp-checks")?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }));
+  };
+  return more;
+}
+// The short line in the "What Threadline noticed" card, with the same link when there were checks.
+function checkLine(words, linked) {
+  const p = text("p", "brief-small tl-check-short", words);
+  if (linked) p.append(" ", checksLink());
+  return p;
+}
 // Under the title: the steps while they play, then (and every time after) the one-line summary.
 function checkingLine(thread) {
   const plan = checkingFor(thread);
@@ -666,13 +682,7 @@ function checkingLine(thread) {
   const mark = document.createElement("span");
   mark.className = "tl-check-summary-mark";
   mark.innerHTML = icons.circleCheck(16); // our own SVG
-  const more = text("button", "text-button tl-check-summary-more", "What was checked ›");
-  more.type = "button";
-  more.onclick = () => {
-    showStep("real");
-    requestAnimationFrame(() => $("signals-detail").querySelector(".tp-checks")?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }));
-  };
-  summary.append(mark, text("span", "tl-check-summary-words", `${plan.summary}.`), more);
+  summary.append(mark, text("span", "tl-check-summary-words", `${plan.summary}.`), checksLink());
   if (checking?.threadId !== thread.id) return [summary];
   summary.hidden = true;
   const box = document.createElement("div");
@@ -715,13 +725,15 @@ function renderHeader(thread) {
   if (thread.outcome_review_due && ["Decision recorded", "Outcome review due"].includes(thread.status)) facts.append(text("span", "tag needs-soon-tag", `Outcome review due ${whenText(thread.outcome_review_due)}`));
   const foot = document.createElement("div");
   foot.className = "signals-facts";
-  foot.append(updatedNote(thread.updated_at), reference(thread.id));
+  const id = reference(thread.id);
+  id.classList.add("tl-thread-id"); // the system font with tabular figures, like the date beside it
+  foot.append(updatedNote(thread.updated_at), id);
   about.append(contextLine(thread.domain, thread.location), titleLine(thread.pattern_type), ...checkingLine(thread), whenTags(thread.windows), facts, foot);
 
   head.append(about, actionsPanel(thread, "top"));
 
   if (thread.decision) {
-    head.append(text("div", "brief-decision", `Decision recorded: ${thread.decision.option_title}${thread.decision.was_recommended ? " (the recommendation)" : ""} · ${thread.decision.role} · ${whenText(thread.decision.date.slice(0, 10))}. Nothing is applied by Threadline; carrying it out is up to the team.`));
+    head.append(text("div", "brief-decision", `Decision recorded: ${thread.decision.option_title}${thread.decision.was_recommended ? " (the recommendation)" : ""} · ${thread.decision.role} · ${whenText(thread.decision.date.slice(0, 10))}.`));
     if (["Decision recorded", "Outcome review due"].includes(thread.status)) head.append(text("p", "brief-small", `Revisit or stop if: ${thread.decision.revisit_or_stop_if || "not stated"}`));
   }
   for (const e of thread.earlier_decisions ?? []) {
@@ -741,7 +753,7 @@ function actionsPanel(thread, at) {
   const opts = current(thread).steps.options;
   const press = {
     send: () => act(thread, () => sendForValidation(thread, role), "Sent for front-line validation"),
-    accept: () => act(thread, () => recordDecision(thread, role, opts.recommendation.leading_option_id), "Decision recorded (nothing is applied automatically)"),
+    accept: () => act(thread, () => recordDecision(thread, role, opts.recommendation.leading_option_id), "Decision recorded"),
     review: () => act(thread, () => startOutcomeReview(thread, role), "Outcome review started"),
     confirm: () => act(thread, () => confirmPattern(thread, role), "Pattern confirmed"),
     choose: () => openForm(thread, "choose", at),
@@ -757,10 +769,9 @@ function actionsPanel(thread, at) {
   if (actions.length || note) {
     const mine = actions.some((a) => a.primary);
     side.classList.add(mine ? "is-your-move" : "is-waiting");
-    // A closed or not-confirmed Thread is nobody's turn: say what it is, not "not your turn yet".
-    const waiting = isOpen(thread) ? "Not your turn yet" : thread.status;
-    side.append(text("div", "tp-actions-label", mine ? `Needs your review, as ${role}`
-      : actions.length ? `${waiting}. As ${role}, you can still:` : `${waiting}, as ${role}`));
+    // With no role chosen there is no heading: the note says to choose one (signalsFormat.js).
+    const heading = actionsHeading({ role, mine, hasActions: actions.length > 0, open: isOpen(thread), status: thread.status });
+    if (heading) side.append(text("div", "tp-actions-label", heading));
   }
   if (actions.length) {
     const row = document.createElement("div");
@@ -787,7 +798,7 @@ function nextStep(thread) {
     "Inferred": "Next: someone with manager permission sends this for front-line validation, or sets it aside.",
     "Flagged": "Next: someone with manager permission sends this for front-line validation, or sets it aside.",
     "Under review": "Next: a front-line lead confirms the pattern, or says it doesn't match what they see.",
-    "Validated pattern": "Next: someone with manager permission chooses an approach. Nothing is applied automatically.",
+    "Validated pattern": "Next: someone with manager permission chooses an approach.",
     "Decision recorded": `Next: someone with manager permission starts the outcome review${due}.`,
     "Outcome review due": "Next: someone with manager permission records what happened and whether it helped.",
     "Closed": "Closed with its outcome recorded. Someone with manager permission can reopen it.",
@@ -1007,7 +1018,7 @@ function noticedSection(thread) {
   const run = current(thread);
   return section("tp-noticed", "What Threadline noticed", "A draft summary for you to judge. It only uses facts from the cited records.",
     text("p", "tp-statement", plainTimes(run.steps.pattern.pattern_statement)),
-    text("p", "brief-small", `A draft for you to judge. ${verificationSummary(run.meta?.verification)}`));
+    checkLine(`A draft for you to judge. ${checkShort(run.meta?.verification)}`, Boolean(run.meta?.verification)));
 }
 
 // Four number tiles, each worked out by code from the records (signalsData.js).
@@ -1179,7 +1190,7 @@ function checksSection(thread) {
   if (flagged.length) {
     const flags = document.createElement("div");
     flags.className = "tp-removed tp-flagged";
-    flags.append(text("div", "card-label", "Flagged, kept as written (people decide)"), list(flagged));
+    flags.append(text("div", "card-label", "Flagged, kept as written"), list(flagged));
     box.append(flags);
   }
   const gone = document.createElement("div");
@@ -1287,7 +1298,7 @@ function optionsSection(thread) {
     library.append(item);
   }
   const note = kindHere(thread) === "manager" ? headerActions(thread, role).note : "";
-  return section("tp-approaches", "Possible approaches", "Drafts for a person to decide on. Nothing is applied automatically.",
+  return section("tp-approaches", "Possible approaches", "Drafted approaches, each with the evidence behind it.",
     strength, row, note ? text("p", "brief-small", note) : null, library);
 }
 
@@ -2694,7 +2705,7 @@ function fillMapPanel(panel, item, thread) {
       if (e.synthetic_placeholder) card.append(placeholderTag());
       panel.append(card);
     }
-    panel.append(text("p", "brief-small", "A suggestion from Threadline. It needs a decision by a person; nothing is applied automatically."));
+    panel.append(text("p", "brief-small", "A suggestion from Threadline."));
     return;
   }
   if (!item.source_ids?.length) {
@@ -2743,7 +2754,7 @@ function chooseOptionForm(thread) {
     row.append(radio, ` ${o.title}`);
     box.append(row);
   }
-  const record = button("Record decision", "primary", true, () => act(thread, () => recordDecision(thread, role, chosen), "Decision recorded (nothing is applied automatically)"));
+  const record = button("Record decision", "primary", true, () => act(thread, () => recordDecision(thread, role, chosen), "Decision recorded"));
   const row = document.createElement("div");
   row.className = "card-actions";
   row.append(record, button("Cancel", "", false, () => { form = null; renderSignals(); }));

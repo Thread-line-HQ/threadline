@@ -3063,3 +3063,17 @@ html.tl-search-lock, html.tl-search-lock body, html.tl-search-lock .signals { ov
   .tl-tline-row { grid-template-columns: minmax(0, 1fr); }
   .tl-tline-ruler > span:first-child { display: none; }
 }
+
+/* ---------- Polish (2026-11-27, second round) ----------
+   Source labels: one quiet chip for all four, a small dot keeping each source's colour.
+   The labels themselves are unchanged (signals-ui.js ORIGINS). */
+.origin-draft, .origin-records, .origin-checks, .origin-people { gap: 6px; background: var(--chip); color: var(--ink2); }
+.origin::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--tl-origin-dot, var(--ink3)); }
+.origin-draft   { --tl-origin-dot: var(--tone-purple-ink); }
+.origin-records { --tl-origin-dot: var(--thread); }
+.origin-checks  { --tl-origin-dot: var(--tone-teal-ink); }
+.origin-people  { --tl-origin-dot: var(--tone-amber-ink); }
+/* The Thread's ID in the system font with tabular figures, like the date beside it */
+.meta-ref.tl-thread-id { font-family: var(--sans); font-variant-numeric: tabular-nums; color: var(--ink3); }
+/* The short check line in the "What Threadline noticed" card, with its link */
+.tl-check-short .tl-check-summary-more { margin-left: 0; padding: 0; font-size: 13px; }
