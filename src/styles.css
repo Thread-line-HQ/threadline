@@ -2870,3 +2870,95 @@ body[data-place="signals"] .app-sidebar-toggle { visibility: visible; }
 @media (max-width: 1099px) {
   body[data-place="signals"] .app-sidebar-toggle { visibility: hidden; }
 }
+
+/* ---------- Design update, phase 3: quick search (quickSearch.js) ----------
+   The Search button sits in the app bar (or the Signals toolbar in the web build); ⌘K or Ctrl+K
+   opens the same panel. On a narrow window the panel fills the screen with a Cancel button. */
+.tl-search-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--raised);
+  color: var(--ink3);
+  font: 400 13px var(--sans);
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease);
+}
+.tl-search-button:hover { border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); color: var(--ink); }
+.app-bar .tl-search-button { margin-left: auto; min-width: 200px; }
+.app-bar .tl-search-button + .app-theme { margin-left: 0; }
+.tl-search-kbd, .tl-search-esc {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--chip);
+  color: var(--ink3);
+  font: 500 13px var(--sans);
+}
+.tl-search {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh 16px 16px;
+  background: rgb(0 0 0 / 0.32);
+  animation: tl-kf-fade 0.15s ease both;
+}
+.tl-search-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: 70vh;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
+  animation: tl-kf-rise 0.2s var(--ease) both;
+}
+.tl-search-in { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.tl-search-icon { display: inline-flex; color: var(--ink3); }
+.tl-search-input, .tl-search-input:focus {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 17px var(--sans);
+}
+.tl-search-input::placeholder { color: var(--ink3); }
+.tl-search-esc { margin-left: 0; }
+.tl-search-cancel { display: none; min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--accent-ink); font: 400 16px var(--sans); cursor: pointer; }
+.tl-search-list { overflow-y: auto; padding: 6px; }
+.tl-search-option { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.tl-search-option[aria-selected="true"] { background: var(--accent-soft); }
+.tl-search-option-icon { display: inline-flex; flex: none; color: var(--ink3); }
+.tl-search-option[aria-selected="true"] .tl-search-option-icon { color: var(--accent-ink); }
+.tl-search-option-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tl-search-option-label { font: 500 15px/1.35 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-search-option-sub { font: 400 13px/1.4 var(--sans); color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-search-option-kind { flex: none; font: 400 13px var(--sans); color: var(--ink3); }
+.tl-search-empty { padding: 22px 16px; color: var(--ink3); font-size: 15px; }
+.tl-search-foot { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink3); }
+.tl-search-foot span { display: inline-flex; align-items: center; gap: 6px; }
+/* While it's open, nothing behind it scrolls (released on every way out) */
+html.tl-search-lock, html.tl-search-lock body, html.tl-search-lock .signals { overflow: hidden !important; }
+@media (max-width: 760px) {
+  .tl-search-button { min-width: 40px; min-height: 40px; justify-content: center; padding: 0; }
+  .app-bar .tl-search-button { min-width: 40px; }
+  .tl-search-button-label, .tl-search-kbd { display: none; }
+  .tl-search { padding: 0; }
+  .tl-search-panel { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
+  .tl-search-esc, .tl-search-foot { display: none; }
+  .tl-search-cancel { display: block; }
+}

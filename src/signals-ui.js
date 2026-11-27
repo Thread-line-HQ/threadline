@@ -33,6 +33,7 @@ import { markOf, dayOfAction } from "./signalsData.js";
 import { readRoleSetup, pickableRoles, DEFAULT_ROLES } from "./roles.js";
 import { openRolesSetup } from "./roles-setup-ui.js";
 import { icons } from "./icons.js";
+import { initQuickSearch, addSearchSource } from "./quickSearch.js";
 import { numberTiles, chartData, keyQuotes, recordsThatDontFit, headerActions, historySummary } from "./signalsData.js";
 import guideText from "../docs/guide-signals.md?raw"; // the Help view shows the guide as written, so it can't drift
 
@@ -171,6 +172,9 @@ export async function initSignals({ domainRules, showToast, discuss, openTrace }
   // Optional automatic checks (config.js; 0 = manual "Check now" only).
   startMonitorTimer(SIGNALS_CONFIG.monitorIntervalMinutes, () => checkNow({ quiet: true }));
   updateBadge();
+  // Quick search (⌘K): the Signals views, the Threads and the records they cite.
+  initQuickSearch({ hint: searchHint });
+  addSearchSource(signalsSearchItems, ["views", "Threads", "records"]);
 }
 
 // The processed records. If they can't be read, the page still opens and says what is missing.
@@ -266,6 +270,7 @@ export function renderSignals() {
 // reduced motion.
 let shownKey = null;
 function settleIn(box) {
+  keepSearchFocus();
   const key = showingDigest ? "digest" : view === "threads" ? `threads:${selectedId ?? ""}` : view;
   if (key === shownKey) return;
   shownKey = key;
@@ -1327,6 +1332,83 @@ function renderViewSwitch() {
       box.querySelector(`[data-focus="signals-view-${id}"]`)?.focus();
     };
     box.append(b);
+  }
+}
+
+// ---------- Quick search (quickSearch.js): what Signals offers it ----------
+// The four views, every Thread, and the records the Threads cite. Each result opens in place and
+// puts focus on the heading of what it opened. Nothing here changes a Thread.
+function signalsSearchItems() {
+  const out = SIGNALS_VIEWS.map(([id, label]) => ({
+    key: `view:${id}`, kind: "View", label, sub: "Signals",
+    run: () => openFromSearch(() => showView(id), id === "threads" ? "#signals-detail .meta-title, .signals-row" : "#signals-overview :is(h1, h2, h3)"),
+  }));
+  for (const t of threads) {
+    out.push({
+      key: `thread:${t.id}`, kind: "Thread", label: t.pattern_type, sub: [t.domain, t.location, statusLabel(t.status)].filter(Boolean).join(" · "),
+      run: () => openFromSearch(() => openThreadFor(t.id), "#signals-detail .meta-title"),
+    });
+  }
+  for (const t of threads) {
+    for (const r of recordDetails(citedRecords(t), t, records, rules)) {
+      if (!r.found) continue;
+      out.push({
+        key: `record:${r.source_id}`, kind: "Record", label: `${r.source_id} · ${r.kind}`,
+        sub: [r.when, r.title || r.text.slice(0, 90), `in ${t.pattern_type}`].filter(Boolean).join(" · "),
+        // A record opens its Thread at "Is it real?", where the records behind the pattern are.
+        run: () => openFromSearch(() => { openThreadFor(t.id); showStep("real", false); }, "#tp-step-real-title"),
+      });
+    }
+  }
+  return out;
+}
+// Every record id a Thread cites: its time windows, and its findings at every step.
+function citedRecords(thread) {
+  const ids = new Set();
+  const walk = (x) => {
+    if (Array.isArray(x)) return x.forEach(walk);
+    if (!x || typeof x !== "object") return;
+    for (const [k, v] of Object.entries(x)) {
+      if (k === "source_id" && typeof v === "string") ids.add(v);
+      else if (k === "source_ids" && Array.isArray(v)) v.forEach((s) => typeof s === "string" && ids.add(s));
+      else walk(v);
+    }
+  };
+  walk(thread.windows);
+  walk(current(thread)?.steps);
+  return [...ids];
+}
+function searchHint() {
+  // A record people would look up by number (a complaint or an incident, say), not an hourly flow row.
+  const found = threads.flatMap((t) => recordDetails(citedRecords(t), t, records, rules)).filter((r) => r.found);
+  const example = (found.find((r) => r.kind !== "Flow record") ?? found[0])?.source_id;
+  return `No matches. Try a view name such as Activity, part of a Thread's title${example ? `, or a record number such as ${example}` : ""}.`;
+}
+function openThreadFor(id) {
+  view = "threads";
+  saveSetting("signalsView", view);
+  openThread(id);
+}
+// From Trace, the bar's own Signals button switches places (app.js), then the result opens.
+// Signals may redraw once more just after (app.js refreshes it on arrival), so the heading's
+// focus is put back for a moment after the result opens.
+let searchFocus = null; // { selector, until }
+function openFromSearch(open, selector) {
+  if (document.body.dataset.place === "chat") document.querySelector('.place-switch [data-mode="signals"]')?.click();
+  open();
+  searchFocus = { selector, until: performance.now() + 1500 };
+  keepSearchFocus();
+}
+function keepSearchFocus() {
+  if (!searchFocus) return;
+  if (performance.now() > searchFocus.until) {
+    searchFocus = null;
+    return;
+  }
+  const heading = [...document.querySelectorAll(searchFocus.selector)].find((el) => el.getClientRects().length);
+  if (heading && document.activeElement !== heading) {
+    if (!heading.matches("button, a, input, select, textarea")) heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
   }
 }
 
