@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threadline concept walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work; a product shown to colleagues, calm and exact
+   IDEA the real Threadline app inside a quiet presenter frame, joined by one thread
+   PICTURE the app window itself, one finished screen at a time; the stage thread above it
+   COLOUR Apple neutral ground and white surfaces, ink, one system blue for "your move", warm red for "needs someone soon"
+   TYPE system font (SF Pro on Apple) with Inter fallback, four sizes
+   LAYOUT laptop: frosted top bar, stage thread, app window, nav; phone: two-row bar, stage dots, stacked window */
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#000);--surface:light-dark(#fff,#1c1c1e);--raised:light-dark(#fbfbfd,#242426);--ink:light-dark(#1d1d1f,#f5f5f7);--muted:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d9d9de,#3a3a3c);--fill:light-dark(#f0f0f3,#2c2c2e);--blue:light-dark(#0071e3,#2997ff);--blue-tint:light-dark(#e8f1fd,#0f2a47);--red:light-dark(#c8492b,#e07a62);--red-tint:light-dark(#fdeee9,#3a1a12);--amber:light-dark(#9a5a12,#d4a252);--amber-tint:light-dark(#fdf3e3,#3a2a10);--green:light-dark(#4f7a5c,#8db59a);--green-tint:light-dark(#eef3ef,#1b261f);--shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px rgb(0 0 0/.06);--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(3vw,16px);background:color-mix(in srgb,var(--bg) 74%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em}
+.mark{width:26px;height:26px;border-radius:8px;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.mark svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.wn{font-weight:400;color:var(--muted);font-size:14px}
+.concept-label{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--amber-tint);color:var(--amber);white-space:nowrap}
+.seg{display:flex;padding:2px;border-radius:9px;background:var(--fill);margin-left:auto}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:7px;font-size:14px;cursor:pointer;white-space:nowrap;transition:background .2s,box-shadow .2s}
+.seg button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 3px rgb(0 0 0/.12);font-weight:600}
+.seg .s{display:none}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:15px;transition:transform .15s var(--ease),background .2s,border-color .2s}
+.btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,.seg button:focus-visible,.opt:focus-visible,.stage:focus-visible,.choice button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.quiet{border-color:transparent;background:var(--fill)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stages{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:18px max(3vw,16px) 6px;max-width:1240px;margin:0 auto}
+.track{position:absolute;left:0;width:0;top:29px;height:2px;background:var(--line);border-radius:2px}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:2px;width:0;transition:width .5s var(--ease)}
+.stage{position:relative;display:grid;justify-items:center;gap:6px;border:0;background:none;cursor:pointer;padding:4px 2px;font-size:13px;color:var(--muted);text-align:center}
+.stage b{width:24px;height:24px;border-radius:50%;background:var(--bg);border:2px solid var(--line);display:grid;place-items:center;transition:background .3s,border-color .3s,transform .3s var(--ease)}
+.stage.done b{background:var(--blue);border-color:var(--blue)}
+.stage.done b::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.stage.now{color:var(--ink);font-weight:600}
+.stage.now b{border-color:var(--blue);transform:scale(1.15);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 18%,transparent)}
+main{max-width:1240px;margin:0 auto;padding:10px max(3vw,16px) 24px}
+.guide{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:12px 16px;border-radius:14px;background:var(--blue-tint);color:var(--ink);animation:rise .35s var(--ease) both}
+.guide svg{color:var(--blue);margin-top:3px}
+.fallback{margin:0 0 12px;font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.app{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--line) 55%,transparent);overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--raised);font-size:14px;color:var(--muted)}
+.bar .dots{display:flex;gap:6px}
+.bar .dots i{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.bar .where{font-weight:600;color:var(--ink)}
+.bar .who{margin-left:12px}
+.srch{margin-left:auto}
+.desk-tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--blue-tint);color:var(--blue);white-space:nowrap}
+.desk-tag svg{width:14px;height:14px}
+.desk-tag .dt-w{display:none}
+@media(min-width:1100px){.desk-tag .dt-w{display:inline}.desk-tag .dt-n{display:none}}
+.body{padding:clamp(20px,3vw,36px)}
+.sidebar{display:none}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;border:0;background:none;padding:7px 10px;border-radius:8px;font-size:14px;color:var(--ink);cursor:pointer;text-align:left;transition:background .15s}
+.nav-item svg{width:17px;height:17px;color:var(--muted)}
+.nav-item:hover{background:var(--fill)}
+.nav-item[aria-current=page]{background:var(--blue-tint);color:var(--blue);font-weight:600}
+.nav-item[aria-current=page] svg{color:var(--blue)}
+.nav-item[aria-disabled=true]{color:var(--muted);cursor:default}
+.nav-item[aria-disabled=true]:hover{background:none}
+.nav-item .badge{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:99px;background:var(--red-tint);color:var(--red);font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+.nav-item .soon{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.nav-item:focus-visible,.prog:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:1px}
+.side-h{font-size:13px;color:var(--muted);padding:14px 10px 4px}
+.side-sep{height:1px;background:var(--line);margin:10px 6px}
+.side-fill{flex:1}
+.prog-wrap{position:relative;margin-bottom:2px}
+.cmdk-x{display:none;border:0;background:none;color:var(--blue);font-size:16px;padding:8px 4px;cursor:pointer}
+.prog{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.prog .pn{flex:1;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prog svg{width:15px;height:15px;color:var(--muted)}
+.prog-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;display:grid;padding:6px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);animation:rise .18s var(--ease) both}
+.prog-list button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font-size:14px;cursor:pointer}
+.prog-list button:hover{background:var(--fill)}
+.prog-list button[aria-pressed=true]{font-weight:600;color:var(--blue)}
+@media(min-width:1100px){.bar .bp{display:none}.shell{display:grid;grid-template-columns:228px minmax(0,1fr);align-items:start}.sidebar{position:sticky;top:64px;display:flex;flex-direction:column;gap:2px;padding:14px 10px;background:var(--raised);border-right:1px solid var(--line);border-bottom-left-radius:20px;height:max(440px,calc(100vh - 290px));overflow:auto}}
+.subnav{display:flex;gap:4px;padding:8px 18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.subnav::-webkit-scrollbar{display:none}
+.subnav button{flex:none;border:0;background:none;padding:6px 12px;border-radius:99px;font-size:14px;color:var(--muted);white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
+.subnav button:hover{color:var(--ink)}
+.subnav button[aria-current=true]{background:var(--fill);color:var(--ink);font-weight:600}
+.subnav button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:1px}
+.rate{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin-top:4px}
+.rate svg{width:16px;height:16px}
+h2{font-size:clamp(26px,3.2vw,36px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance;font-weight:700}
+h3{font-size:17px;margin:0 0 10px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 24px;max-width:68ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.group{border-radius:14px;background:var(--raised);border:1px solid var(--line);overflow:hidden}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 18px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .grow{flex:1 1 220px}
+.row .meta{font-size:14px;color:var(--muted)}
+.ico{width:34px;height:34px;border-radius:10px;background:var(--fill);display:grid;place-items:center;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--fill);color:var(--ink);white-space:nowrap}
+.chip svg{width:14px;height:14px}
+.chip.ok{background:var(--blue-tint);color:var(--blue)}
+.chip.warn{background:var(--amber-tint);color:var(--amber)}
+.chip.hot{background:var(--red-tint);color:var(--red)}
+.chip.move{background:var(--blue);color:#fff}
+.chip.draft{background:var(--blue-tint);color:var(--blue)}
+.note{display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--fill);font-size:15px}
+.note svg{margin-top:2px;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.journey{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin:10px 0 26px}
+.journey::before{content:"";position:absolute;left:7%;right:7%;top:27px;height:2px;background:linear-gradient(90deg,var(--blue),color-mix(in srgb,var(--blue) 30%,var(--line)))}
+.jstep{position:relative;display:grid;justify-items:center;gap:8px;text-align:center;border:0;background:none;cursor:pointer;padding:0}
+.jstep .ico{width:56px;height:56px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .25s var(--ease)}
+.jstep:hover .ico{transform:translateY(-3px)}
+.jstep .ico svg{width:24px;height:24px;color:var(--blue)}
+.jstep strong{font-size:15px}
+.jstep span{font-size:13px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.theme{padding:16px 18px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px 18px;align-items:center}
+.theme:first-child{border-top:0}
+.sparkfig{position:relative;width:140px;height:44px}
+.sparkfig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.area{animation:fadein .8s var(--ease) both .2s}
+.cmp{margin-top:22px;padding:20px;border-radius:16px;background:var(--raised);border:1px solid var(--line)}
+.cmp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;align-items:start}
+.cmp .lh{font-weight:600}
+.shared ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
+.shared li{display:flex;gap:8px;align-items:flex-start}
+.shared svg{color:var(--blue);margin-top:3px}
+@keyframes fadein{from{opacity:0}}
+.choice{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.choice button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 12px;font-size:14px;cursor:pointer;transition:all .2s var(--ease)}
+.theme{--tone:var(--muted)}
+[data-tone=dig],.t-dig,.tone-dig{--tone:var(--red);--tone-tint:var(--red-tint)}
+[data-tone=monitor],.t-monitor,.tone-monitor{--tone:var(--amber);--tone-tint:var(--amber-tint)}
+[data-tone=normal],.t-normal,.tone-normal{--tone:var(--green);--tone-tint:var(--green-tint)}
+[data-tone=not],.t-not,.tone-not{--tone:var(--muted);--tone-tint:var(--fill)}
+.theme{border-left:3px solid var(--tone);transition:border-color .3s}
+.choice button{display:inline-flex;align-items:center;gap:7px}
+.choice .dot{width:8px;height:8px;border-radius:50%;background:var(--tone);flex:none;transition:background .2s}
+.choice button[aria-pressed=true]{background:var(--tone-tint);color:var(--tone);border-color:var(--tone);font-weight:600}
+.choice button.t-not[aria-pressed=true]{color:var(--ink)}
+.theme .desc{font-size:15px;color:var(--ink);opacity:.82;margin:2px 0 4px;max-width:60ch}
+.cap{margin:-2px 0 16px;color:var(--muted);font-size:15px}
+.spark-cap{font-size:13px;color:var(--muted);margin-top:2px}
+.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:100%;gap:8px;align-items:end;height:120px;margin:34px 0 8px;border-bottom:1px solid var(--line)}
+.wk{height:var(--h);min-height:3px;position:relative;border-radius:6px 6px 0 0;background:color-mix(in srgb,var(--tone) 28%,transparent);transform-origin:bottom;animation:grow .55s var(--ease) both;animation-delay:calc(var(--i)*40ms)}
+.wk.now{background:var(--tone)}
+.wk span{position:absolute;bottom:100%;left:0;right:0;margin-bottom:4px;text-align:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wk.now span{color:var(--ink);font-weight:600}
+@keyframes grow{from{transform:scaleY(0)}}
+.desk,.ref{display:none}
+.rec{padding:12px 18px;border-top:1px solid var(--line);font-size:15px;transition:background .3s}
+.rec .rid{font-weight:600;color:var(--ink)}
+.rec.hl{background:var(--blue-tint)}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:12px 18px;border-top:1px solid var(--line);font-size:15px}
+.ck svg{margin-top:2px;color:var(--green)}
+.ck.warn{background:var(--blue-tint);animation:slidein .4s var(--ease) both}
+.ck.warn svg{color:var(--blue)}
+.ck .k{font-weight:600}
+.pv-in{padding:20px}
+@media(min-width:1100px){.desk{display:block}.ref{display:inline-flex;font-size:13px;padding:1px 8px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}.dash{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}.preview{position:sticky;top:130px}.row[data-sel]{cursor:pointer}.row.sel{background:var(--fill);box-shadow:inset 3px 0 0 var(--tone,var(--blue))}.sec li[data-refs]{cursor:pointer;border-radius:10px;padding:4px 8px;margin:0 -8px;transition:background .2s}.sec li[data-refs]:hover,.sec li.on{background:var(--fill)}}
+.hint{grid-column:1/-1;font-size:13px;color:var(--tone);font-weight:500}
+.theme[data-tone=not] .sparkfig{opacity:.55}
+.chip.tone-normal,.chip.tone-monitor{background:var(--tone-tint);color:var(--tone)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.stat{padding:16px 18px;border-radius:14px;background:var(--raised);border:1px solid var(--line)}
+.stat b{display:block;font-size:40px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--muted)}
+.stat.hot b{color:var(--red)}
+.alert{cursor:pointer;transition:background .2s}
+.alert:hover{background:var(--fill)}
+.pulse{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 50%,transparent);animation:pulse 1.8s infinite}
+.sec{padding:18px 0;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0;padding-top:4px}
+.sec ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sec li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.sec li span.t{flex:1 1 280px}
+.side{position:sticky;top:120px}
+.checkrun{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 6px;padding:14px 16px;border-radius:14px;background:var(--raised);border:1px solid var(--line)}
+.ck-steps{display:grid;gap:8px}
+.step{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);transition:color .25s}
+.step.on,.step.done{color:var(--ink)}
+.ck-ic{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;transition:border-color .2s}
+.ck-ic svg{display:none;width:18px;height:18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.step.on .ck-ic{border-color:var(--blue);border-right-color:transparent;animation:spin .7s linear infinite}
+.step.done .ck-ic{border-color:transparent}
+.step.done .ck-ic svg{display:block;color:var(--green)}
+.check-sum{outline:0;display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:14px;color:var(--muted);animation:rise .35s var(--ease) both}
+.check-sum svg{color:var(--green)}
+.sec.pending{visibility:hidden}
+@keyframes spin{to{transform:rotate(360deg)}}
+.phone{max-width:360px;margin:0 auto;border-radius:34px;border:10px solid var(--ink);background:var(--surface);padding:22px 18px;box-shadow:var(--shadow)}
+.phone .notch{width:90px;height:6px;border-radius:6px;background:var(--line);margin:-8px auto 16px}
+textarea,input[type=text]{width:100%;overflow:hidden;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);resize:vertical;transition:border-color .2s,box-shadow .2s}
+textarea:focus,input[type=text]:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent)}
+label.f{display:grid;gap:6px;margin-bottom:16px}
+label.f .lh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.opts{display:grid;gap:12px}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:16px;padding:16px 18px;cursor:pointer;display:grid;gap:6px;transition:border-color .2s,box-shadow .2s,transform .15s var(--ease)}
+.opt:active{transform:scale(.99)}
+.opt[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 14%,transparent)}
+.opt strong{font-size:17px}
+.opt .meta{display:flex;flex-wrap:wrap;gap:8px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:6px}
+.facts div{font-size:14px;color:var(--muted)}
+.facts b{display:block;color:var(--ink);font-size:15px;font-weight:600}
+.calib{border-radius:16px;border:1px solid color-mix(in srgb,var(--blue) 40%,var(--line));background:var(--blue-tint);padding:18px;animation:slidein .45s var(--ease) both .15s}
+.calib h3{display:flex;gap:8px;align-items:center;color:var(--blue)}
+.calib p{margin:0 0 10px}
+.calib .k{font-weight:600}
+.done-line{margin-top:14px;display:flex;gap:8px;align-items:center;color:var(--blue);animation:rise .35s var(--ease) both}
+.log{display:grid;gap:0;position:relative;padding-left:22px}
+.log::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.log .e{position:relative;padding:0 0 18px}
+.log .e::before{content:"";position:absolute;left:-21px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--blue)}
+.log .w{font-size:14px;color:var(--muted)}
+.fig{position:relative;height:320px;margin:6px 0 8px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font-size:13px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px}
+.fig .ln{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s var(--ease) forwards .1s}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin:4px 0 14px}
+.kpi{padding:12px 14px;border-radius:12px;background:var(--raised);border:1px solid var(--line)}
+.kpi b{display:block;font-size:28px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.flags{display:grid;gap:8px;margin:10px 0}
+.flags div{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.flags svg{color:var(--amber);margin-top:2px}
+.status{transition:all .4s var(--ease)}
+.sheet{--surface:#fff;--muted:#6e6e73;--line:#d9d9de;--blue:#0071e3;color-scheme:light;max-width:720px;margin:0 auto;background:light-dark(#fff,#f5f5f7);color:#1d1d1f;border-radius:6px;box-shadow:0 2px 6px rgb(0 0 0/.08),0 20px 50px rgb(0 0 0/.12);padding:clamp(22px,4vw,48px);animation:lift .6s var(--ease) both}
+.sheet .fig text{fill:#6e6e73;stroke:#fff}
+.sheet h2{font-size:clamp(22px,2.6vw,28px)}
+.sheet .small{font-size:13px;color:#6e6e73}
+.sheet ul{padding-left:0;list-style:none;display:grid;gap:6px}
+.sheet li{display:flex;gap:8px;align-items:center}
+.sheet svg.i{color:#0071e3}
+.nav{position:sticky;bottom:0;z-index:15;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto;padding:12px max(3vw,16px) max(12px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.count{font-size:14px;color:var(--muted);text-align:center}
+.count b{color:var(--ink);font-weight:600}
+.srch{display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:3px 6px 3px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:13px;cursor:pointer;transition:border-color .2s}
+.srch:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.srch:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.srch svg{width:15px;height:15px}
+kbd{font:inherit;font-size:12px;padding:1px 6px;border-radius:5px;border:1px solid var(--line);background:var(--fill);color:var(--muted);white-space:nowrap}
+.cmdk{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;background:rgb(0 0 0/.32);animation:fadein .15s ease both}
+.cmdk-panel{width:min(640px,100%);display:flex;flex-direction:column;max-height:70vh;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgb(0 0 0/.25);overflow:hidden;animation:pop .2s var(--ease) both}
+.cmdk-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.cmdk-in svg{color:var(--muted)}
+.cmdk-in input,.cmdk-in input:focus{flex:1;border:0;outline:0;box-shadow:none;background:none;font-size:17px;padding:4px 0;border-radius:0}
+.cmdk-list{overflow-y:auto;padding:6px}
+.cmdk-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer}
+.cmdk-item[aria-selected=true]{background:var(--blue-tint)}
+.cmdk-item svg{color:var(--muted)}
+.cmdk-item[aria-selected=true] svg{color:var(--blue)}
+.cl{flex:1;display:grid}
+.ct{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmdk-item .ckind{font-size:13px;color:var(--muted);white-space:nowrap}
+.cmdk-empty{padding:22px 16px;color:var(--muted);font-size:15px}
+.cmdk-foot{display:flex;gap:16px;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.cmdk-foot span{display:inline-flex;align-items:center;gap:6px}
+.cmdk-foot svg{width:14px;height:14px}
+@keyframes pop{from{opacity:0;transform:translateY(-8px) scale(.98)}}
+.toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:30;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;max-width:min(92vw,520px);transition:opacity .25s,transform .35s var(--ease)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.rise{animation:rise .42s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes slidein{from{opacity:0;transform:translateX(18px)}}
+@keyframes lift{from{opacity:0;transform:translateY(16px) scale(.985)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes enter{from{opacity:0;transform:translateX(calc(var(--dir,1)*14px))}}
+.body.enter{animation:enter .26s var(--ease) both}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.side{position:static}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.journey{grid-template-columns:minmax(0,1fr);gap:0}.journey::before{left:27px;right:auto;top:28px;bottom:28px;width:2px;height:auto;background:linear-gradient(180deg,var(--blue),var(--line))}.jstep{grid-template-columns:56px minmax(0,1fr);justify-items:start;text-align:left;gap:2px 14px;padding:6px 0}.jstep .ico{grid-row:span 2}.cols2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.seg{order:3;flex:1 1 calc(100% - 64px);margin-left:0}.seg button{flex:1;padding:7px 6px}.seg .l{display:none}.seg .s{display:inline}.wn{display:block;font-size:13px;line-height:1.15}.brand>span:last-child{line-height:1.15}#guide-toggle{order:4;margin-left:0;padding:8px 10px}#guide-toggle .gl{display:none}.top{gap:8px 10px}.stages{padding-top:14px}.stages{grid-template-columns:repeat(7,auto);justify-content:space-between;gap:2px;padding-left:12px;padding-right:12px}.stage{padding:4px 0;align-content:start}.stage span{font-size:13px;line-height:1.2;max-width:68px;opacity:.7}.stage.now span{opacity:1}.theme{grid-template-columns:minmax(0,1fr)}.sparkfig{width:100%}.cmp-grid{grid-template-columns:minmax(0,1fr)}.cmp{padding:16px}.stats b{font-size:32px}.mrow{grid-template-columns:minmax(0,1fr)}.bar .who{margin-left:0;width:100%}.srch .sl,.srch kbd{display:none}.srch{min-width:40px;min-height:40px;justify-content:center;padding:0;margin:-6px 0}.bar .dots{display:none}.bar .desk-tag{order:1}.bar .srch{order:2;margin-left:auto}.bar .bp{order:3;width:100%}.bar .who{order:4}.cmdk-x{display:block}.cmdk-in .esc{display:none}.cmdk{padding:0}.cmdk-panel{width:100%;max-height:none;height:100%;border-radius:0;border:0}.cmdk-foot{display:none}.bar{padding:10px 16px;row-gap:3px}.subnav{padding:8px 10px}.phone{border-width:8px}.nav .btn span{display:none}.fig{height:240px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.draw{stroke-dashoffset:0}}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 15c4-8 8 4 12-3s4-4 6-3"/><path d="M3 19c4-6 8 2 12-2s4-3 6-2" opacity=".5"/></svg></span>
+    <span>Threadline <span class="wn">(working name)</span></span>
+  </div>
+  <span class="concept-label">Concept; not a working product</span>
+  <div class="seg" id="version-switch" role="group" aria-label="Version">
+    <button type="button" data-version="general" aria-pressed="true">General</button>
+    <button type="button" data-version="ed" aria-pressed="false"><span class="l">Emergency department</span><span class="s">Emergency</span></button>
+    <button type="button" data-version="energy" aria-pressed="false">Energy</button>
+  </div>
+  <button type="button" class="btn quiet" id="guide-toggle" aria-pressed="false" aria-label="Guide"><svg class="i" data-icon="info"></svg><span class="gl">Guide</span></button>
+</header>
+<nav class="stages" id="stages" aria-label="Stages"></nav>
+<main>
+  <div class="guide" id="guide" hidden><svg class="i" data-icon="info"></svg><span id="guide-text"></span></div>
+  <p class="fallback" id="fallback" hidden><svg class="i" data-icon="info"></svg>Shown with General content. The energy version covers setup through planning.</p>
+  <section class="app" id="screen" data-screen="s1" aria-label="Walkthrough screen"></section>
+</main>
+<footer class="nav">
+  <button type="button" class="btn" id="back"><svg class="i" data-icon="chevron-left"></svg><span>Back</span></button>
+  <div class="count" id="count"></div>
+  <button type="button" class="btn primary" id="next"><span>Next</span><svg class="i" data-icon="chevron-right"></svg></button>
+</footer>
+<div class="cmdk" id="cmdk" hidden>
+  <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="Quick search">
+    <div class="cmdk-in"><svg class="i" data-icon="search"></svg><input id="cmdk-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search screens, Threads and records" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search"><kbd class="esc">Esc</kbd><button type="button" class="cmdk-x" id="cmdk-close">Cancel</button></div>
+    <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+    <div class="cmdk-foot"><span><svg class="i" data-icon="arrow-up-down"></svg>Move</span><span><svg class="i" data-icon="corner-down-left"></svg>Open</span><span>Esc to close</span></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* Threadline concept walkthrough: sample content.
+   All programs, sites, people and numbers are invented for illustration. */
+const CONTENT = {
+  stages: [
+    { id: "setup", name: "Set up", screens: ["s2", "s3", "s4", "s5", "s6"] },
+    { id: "watch", name: "Watch", screens: ["s7"] },
+    { id: "review", name: "Review", screens: ["s8", "s9"] },
+    { id: "decide", name: "Decide", screens: ["s10"] },
+    { id: "plan", name: "Plan", screens: ["s11", "s12"] },
+    { id: "cycle", name: "Do, study, act", screens: ["s13", "s14", "s15"] },
+    { id: "keep", name: "Keep and share", screens: ["s16", "s17"] }
+  ],
+
+  guide: {
+    s1: "This is the whole journey on one page. Each stage is a step a real program would go through, from first connection to a change that sticks.",
+    s2: "The build team or IT connects Threadline to the systems that already hold reports. Nothing is connected until a privacy review is done.",
+    s3: "Each person only ever sees their own program. This is a permission, so it cannot be switched off by a filter or a search.",
+    s4: "Threadline reads the records and drafts a profile of the program. People confirm or correct it before anything else happens.",
+    s5: "Standards are the yardstick. Threadline points to the clause; the program confirms which apply and can upload its own licensed copies.",
+    s6: "Threadline groups past reports into themes. For each one, the program says what it means to them. This becomes the baseline.",
+    s7: "After setup, new patterns and themes that are getting worse land here, on the primary reviewers' dashboard only.",
+    s8: "A Thread reads top to bottom in the order you would decide: what happened, is it real, why, and what could be done.",
+    s9: "A supporting reviewer, such as a front-line lead, sees only this Thread as a short card. They can add context but not decide.",
+    s10: "Threadline offers options with their sources. You can pick one, adjust it, or write your own.",
+    s11: "Threadline drafts the whole improvement cycle. Every field is yours to edit.",
+    s12: "When you change one part of the plan, Threadline checks whether the rest still fits and tells you why. It never changes anything itself.",
+    s13: "During the test, supporting reviewers log what they see. These notes travel with the results.",
+    s14: "On the review date, code compares the results with the baseline. Small samples and possible confounders are flagged.",
+    s15: "A second cycle, adjusted from the first. Adopting the change moves the Thread to Watching so any drift is caught.",
+    s16: "Everything that happened, who did it and when, in one record. Suited to a quality committee or an audit file.",
+    s17: "A shareable report built from the saved record, not rewritten by AI, so it says exactly what the record says."
+  },
+
+  versions: {
+    /* ---------------------------------------------------------------- GENERAL */
+    general: {
+      label: "General",
+      program: "Operations team, Northgate site",
+      thread: "Handoffs missed at shift change",
+      you: "Site manager",
+      screens: {
+        s1: {
+          title: "From noticing to a change that sticks",
+          sub: "How a program sets up Threadline, and how one pattern becomes a tested, adopted change."
+        },
+        s2: {
+          title: "Connect your sources",
+          sub: "Set up by your build team or IT, after a privacy review.",
+          sources: [
+            { name: "Incident reporting system", kind: "Live connection", status: "Connected" },
+            { name: "Policy and procedure library", kind: "Live connection", status: "Connected" },
+            { name: "Customer and staff feedback", kind: "Daily export", status: "Connected" },
+            { name: "Shift schedules", kind: "Daily export", status: "Waiting on privacy review" }
+          ],
+          note: "End users never handle connections. Each source is reviewed before it is switched on."
+        },
+        s3: {
+          title: "Scope to your program",
+          sub: "You see your program's records. Nothing else.",
+          inScope: ["Northgate site", "Operations team", "Day, evening and night shifts"],
+          outScope: ["Other sites", "Other departments", "Personnel files"],
+          note: "Scope is enforced as a permission on every screen, search and export."
+        },
+        s4: {
+          title: "Your program profile",
+          sub: "Drafted from 1,240 records. Confirm or correct before going further.",
+          groups: [
+            { label: "Areas", items: ["Front counter", "Warehouse floor", "Dispatch"] },
+            { label: "Roles", items: ["Site manager", "Shift lead", "Coordinator", "Floor staff"] },
+            { label: "Common report types", items: ["Handoff gaps", "Equipment delays", "Communication", "Safety near-miss"] },
+            { label: "Local terms", items: ["\"Turnover\" means shift handoff", "\"Board\" means the shift status board"] }
+          ]
+        },
+        s5: {
+          title: "Standards to measure against",
+          sub: "Referenced by clause. Licensed text stays with your organization.",
+          items: [
+            { name: "Your shift handover procedure", ref: "Section 3, Handover content", why: "Matches 170 handoff reports", state: "Confirmed" },
+            { name: "Your sector regulator's requirements", ref: "By reference", why: "Applies to all safety near-misses", state: "Confirmed" },
+            { name: "A management system standard", ref: "Licensed copy needed", why: "Suggested from your profile", state: "Upload your copy" }
+          ]
+        },
+        s6: {
+          title: "Set your baseline",
+          sub: "Themes from the last 12 months. Tell Threadline what each one means to you.",
+          themes: [
+            { name: "Handoffs missed at shift change", noun: "reports", src: "Incident reports", desc: "Tasks and callbacks not passed on at shift change, mostly evening to night.", count: 170, span: "Nov to Oct", trend: [13, 14, 13, 15, 14, 13, 14, 15, 14, 13, 14, 18], pick: "dig" },
+            { name: "Equipment delays on the warehouse floor", noun: "reports", src: "Incident reports", desc: "Scanner and forklift downtime slowing picks; steady all year.", count: 96, span: "Nov to Oct", trend: [8, 7, 9, 8, 8, 7, 9, 8, 8, 9, 8, 7], pick: "normal" },
+            { name: "Unclear instructions at the front counter", noun: "reports", src: "Customer feedback", desc: "Customers given conflicting directions at the counter; slowly rising.", count: 59, span: "Jan to Oct", trend: [3, 4, 5, 6, 5, 6, 7, 7, 8, 8], pick: "monitor" },
+            { name: "Late parcel pickups", noun: "reports", src: "Incident reports", desc: "Carrier delays during a summer contract change; none since August.", count: 12, span: "Jun to Aug", trend: [4, 5, 3], pick: "not" }
+          ]
+        },
+        s7: {
+          title: "Today at Northgate",
+          sub: "For primary reviewers: you and one co-reviewer.",
+          stats: [
+            { label: "New", value: 1 },
+            { label: "Getting worse", value: 1 },
+            { label: "Watching", value: 4 }
+          ],
+          items: [
+            { kind: "new", name: "Dispatch errors after system update", meta: "11 reports in 9 days", unit: "reports", trend: [0, 0, 0, 0, 0, 0, 4, 7], note: "Started the week the dispatch system was updated." },
+            { kind: "worse", name: "Handoffs missed at shift change", meta: "Up 30% on baseline, 3 weeks running", unit: "reports", trend: [3, 4, 4, 5, 4, 5, 4, 5], note: "22 of 31 reports involve the evening to night handoff." },
+            { kind: "watch", tone: "normal", name: "Equipment delays", meta: "Steady", unit: "reports", trend: [2, 2, 1, 2, 2, 2, 1, 2], note: "Within the usual range set at baseline." },
+            { kind: "watch", tone: "monitor", name: "Unclear instructions", meta: "Weekly summary; no change", unit: "reports", trend: [2, 1, 2, 2, 2, 1, 2, 2], note: "Monitored closely at your request; no change this week." }
+          ]
+        },
+        s8: {
+          title: "Handoffs missed at shift change",
+          what: "Between Oct 1 and Nov 20, 31 reports describe tasks or customer issues not passed on at shift change. 22 involve the evening to night handoff.",
+          real: [
+            { text: "31 reports in 7 weeks against a baseline of about 14 a month.", origin: "Checked by code", refs: ["R-1", "R-3"] },
+            { text: "The handover procedure lists 6 items; 19 reports name an item that was missed.", origin: "From the records", refs: ["R-2", "R-1"] },
+            { text: "4 reports describe one event reported by several people; counted once.", origin: "Checked by code", refs: ["R-3"] }
+          ],
+          why: [
+            { text: "Evening shift ends during peak dispatch, so handoff happens while the board is busy.", origin: "Threadline's draft", refs: ["R-3"] },
+            { text: "The handover checklist is on paper at the front counter, not at dispatch.", origin: "From the records", refs: ["R-4"] }
+          ],
+          could: [
+            "Move handoff 15 minutes before peak dispatch",
+            "Put the checklist on the shift board",
+            "A short huddle with a named handoff owner"
+          ],
+          reviewers: [
+            { name: "You", role: "Site manager, primary" },
+            { name: "R. Okafor", role: "Operations lead, primary" }
+          ],
+          addCandidate: { name: "T. Lindqvist", role: "Evening shift lead" },
+          records: [
+            { id: "R-1", src: "Incident report", when: "Nov 6, 22:45", text: "Customer callback promised on day shift was never made. It was not mentioned at the night handoff." },
+            { id: "R-2", src: "Handover procedure, section 3", when: "Current version", text: "Handoff covers six items: open jobs, callbacks, equipment, safety, staffing and notes." },
+            { id: "R-3", src: "Incident report", when: "Nov 14, 22:30", text: "Open dispatch job missed at handoff. Board was busy with peak dispatch at the time." },
+            { id: "R-4", src: "Shift lead note", when: "Oct 20", text: "The paper checklist is kept at the front counter. The dispatch team does not see it at handoff." }
+          ]
+        },
+        s9: {
+          title: "What T. Lindqvist sees",
+          card: {
+            headline: "Handoffs missed at shift change",
+            ask: "Your manager would like your view on evening to night handoffs.",
+            points: [
+              "Most missed items are customer callbacks and open dispatch jobs.",
+              "Most happen between 22:00 and 23:00."
+            ]
+          },
+          context: "Handoff usually happens at the board while dispatch is still running. Nobody is named to lead it."
+        },
+        s10: {
+          title: "What could be done",
+          sub: "Grounded in your procedure and the records.",
+          options: [
+            { name: "Named handoff owner with a 5-minute huddle", detail: "One person leads handoff using the 6 items, at the board.", source: "Your handover procedure, section 3", effort: "Low", pick: true },
+            { name: "Move handoff before peak dispatch", detail: "Start the overlap 15 minutes earlier.", source: "Pattern in 22 of 31 reports", effort: "Medium" },
+            { name: "Digital checklist on the shift board", detail: "Replace the paper checklist.", source: "From the records: checklist location", effort: "Higher" }
+          ]
+        },
+        s11: {
+          title: "Plan: named handoff owner",
+          method: "PDSA cycle 1",
+          fields: {
+            aim: "Cut missed handoff items from about 9 a week to 3 or fewer by February 28.",
+            change: "A named handoff owner runs a 5-minute huddle at the board using the 6 procedure items.",
+            test: "Evening to night handoff only, for 2 weeks.",
+            prediction: "Missed items fall by half in the first 2 weeks."
+          },
+          measures: [
+            { name: "Missed handoff items per week", type: "Outcome", source: "feed" },
+            { name: "Huddles held on time", type: "Process", source: "hand" },
+            { name: "Dispatch delays during handoff", type: "Balancing", source: "feed" }
+          ],
+          owner: "You",
+          supports: "T. Lindqvist, evening shift lead",
+          start: "Dec 2",
+          review: "Dec 16"
+        },
+        s12: {
+          title: "Calibration",
+          field: "Test",
+          from: "Evening to night handoff only, for 2 weeks.",
+          to: "All shift changes, for 2 weeks.",
+          note: "Testing all handoffs at once makes the result harder to read.",
+          reason: "22 of 31 reports come from the evening to night handoff. Spreading the test across all shifts in 2 weeks would dilute the signal, and the day handoff has too few reports to show a change.",
+          suggestion: "Keep the evening test, or test all shifts for 4 weeks."
+        },
+        s13: {
+          title: "During the test",
+          sub: "Dec 2 to Dec 16. Logged by supporting reviewers.",
+          logs: [
+            { who: "T. Lindqvist", when: "Dec 4", text: "Huddle ran 7 minutes. Staff liked having one person lead it." },
+            { who: "T. Lindqvist", when: "Dec 9", text: "Two nights the owner was pulled to a dispatch issue; huddle was skipped." },
+            { who: "R. Okafor", when: "Dec 12", text: "Callbacks are being picked up. Open jobs still slip sometimes." }
+          ]
+        },
+        s14: {
+          title: "Cycle 1 results",
+          measure: "Missed handoff items per week",
+          better: "lower",
+          aim: 3,
+          baseline: [9, 8, 10, 9, 11, 9],
+          test: [6, 7],
+          result: "Down from a median of 9 to 6.5 a week. Better, but not yet at the aim of 3.",
+          flags: [
+            "Only 2 weeks of test data. Read with care.",
+            "Huddle skipped on 2 nights (from observations). Those nights had 4 of the 13 misses."
+          ],
+          balance: "Dispatch delays during handoff: no change.",
+          adapt: "Add a backup handoff owner so the huddle never skips."
+        },
+        s15: {
+          title: "Cycle 2 results",
+          test2: [4, 3, 3, 2],
+          result: "Median of 3 a week over 4 weeks. Meets the aim.",
+          flags: ["Huddle held on 27 of 28 nights."],
+          adopted: "Adopted. The Thread moves to Watching; Threadline will flag it if misses rise again."
+        },
+        s16: {
+          title: "Thread record",
+          entries: [
+            { when: "Nov 21", who: "Threadline", what: "Flagged: handoffs up 30% on baseline" },
+            { when: "Nov 22", who: "You", what: "Reviewed; confirmed it is real" },
+            { when: "Nov 22", who: "You", what: "Added T. Lindqvist as supporting reviewer" },
+            { when: "Nov 23", who: "T. Lindqvist", what: "Added context on board timing" },
+            { when: "Nov 25", who: "You", what: "Chose: named handoff owner" },
+            { when: "Nov 26", who: "You", what: "Approved plan, cycle 1 (kept the focused test after calibration)" },
+            { when: "Dec 12", who: "R. Okafor", what: "Logged an observation during the test" },
+            { when: "Dec 16", who: "You", what: "Cycle 1 studied; adapted with backup owner" },
+            { when: "Jan 13", who: "You", what: "Cycle 2 studied; adopted" },
+            { when: "Jan 13", who: "Threadline", what: "Moved to Watching" }
+          ]
+        },
+        s17: {
+          title: "Shareable report",
+          to: "Quality committee",
+          summary: "Missed handoff items fell from a median of 9 to 3 a week after introducing a named handoff owner with a backup. Adopted on January 13.",
+          sections: ["What happened", "Evidence and checks", "Decision and plan", "Cycle 1 and 2 results", "Who did what, and when"]
+        }
+      }
+    },
+
+    /* ---------------------------------------------------------- EMERGENCY */
+    ed: {
+      label: "Emergency department",
+      program: "Emergency department, Lakeview Hospital",
+      thread: "Delayed reassessment of patients waiting after triage",
+      you: "Patient care manager",
+      screens: {
+        s1: {
+          title: "From noticing to a change that sticks",
+          sub: "How an emergency department sets up Threadline, and how one pattern becomes a tested, adopted change."
+        },
+        s2: {
+          title: "Connect your sources",
+          sub: "Set up by your build team or IT, after a privacy review.",
+          sources: [
+            { name: "Safety reports (for example, RLDatix)", kind: "Live connection", status: "Connected" },
+            { name: "ED tracking board extract", kind: "Hourly export", status: "Connected" },
+            { name: "Patient concerns", kind: "Daily export", status: "Connected" },
+            { name: "Local policies and procedures", kind: "Live connection", status: "Connected" },
+            { name: "Staffing and scheduling", kind: "Daily export", status: "Waiting on privacy review" }
+          ],
+          note: "End users never handle connections. Each source is reviewed before it is switched on, and no chart notes are read."
+        },
+        s3: {
+          title: "Scope to your program",
+          sub: "You see your department's records. Nothing else.",
+          inScope: ["Lakeview emergency department", "Waiting room and triage", "Acute, intermediate and fast-track zones"],
+          outScope: ["Inpatient units", "Other sites", "Individual staff performance"],
+          note: "Scope is enforced as a permission on every screen, search and export."
+        },
+        s4: {
+          title: "Your program profile",
+          sub: "Drafted from 3,860 records. Confirm or correct before going further.",
+          groups: [
+            { label: "Zones", items: ["Triage and waiting room", "Acute", "Intermediate", "Fast track", "Resuscitation"] },
+            { label: "Roles", items: ["Patient care manager", "Charge nurse", "Triage nurse", "Emergency physician", "Unit clerk"] },
+            { label: "Common report types", items: ["Delayed reassessment", "Left without being seen", "Medication", "Falls", "Violence and aggression"] },
+            { label: "Local terms", items: ["\"Re-triage\" means a repeat assessment in the waiting room", "\"Pod B\" means the intermediate zone"] }
+          ]
+        },
+        s5: {
+          title: "Standards to measure against",
+          sub: "Referenced by clause. Licensed text stays with your organization.",
+          items: [
+            { name: "Canadian Triage and Acuity Scale (CTAS)", ref: "Reassessment intervals by level", why: "Matches 148 reassessment reports", state: "Confirmed" },
+            { name: "Your waiting room reassessment policy", ref: "Section 4, Frequency", why: "Local policy, uploaded", state: "Confirmed" },
+            { name: "Accreditation Canada standards", ref: "Licensed copy needed", why: "Patient flow and safety practices", state: "Upload your copy" }
+          ]
+        },
+        s6: {
+          title: "Set your baseline",
+          sub: "Themes from the last 12 months. Tell Threadline what each one means to you.",
+          themes: [
+            { name: "Delayed reassessment of patients waiting after triage", noun: "reports", src: "Safety reports", desc: "Waiting patients past their CTAS reassessment interval, mostly 1700 to 2300.", count: 148, span: "Nov to Oct", trend: [11, 12, 12, 11, 13, 12, 12, 11, 13, 12, 12, 17], pick: "dig" },
+            { name: "Left without being seen, evenings", noun: "patients", src: "ED tracking board", desc: "Patients leaving before physician assessment; steady with evening volumes.", count: 412, span: "Nov to Oct", trend: [33, 35, 34, 36, 34, 33, 35, 34, 36, 35, 34, 33], pick: "normal" },
+            { name: "Medication reconciliation gaps at admission", noun: "reports", src: "Safety reports", desc: "Home medications not reconciled before admission from the ED; slowly rising.", count: 87, span: "Dec to Oct", trend: [6, 7, 7, 8, 8, 9, 8, 9, 9, 8, 8], pick: "monitor" },
+            { name: "Stretcher shortages", noun: "reports", src: "Safety reports", desc: "Short supply during a summer equipment change; none since August.", count: 23, span: "Jul to Aug", trend: [11, 12], pick: "not" }
+          ]
+        },
+        s7: {
+          title: "Today in Lakeview ED",
+          sub: "For primary reviewers: you and the clinical nurse educator.",
+          stats: [
+            { label: "New", value: 1 },
+            { label: "Getting worse", value: 1 },
+            { label: "Watching", value: 5 }
+          ],
+          items: [
+            { kind: "new", name: "Falls in fast track after 2300", meta: "6 reports in 10 days", unit: "reports", trend: [0, 0, 0, 0, 0, 0, 2, 4], note: "All between 2300 and 0300; 4 involve patients waiting for transport." },
+            { kind: "worse", name: "Delayed reassessment after triage", meta: "Up 45% on baseline, 4 weeks running", unit: "reports", trend: [3, 3, 4, 4, 5, 4, 5, 4], note: "21 of 29 reports fall between 1700 and 2300." },
+            { kind: "watch", tone: "normal", name: "Left without being seen, evenings", meta: "Steady", unit: "patients", trend: [8, 9, 8, 8, 9, 8, 8, 9], note: "Within the usual range set at baseline. From the tracking board." },
+            { kind: "watch", tone: "monitor", name: "Medication reconciliation gaps", meta: "Weekly summary; no change", unit: "reports", trend: [2, 2, 2, 1, 2, 2, 2, 2], note: "Monitored closely at your request; no change this week." }
+          ]
+        },
+        s8: {
+          title: "Delayed reassessment of patients waiting after triage",
+          what: "Between Oct 1 and Nov 20, 29 safety reports describe patients in the waiting room not reassessed within their CTAS interval. 21 were between 1700 and 2300.",
+          real: [
+            { text: "29 reports in 7 weeks against a baseline of about 12 a month.", origin: "Checked by code", refs: ["R-1", "R-3"] },
+            { text: "Tracking board times show 42% of CTAS 3 reassessments past interval on evenings, 18% on days.", origin: "Checked by code", refs: ["R-2"] },
+            { text: "2 reports describe a patient whose condition changed while waiting.", origin: "From the records", refs: ["R-3"] }
+          ],
+          why: [
+            { text: "On evenings, the triage nurse is also covering intake, so repeat checks wait.", origin: "Threadline's draft", refs: ["R-1", "R-5"] },
+            { text: "The reassessment policy names who should do it, but the evening staffing pattern changed in September.", origin: "From the records", refs: ["R-4", "R-5"] }
+          ],
+          could: [
+            "Dedicated reassessment nurse 1700 to 2300",
+            "Tracking board timer prompt for each CTAS level",
+            "Reassessment rounds every 30 minutes for CTAS 3 to 5, owned by the charge nurse"
+          ],
+          reviewers: [
+            { name: "You", role: "Patient care manager, primary" },
+            { name: "M. Haddad", role: "Clinical nurse educator, primary" }
+          ],
+          addCandidate: { name: "S. Fournier", role: "Evening charge nurse" },
+          records: [
+            { id: "R-1", src: "Safety report", when: "Nov 4, 2140", text: "CTAS 3 patient in the waiting room not reassessed for 74 minutes. Triage nurse was covering ambulance intake." },
+            { id: "R-2", src: "Tracking board extract", when: "Oct 1 to Nov 20", text: "CTAS 3 reassessments past interval: evenings 42%, days 18%." },
+            { id: "R-3", src: "Safety report", when: "Nov 12, 1915", text: "Pain score rose from 4 to 8 while waiting. Reassessment was overdue." },
+            { id: "R-4", src: "Reassessment policy, section 4", when: "Current version", text: "Waiting patients are reassessed at the interval for their CTAS level by the assigned triage nurse." },
+            { id: "R-5", src: "Staffing note", when: "Sep 8", text: "Evening triage coverage reduced to one nurse after 1900." }
+          ]
+        },
+        s9: {
+          title: "What S. Fournier sees",
+          card: {
+            headline: "Delayed reassessment after triage",
+            ask: "Your manager would like your view on evening reassessments in the waiting room.",
+            points: [
+              "Most delays are CTAS 3 patients between 1700 and 2300.",
+              "Triage is often covering intake at the same time."
+            ]
+          },
+          context: "Since September we have one triage nurse after 1900. When the ambulance bay is busy, repeat checks get pushed."
+        },
+        s10: {
+          title: "What could be done",
+          sub: "Grounded in your policy, CTAS, and the records.",
+          options: [
+            { name: "Reassessment rounds every 30 minutes, owned by the charge nurse", detail: "A named nurse rounds on CTAS 3 to 5 patients in the waiting room; CTAS 2 keeps its 15-minute checks.", source: "Your reassessment policy, section 4", effort: "Low", pick: true },
+            { name: "Tracking board timer prompt", detail: "Board shows who is due for reassessment, by CTAS level.", source: "CTAS reassessment intervals, by reference", effort: "Medium" },
+            { name: "Dedicated reassessment nurse 1700 to 2300", detail: "Adds a role during the peak window.", source: "Pattern in 21 of 29 reports", effort: "Higher" }
+          ]
+        },
+        s11: {
+          title: "Plan: reassessment rounds",
+          method: "PDSA cycle 1",
+          fields: {
+            aim: "Raise on-time reassessments in the waiting room from 58% to 80% by February 28.",
+            change: "The charge nurse names a nurse to run reassessment rounds every 30 minutes for CTAS 3 to 5 patients in the waiting room. CTAS 2 patients keep their 15-minute checks.",
+            test: "Waiting room, evening shift (1700 to 2300), for 2 weeks.",
+            prediction: "On-time reassessments rise to about 70% in the first 2 weeks."
+          },
+          measures: [
+            { name: "Reassessments on time (%)", type: "Outcome", source: "feed" },
+            { name: "Rounds completed each evening", type: "Process", source: "hand" },
+            { name: "Time from triage to first physician assessment", type: "Balancing", source: "feed" }
+          ],
+          owner: "You",
+          supports: "S. Fournier, evening charge nurse",
+          start: "Dec 2",
+          review: "Dec 16"
+        },
+        s12: {
+          title: "Calibration",
+          field: "Test",
+          from: "Waiting room, evening shift (1700 to 2300), for 2 weeks.",
+          to: "Whole department, all shifts, for 2 weeks.",
+          note: "Testing the whole department at once makes the result harder to read.",
+          reason: "21 of 29 reports, and most late reassessments, fall in the evening window. Days already run at 82% on time, so mixing them in would hide whether the change worked where it is needed.",
+          suggestion: "Keep the evening test, or test department-wide for 4 weeks."
+        },
+        s13: {
+          title: "During the test",
+          sub: "Dec 2 to Dec 16. Logged by supporting reviewers.",
+          logs: [
+            { who: "S. Fournier", when: "Dec 4", text: "Rounds took about 8 minutes. Patients noticed and said so." },
+            { who: "S. Fournier", when: "Dec 9", text: "Two evenings we were short a nurse; rounds slipped to every 45 minutes." },
+            { who: "M. Haddad", when: "Dec 12", text: "Staff asked for a visual cue on the board for who is due next." }
+          ]
+        },
+        s14: {
+          title: "Cycle 1 results",
+          measure: "Reassessments on time (%)",
+          better: "higher",
+          aim: 80,
+          baseline: [58, 61, 55, 60, 57, 58],
+          test: [66, 64],
+          result: "Up from a median of 58% to 65%. Better, but not yet at the aim of 80%.",
+          flags: [
+            "Only 2 weeks of test data. Read with care.",
+            "Two evenings were short-staffed (from observations). A possible confounder."
+          ],
+          balance: "Time from triage to first physician assessment: no change.",
+          adapt: "Add the tracking board timer prompt alongside the rounds."
+        },
+        s15: {
+          title: "Cycle 2 results",
+          test2: [74, 79, 82, 81],
+          result: "Median of 80% over 4 weeks. Meets the aim.",
+          flags: ["Rounds completed on 26 of 28 evenings."],
+          adopted: "Adopted. The Thread moves to Watching; Threadline will flag it if on-time reassessments drop again."
+        },
+        s16: {
+          title: "Thread record",
+          entries: [
+            { when: "Nov 21", who: "Threadline", what: "Flagged: delayed reassessments up 45% on baseline" },
+            { when: "Nov 22", who: "You", what: "Reviewed; confirmed it is real" },
+            { when: "Nov 22", who: "You", what: "Added S. Fournier as supporting reviewer" },
+            { when: "Nov 23", who: "S. Fournier", what: "Added context on evening staffing" },
+            { when: "Nov 25", who: "You", what: "Chose: reassessment rounds" },
+            { when: "Nov 26", who: "You", what: "Approved plan, cycle 1 (kept the evening test after calibration)" },
+            { when: "Dec 12", who: "M. Haddad", what: "Logged an observation during the test" },
+            { when: "Dec 16", who: "You", what: "Cycle 1 studied; adapted with board timer" },
+            { when: "Jan 13", who: "You", what: "Cycle 2 studied; adopted" },
+            { when: "Jan 13", who: "Threadline", what: "Moved to Watching" }
+          ]
+        },
+        s17: {
+          title: "Shareable report",
+          to: "ED quality council",
+          summary: "On-time waiting room reassessments rose from a median of 58% to 80% on evenings after introducing charge-nurse-owned rounds with a tracking board prompt. Adopted on January 13.",
+          sections: ["What happened", "Evidence and checks", "Decision and plan", "Cycle 1 and 2 results", "Who did what, and when"]
+        }
+      }
+    },
+
+    /* ------------------------------------------------------------- ENERGY */
+    energy: {
+      label: "Energy",
+      program: "Field operations, North Ridge facility",
+      thread: "Permit-to-work closeouts missed at shift change",
+      you: "Operations superintendent",
+      screens: {
+        s1: {
+          title: "From noticing to a change that sticks",
+          sub: "How a field operation sets up Threadline, and how one pattern becomes a tested, adopted change."
+        },
+        s2: {
+          title: "Connect your sources",
+          sub: "Set up by your build team or IT, after a privacy review.",
+          sources: [
+            { name: "HSE incident system", kind: "Live connection", status: "Connected" },
+            { name: "Permit-to-work log", kind: "Live connection", status: "Connected" },
+            { name: "Field observation cards", kind: "Daily export", status: "Connected" },
+            { name: "Site procedures library", kind: "Live connection", status: "Connected" }
+          ],
+          note: "End users never handle connections. Each source is reviewed before it is switched on."
+        },
+        s3: {
+          title: "Scope to your program",
+          sub: "You see your facility's records. Nothing else.",
+          inScope: ["North Ridge facility", "Field operations", "Rotating day and night crews"],
+          outScope: ["Other facilities", "Contractor company records", "Individual discipline files"],
+          note: "Scope is enforced as a permission on every screen, search and export."
+        },
+        s4: {
+          title: "Your program profile",
+          sub: "Drafted from 2,310 records. Confirm or correct before going further.",
+          groups: [
+            { label: "Areas", items: ["Compressor station", "Well pads", "Tank farm", "Control room"] },
+            { label: "Roles", items: ["Operations superintendent", "Shift supervisor", "Permit issuer", "Field operator", "Contractor lead"] },
+            { label: "Common report types", items: ["Permit closeout", "Isolation", "Near-miss", "Equipment"] },
+            { label: "Local terms", items: ["\"Swing\" means the crew rotation change", "\"Walkdown\" means the shift-start permit review"] }
+          ]
+        },
+        s5: {
+          title: "Standards to measure against",
+          sub: "Referenced by clause. Licensed text stays with your organization.",
+          items: [
+            { name: "Your permit-to-work procedure", ref: "Section 7, Closeout and handover", why: "Matches 135 permit reports", state: "Confirmed" },
+            { name: "Alberta OHS Code", ref: "By reference", why: "Hazard control at work sites", state: "Confirmed" }
+          ],
+          compare: {
+            title: "Three management system standards cover the same ground",
+            note: "Pick the one your site works to. Threadline measures against your choice, using your licensed copy.",
+            shared: [
+              "A management system built on plan, do, check, act",
+              "Leadership commitment and worker participation",
+              "Hazard identification and risk controls",
+              "Incident investigation and corrective action",
+              "Regular management review"
+            ],
+            options: [
+              { name: "CSA Z45001", tag: "National Standard of Canada", differs: "ISO 45001 adopted with Canadian changes, including Canadian OHS terms and the risk process." },
+              { name: "ISO 45001", tag: "International", differs: "Same structure as ISO 9001 and 14001, so it fits sites with an international parent or several certified systems." },
+              { name: "CSA Z1000", tag: "Earlier Canadian standard", differs: "Still sold, but CSA planned to propose its withdrawal in favour of Z45001." }
+            ],
+            pick: 0
+          }
+        },
+        s6: {
+          title: "Set your baseline",
+          sub: "Themes from the last 12 months. Tell Threadline what each one means to you.",
+          themes: [
+            { name: "Permit-to-work closeouts missed at shift change", noun: "reports", src: "HSE reports", desc: "Permits left open across a crew change, mostly at the night to day swing.", count: 135, span: "Nov to Oct", trend: [10, 11, 11, 10, 12, 11, 11, 10, 12, 11, 11, 15], pick: "dig" },
+            { name: "Minor equipment faults at the compressor station", noun: "faults", src: "Maintenance log", desc: "Small faults logged and fixed within the shift; steady all year.", count: 205, span: "Nov to Oct", trend: [17, 18, 16, 17, 18, 17, 16, 17, 18, 17, 17, 17], pick: "normal" },
+            { name: "Isolation points not tagged on well pads", noun: "reports", src: "Field observation cards", desc: "Untagged isolation points found on walkdowns; slowly rising.", count: 44, span: "Feb to Oct", trend: [3, 4, 4, 5, 5, 6, 5, 6, 6], pick: "monitor" },
+            { name: "Vehicle access delays at the main gate", noun: "reports", src: "HSE reports", desc: "Access delays during the gate upgrade; none since March.", count: 9, span: "Feb to Mar", trend: [4, 5], pick: "not" }
+          ]
+        },
+        s7: {
+          title: "Today at North Ridge",
+          sub: "For primary reviewers: you and the HSE advisor.",
+          stats: [
+            { label: "New", value: 1 },
+            { label: "Getting worse", value: 1 },
+            { label: "Watching", value: 3 }
+          ],
+          items: [
+            { kind: "new", name: "Gas detector bump tests overdue", meta: "8 reports in 12 days", unit: "reports", trend: [0, 0, 0, 0, 0, 0, 3, 5], note: "All from the tank farm crew since the calibration station moved." },
+            { kind: "worse", name: "Permit closeouts missed at shift change", meta: "Up 30% on baseline, 3 weeks running", unit: "reports", trend: [2, 3, 3, 4, 3, 4, 3, 4], note: "17 of 24 reports are at the night to day swing." },
+            { kind: "watch", tone: "normal", name: "Compressor station faults", meta: "Steady", unit: "faults", trend: [4, 4, 5, 4, 4, 4, 5, 4], note: "Within the usual range set at baseline." },
+            { kind: "watch", tone: "monitor", name: "Isolation tagging", meta: "Weekly summary; no change", unit: "reports", trend: [1, 2, 1, 1, 2, 1, 2, 1], note: "Monitored closely at your request; no change this week." }
+          ]
+        },
+        s8: {
+          title: "Permit-to-work closeouts missed at shift change",
+          what: "Between Oct 1 and Nov 20, 24 reports describe permits left open across a crew change. 17 were at the night to day swing.",
+          real: [
+            { text: "24 reports in 7 weeks against a baseline of about 11 a month.", origin: "Checked by code", refs: ["R-1", "R-3"] },
+            { text: "The permit log shows 31 permits open past shift end in the same period.", origin: "Checked by code", refs: ["R-2"] },
+            { text: "3 reports describe work restarting on a permit that should have been closed.", origin: "From the records", refs: ["R-3"] }
+          ],
+          why: [
+            { text: "Night crews finish during the busiest part of the swing, so closeout is rushed.", origin: "Threadline's draft", refs: ["R-1"] },
+            { text: "The procedure assigns closeout to the issuer, but issuers changed to a rotating roster in August.", origin: "From the records", refs: ["R-4", "R-5"] }
+          ],
+          could: [
+            "Closeout as a fixed item in the swing handover",
+            "Permit log alert 30 minutes before shift end",
+            "A named closeout owner per crew"
+          ],
+          reviewers: [
+            { name: "You", role: "Operations superintendent, primary" },
+            { name: "J. Nakamura", role: "HSE advisor, primary" }
+          ],
+          addCandidate: { name: "D. Reyes", role: "Night shift supervisor" },
+          records: [
+            { id: "R-1", src: "HSE report", when: "Nov 3, 0610", text: "Hot work permit still open at day crew start. The job was completed overnight." },
+            { id: "R-2", src: "Permit log extract", when: "Oct 1 to Nov 20", text: "31 permits open past shift end." },
+            { id: "R-3", src: "HSE report", when: "Nov 15, 0625", text: "Day crew resumed work under a permit the night crew believed was closed." },
+            { id: "R-4", src: "Permit procedure, section 7", when: "Current version", text: "The issuer closes or formally hands over each permit before shift end." },
+            { id: "R-5", src: "Roster change", when: "Aug 12", text: "Permit issuers moved to a rotating roster." }
+          ]
+        },
+        s9: {
+          title: "What D. Reyes sees",
+          card: {
+            headline: "Permit closeouts missed at shift change",
+            ask: "Your superintendent would like your view on night to day permit closeouts.",
+            points: [
+              "Most open permits are at the night to day swing.",
+              "Issuers have rotated since August."
+            ]
+          },
+          context: "Closeout gets left to whoever is around at 0600. Day crew often doesn't know which permits are still live."
+        },
+        s10: {
+          title: "What could be done",
+          sub: "Grounded in your procedure and the records.",
+          options: [
+            { name: "Closeout as a fixed swing handover item", detail: "Every open permit is reviewed and closed or handed over at the swing.", source: "Your permit procedure, section 7", effort: "Low", pick: true },
+            { name: "Permit log alert before shift end", detail: "Log flags permits still open 30 minutes before the swing.", source: "Pattern in 31 open permits", effort: "Medium" },
+            { name: "Named closeout owner per crew", detail: "One person per crew owns closeout.", source: "From the records: rotating issuers", effort: "Medium" }
+          ]
+        },
+        s11: {
+          title: "Plan: closeout at the swing",
+          method: "PDSA cycle 1",
+          fields: {
+            aim: "Close or formally hand over 95% of permits at the swing by March 15.",
+            change: "Open permits become a fixed item in the swing handover, reviewed one by one.",
+            test: "Night to day swing, compressor station crew, for 3 weeks.",
+            prediction: "Permits open past shift end fall by half."
+          },
+          measures: [
+            { name: "Permits closed or handed over at the swing (%)", type: "Outcome", source: "feed" },
+            { name: "Handovers with the permit item completed", type: "Process", source: "hand" },
+            { name: "Handover length (minutes)", type: "Balancing", source: "hand" }
+          ],
+          owner: "You",
+          supports: "D. Reyes, night shift supervisor",
+          start: "Dec 2",
+          review: "Dec 23"
+        },
+        s12: {
+          title: "Calibration",
+          field: "Test",
+          from: "Night to day swing, compressor station crew, for 3 weeks.",
+          to: "Every swing, all crews, for 3 weeks.",
+          note: "Testing every crew at once makes the result harder to read.",
+          reason: "17 of 24 reports are at the night to day swing. Crews also rotate every 2 weeks, so a 3-week test across all crews would mix people before and after the change.",
+          suggestion: "Keep the single-crew test, or plan 6 weeks to cover a full rotation."
+        }
+      }
+    }
+  }
+};
+
+/* Icons: Lucide (ISC licence) */
+const ICONS = {"plug-zap": "<path d=\"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z\" /> <path d=\"m2 22 3-3\" /> <path d=\"M7.5 13.5 10 11\" /> <path d=\"M10.5 16.5 13 14\" /> <path d=\"m18 3-4 4h6l-4 4\" />", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />", "book-open": "<path d=\"M12 5v16\" /> <path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\" />", "layout-dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\" />", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /> <path d=\"M9 18h6\" /> <path d=\"M10 22h4\" />", "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"M12 11h4\" /> <path d=\"M12 16h4\" /> <path d=\"M8 11h.01\" /> <path d=\"M8 16h.01\" />", "sliders-horizontal": "<path d=\"M10 5H3\" /> <path d=\"M12 19H3\" /> <path d=\"M14 3v4\" /> <path d=\"M16 17v4\" /> <path d=\"M21 12h-9\" /> <path d=\"M21 19h-5\" /> <path d=\"M21 5h-7\" /> <path d=\"M8 10v4\" /> <path d=\"M8 12H3\" />", "notebook-pen": "<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\" /> <path d=\"M2 6h4\" /> <path d=\"M2 10h4\" /> <path d=\"M2 14h4\" /> <path d=\"M2 18h4\" /> <path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\" />", "chart-line": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"m19 9-5 5-4-4-3 3\" />", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" />", "archive": "<rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\" /> <path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\" /> <path d=\"M10 12h4\" />", "share": "<path d=\"M12 2v13\" /> <path d=\"m16 6-4-4-4 4\" /> <path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\" />", "chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /> <path d=\"M20 2v4\" /> <path d=\"M22 4h-4\" /> <circle cx=\"4\" cy=\"20\" r=\"2\" />", "user-plus": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\" /> <line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\" />", "upload": "<path d=\"M12 3v12\" /> <path d=\"m17 8-5-5-5 5\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />", "download": "<path d=\"M12 15V3\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <path d=\"m7 10 5 5 5-5\" />", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />", "flag": "<path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\" />", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "trending-up": "<path d=\"M16 7h6v6\" /> <path d=\"m22 7-8.5 8.5-5-5L2 17\" />", "radio": "<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\" /> <path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\" /> <path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\" /> <path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /> <path d=\"M3 5V19A9 3 0 0 0 21 19V5\" /> <path d=\"M3 12A9 3 0 0 0 21 12\" />", "trending-down": "<path d=\"M16 17h6v-6\" /> <path d=\"m22 17-8.5-8.5-5 5L2 7\" />", "minus": "<path d=\"M5 12h14\" />", "monitor": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\" /> <line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\" /> <line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\" />", "message-square": "<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "chevrons-up-down": "<path d=\"m7 15 5 5 5-5\" /> <path d=\"m7 9 5-5 5 5\" />", "search": "<path d=\"m21 21-4.34-4.34\" /> <circle cx=\"11\" cy=\"11\" r=\"8\" />", "corner-down-left": "<path d=\"M20 4v7a4 4 0 0 1-4 4H4\" /> <path d=\"m9 10-5 5 5 5\" />", "arrow-up-down": "<path d=\"m21 16-4 4-4-4\" /> <path d=\"M17 20V4\" /> <path d=\"m3 8 4-4 4 4\" /> <path d=\"M7 4v16\" />", "layout-grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />"};
+
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const icon = (n, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const IDS = Array.from({ length: 17 }, (_, i) => `s${i + 1}`);
+const STAGE_ICON = { setup: "plug-zap", watch: "layout-dashboard", review: "file-text", decide: "lightbulb", plan: "clipboard-list", cycle: "chart-line", keep: "archive" };
+const STAGE_LINE = { setup: "Connect, scope, profile, standards, baseline", watch: "New and worsening patterns", review: "One page, in decision order", decide: "Options with sources, or your own", plan: "A drafted cycle you edit", cycle: "Test small, compare with baseline", keep: "A record and a report" };
+const ORIGIN = { "Threadline's draft": ["draft", "sparkles"], "From the records": ["", "file-text"], "Checked by code": ["ok", "circle-check"], "From people": ["", "users"] };
+const PICKS = [["normal", "Normal for us"], ["monitor", "Keep monitoring"], ["dig", "Dig into it now"], ["not", "Not a real issue"]];
+const state = { version: "general", i: 0, guide: false, sel: {}, checked: {}, ckStep: {}, edits: {}, picks: {}, option: {}, added: {}, confirmed: {}, calib: {}, adopted: {}, notes: {}, own: {} };
+const observers = [];
+
+const stageOf = id => CONTENT.stages.find(s => s.screens.includes(id));
+const key = k => `${state.version}:${k}`;
+function cur() {
+  const id = IDS[state.i], own = CONTENT.versions[state.version];
+  const fallback = !own.screens[id];
+  const v = fallback ? CONTENT.versions.general : own;
+  return { id, v, d: v.screens[id], fallback };
+}
+const origin = o => { const [c, n] = ORIGIN[o] || ["", "info"]; return `<span class="chip ${c}">${icon(n)}${esc(o)}</span>`; };
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const unit = d => /%/.test(d.measure) ? "%" : "";
+const val = (k, dflt) => state.edits[key(k)] ?? dflt;
+const SUB = { s2: "Connect", s3: "Scope", s4: "Profile", s5: "Standards", s6: "Baseline", s8: "Thread", s9: "Supporting view", s11: "Draft plan", s12: "Calibration", s13: "Do", s14: "Cycle 1", s15: "Cycle 2", s16: "Record", s17: "Report" };
+function rate(t) {
+  const end = t.span.split(" ").pop();
+  if (end !== "Oct") return [`None since ${end}`, "minus"];
+  const prior = t.trend.slice(0, -3), last = t.trend.slice(-3).reduce((a, b) => a + b, 0);
+  const pct = Math.round((last / (prior.reduce((a, b) => a + b, 0) / prior.length * 3) - 1) * 100), tail = ` · last 3 months vs the ${prior.length} before`;
+  if (Math.abs(pct) < 5) return ["Steady" + tail, "minus"];
+  return [(pct > 0 ? "Up " : "Down ") + Math.abs(pct) + "%" + tail, pct > 0 ? "trending-up" : "trending-down"];
+}
+const isWide = () => matchMedia("(min-width: 1100px)").matches;
+const toneOf = it => it.kind === "watch" ? (it.tone || "normal") : "dig";
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2600); }
+
+/* ---------- screens ---------- */
+const S = {};
+S.s1 = d => `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="journey">${CONTENT.stages.map((s, i) => `<button type="button" class="jstep rise" style="--i:${i}" data-go="${IDS.indexOf(s.screens[0])}"><span class="ico">${icon(STAGE_ICON[s.id])}</span><strong>${esc(s.name)}</strong><span>${esc(STAGE_LINE[s.id])}</span></button>`).join("")}</div>
+  <div class="actions"><button type="button" class="btn primary" data-go="1">Start the walkthrough ${icon("chevron-right")}</button></div>`;
+
+S.s2 = d => `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="group">${d.sources.map((s, i) => `<div class="row rise" style="--i:${i}"><span class="ico">${icon("database")}</span><div class="grow"><div>${esc(s.name)}</div><div class="meta">${esc(s.kind)}</div></div><span class="chip ${s.status === "Connected" ? "ok" : "warn"}">${icon(s.status === "Connected" ? "circle-check" : "lock")}${esc(s.status)}</span></div>`).join("")}</div>
+  <div class="note">${icon("shield-check")}<span>${esc(d.note)}</span></div>`;
+
+S.s3 = d => `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="cols2"><div class="group"><div class="row"><h3>In your program</h3></div>${d.inScope.map((s, i) => `<div class="row rise" style="--i:${i}">${icon("circle-check")}<span>${esc(s)}</span></div>`).join("")}</div>
+  <div class="group"><div class="row"><h3>Never shown to you</h3></div>${d.outScope.map((s, i) => `<div class="row rise" style="--i:${i + 3}">${icon("lock")}<span>${esc(s)}</span></div>`).join("")}</div></div>
+  <div class="note">${icon("shield-check")}<span>${esc(d.note)}</span></div>`;
+
+S.s4 = d => { const ok = state.confirmed[key("profile")];
+  return `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="group">${d.groups.map((g, i) => `<div class="row rise" style="--i:${i}"><div class="grow"><div class="meta" style="margin-bottom:8px">${esc(g.label)}</div><div class="chips">${g.items.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div></div></div>`).join("")}</div>
+  <div class="actions"><button type="button" class="btn ${ok ? "" : "primary"}" id="confirm-profile" aria-pressed="${!!ok}">${icon("circle-check")}${ok ? "Confirmed by you" : "Confirm profile"}</button><button type="button" class="btn" data-toast="Items can be edited or removed. Changes are logged with your role.">${icon("notebook-pen")}Edit</button>${origin("Threadline's draft")}</div>`; };
+
+S.s5 = d => `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="group">${d.items.map((s, i) => `<div class="row rise" style="--i:${i}"><span class="ico">${icon("book-open")}</span><div class="grow"><div>${esc(s.name)}</div><div class="meta">${esc(s.ref)} · ${esc(s.why)}</div></div>${s.state === "Confirmed" ? `<span class="chip ok">${icon("circle-check")}Confirmed</span>` : `<button type="button" class="btn quiet" data-toast="The program uploads its own licensed copy. Threadline never stores paid standards text it was not given.">${icon("upload")}${esc(s.state)}</button>`}</div>`).join("")}</div>
+  ${d.compare ? compareBlock(d.compare) : ""}
+  <div class="actions"><button type="button" class="btn" data-toast="Local policies and licensed standards can be added at any time.">${icon("upload")}Upload your own standards or policies</button></div>`;
+function compareBlock(c) { const sel = state.picks[key("std")] ?? c.pick;
+  return `<div class="cmp rise" style="--i:3"><div class="chips" style="margin-bottom:8px">${origin("Threadline's draft")}</div><h3>${esc(c.title)}</h3><p class="sub" style="margin-bottom:14px">${esc(c.note)}</p>
+  <div class="cmp-grid"><div class="shared"><div class="lh">What they share</div><ul>${c.shared.map(x => `<li>${icon("circle-check")}<span>${esc(x)}</span></li>`).join("")}</ul></div>
+  <div class="opts">${c.options.map((o, i) => `<button type="button" class="opt" data-std="${i}" aria-pressed="${sel === i}"><span class="chips"><strong>${esc(o.name)}</strong><span class="chip ${i === 0 ? "ok" : ""}">${esc(o.tag)}</span></span><span><span class="lh">Where it differs: </span>${esc(o.differs)}</span>${sel === i ? `<span class="chip warn">${icon("upload")}Upload your licensed copy</span>` : ""}</button>`).join("")}</div></div></div>`; }
+
+S.s6 = d => `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="group">${d.themes.map((t, i) => { const p = state.picks[key("t" + i)] ?? t.pick, mx = Math.max(...t.trend), mn = Math.min(...t.trend) - 1;
+    return `<div class="theme rise" data-tone="${p}" style="--i:${i}"><div><strong>${esc(t.name)}</strong><div class="desc">${esc(t.desc)}</div><div class="meta">${t.count} ${esc(t.noun)} · ${esc(t.span)} · ${esc(t.src)}</div><div class="rate">${icon(rate(t)[1])}${esc(rate(t)[0])}</div></div>
+    <div><div class="sparkfig" data-trend="${t.trend.join(",")}" aria-hidden="true"><svg></svg></div><div class="spark-cap">${esc(t.noun[0].toUpperCase() + t.noun.slice(1))} per month · ${esc(t.span.split(" ").pop())}: ${t.trend[t.trend.length - 1]}</div></div>
+    <div class="choice">${PICKS.map(([k, l]) => `<button type="button" class="t-${k}" data-pick="${i}:${k}" aria-pressed="${p === k}"><i class="dot"></i>${l}</button>`).join("")}</div>
+    ${p === "dig" ? `<div class="hint">Opens a Thread for review</div>` : p === "normal" ? `<div class="hint">Watched; flagged only if it changes</div>` : p === "not" ? `<div class="hint">Sent back to tune the engine</div>` : `<div class="hint">Watched closely, weekly summary</div>`}</div>`; }).join("")}</div>
+  <div class="note">${icon("info")}<span>A change in how often something is reported is not always a change in the problem. Where a direct measure exists, such as tracking board times, Threadline checks both.</span></div>`;
+
+S.s7 = (d, v) => { const sel = state.sel[key("dash")] ?? d.items.findIndex(x => x.kind === "worse"), pv = d.items[sel];
+  const lead = it => it.kind === "new" ? `<span class="pulse" aria-hidden="true"></span><span class="chip hot">New</span>` : it.kind === "worse" ? `<span class="chip hot">${icon("trending-up")}Getting worse</span>` : `<span class="chip tone-${it.tone || "normal"}">${icon("eye")}${it.tone === "monitor" ? "Monitoring" : "Normal for us"}</span>`;
+  const more = d.stats[2].value - d.items.filter(x => x.kind === "watch").length;
+  const pvBtn = pv.kind === "worse" ? `<button type="button" class="btn primary" data-go="7">Open Thread ${icon("chevron-right")}</button>` : pv.kind === "new" ? `<button type="button" class="btn primary" data-toast="Opens as a new Thread for review.">Review ${icon("chevron-right")}</button>` : `<button type="button" class="btn" data-go="5">Adjust baseline</button>`;
+  return `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="dash"><div>
+  <div class="stats">${d.stats.map((s, i) => `<div class="stat rise ${i < 2 ? "hot" : ""}" style="--i:${i}"><b data-count="${s.value}">${s.value}</b><span>${esc(s.label)}</span></div>`).join("")}</div>
+  <div class="group">${d.items.map((it, i) => { const go = it.kind === "worse";
+    return `<div class="row rise ${go ? "alert" : ""} ${i === sel ? "sel" : ""}" style="--i:${i + 3}" data-sel="${i}" ${go ? `data-go="7"` : ""} role="button" tabindex="0">${lead(it)}<div class="grow"><div>${esc(it.name)}</div><div class="meta">${esc(it.meta)}</div></div>${go ? `<span class="chip move">Needs your review</span>${icon("chevron-right")}` : ""}</div>`; }).join("")}${more > 0 ? `<div class="row"><span class="meta">${more} more themes steady</span></div>` : ""}</div></div>
+  <aside class="preview desk group" data-tone="${toneOf(pv)}"><div class="pv-in"><div class="chips">${lead(pv)}</div><h3 style="margin-top:12px;font-size:20px">${esc(pv.name)}</h3><div class="meta">${esc(pv.meta)}</div>
+  <div class="bars" role="img" aria-label="${esc(pv.unit)} per week, last 8 weeks: ${pv.trend.join(", ")}">${pv.trend.map((n, i) => `<div class="wk ${i === 7 ? "now" : ""}" style="--h:${(n / Math.max(...pv.trend, 1)) * 100}%;--i:${i}"><span>${n}</span></div>`).join("")}</div><div class="spark-cap">${esc(pv.unit[0].toUpperCase() + pv.unit.slice(1))} per week, last 8 weeks · This week: ${pv.trend[7]}</div>
+  <p>${esc(pv.note)}</p><div class="actions" style="margin-top:8px">${pvBtn}</div></div></aside></div>`; };
+
+function checkInfo(d) {
+  const m = /(\d+) reports/.exec(d.real[0].text), n = m ? m[1] : "0", r = (d.records || []).length, c = d.real.length + d.why.length;
+  return { steps: [`Reading ${n} reports and ${r} records`, "Checking quotes and numbers against the sources", `${c} claims traced to their sources`], sum: `Read ${n} reports and ${r} records · ${c} claims traced to their sources` };
+}
+S.s8 = d => { const added = state.added[key("rev")], ck = checkInfo(d), done = state.checked[key("s8")] || reduced(), pend = done ? "rise" : "pending";
+  const list = (a) => `<ul>${a.map(x => `<li data-refs="${(x.refs || []).join(",")}"><span class="t">${esc(x.text)}</span>${origin(x.origin)}${(x.refs || []).map(r => `<span class="ref">${esc(r)}</span>`).join("")}</li>`).join("")}</ul>`;
+  return `<div class="grid2"><div><div class="chips" style="margin-bottom:10px"><span class="chip hot">${icon("trending-up")}Getting worse</span><span class="chip move">Needs your review</span></div><h2>${esc(d.title)}</h2>
+  <div class="checkrun" ${done ? "hidden" : ""}><div class="ck-steps">${ck.steps.map((t, i) => `<div class="step" data-step="${i}"><span class="ck-ic" aria-hidden="true">${icon("circle-check")}</span><span>${esc(t)}</span></div>`).join("")}</div><button type="button" class="btn quiet" data-skip>Skip</button><span class="sr" id="ck-live" aria-live="polite"></span></div>
+  <p class="check-sum" tabindex="-1" ${done ? "" : "hidden"}>${icon("circle-check")}<span>${esc(ck.sum)}</span></p>
+  <div class="sec rise" style="--i:0"><h3>What happened</h3><p style="margin:0">${esc(d.what)}</p></div>
+  <div class="sec ${pend}" style="--i:1"><h3>Is it real?</h3>${list(d.real)}</div>
+  <div class="sec ${pend}" style="--i:2"><h3>Why it happens</h3>${list(d.why)}</div>
+  <div class="sec ${pend}" style="--i:3"><h3>What could be done</h3><ul>${d.could.map(c => `<li><span class="t">${esc(c)}</span></li>`).join("")}</ul></div>
+  <div class="sec ${pend}" style="--i:4"><h3>Decide</h3><button type="button" class="btn primary" data-go="9">See the options ${icon("chevron-right")}</button></div></div>
+  <aside class="side"><div class="group records desk"><div class="row"><h3 style="margin:0">Records</h3><span class="meta">Select a claim to see its sources</span></div>${(d.records || []).map(r => `<div class="rec" data-rec="${esc(r.id)}"><div class="meta"><span class="rid">${esc(r.id)}</span> · ${esc(r.src)} · ${esc(r.when)}</div><div>${esc(r.text)}</div></div>`).join("")}</div>
+  <div class="group" style="margin-top:16px"><div class="row"><h3>Reviewers</h3></div>${d.reviewers.map(r => `<div class="row"><span class="ico">${icon("users")}</span><div class="grow"><div>${esc(r.name)}</div><div class="meta">${esc(r.role)}</div></div></div>`).join("")}
+  ${added ? `<div class="row rise"><span class="ico">${icon("user-plus")}</span><div class="grow"><div>${esc(d.addCandidate.name)}</div><div class="meta">${esc(d.addCandidate.role)}</div></div><span class="chip">Supporting</span></div>` : ""}
+  <div class="row">${added ? `<span class="meta">Sees this Thread only, as a short card.</span>` : `<button type="button" class="btn" id="add-reviewer">${icon("user-plus")}Add supporting reviewer</button>`}</div></div></aside></div>`; };
+
+S.s9 = d => `<h2>${esc(d.title)}</h2><p class="sub">Supporting reviewers see this Thread only, as a short card, and can add context.</p>
+  <div class="phone rise"><div class="notch"></div><span class="chip move">Input requested</span><h3 style="margin-top:12px;font-size:20px">${esc(d.card.headline)}</h3><p>${esc(d.card.ask)}</p>
+  <ul style="padding-left:18px;margin:0 0 16px">${d.card.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+  <label class="f"><span class="lh">Add context</span><textarea id="f-context" rows="4">${esc(val("context", d.context))}</textarea></label>
+  <button type="button" class="btn primary" style="width:100%;justify-content:center" data-toast="Added to the Thread as staff context, with your role.">Add to the Thread</button>
+  <div class="note" style="font-size:14px">${icon("lock")}<span>Decision: primary reviewers</span></div></div>`;
+
+S.s10 = d => { const sel = state.option[key("opt")] ?? d.options.findIndex(o => o.pick), own = state.own[key("own")];
+  return `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="opts">${d.options.map((o, i) => `<button type="button" class="opt rise" style="--i:${i}" data-opt="${i}" aria-pressed="${sel === i && !own}"><strong>${esc(o.name)}</strong><span>${esc(o.detail)}</span><span class="meta"><span class="chip">${icon("book-open")}${esc(o.source)}</span><span class="chip">Effort: ${esc(o.effort)}</span>${origin("Threadline's draft")}</span></button>`).join("")}</div>
+  ${own ? `<label class="f rise" style="margin-top:16px"><span class="lh">Your own option ${origin("From people")}</span><textarea id="f-own" rows="3">${esc(val("own", ""))}</textarea></label>` : ""}
+  <div class="actions"><button type="button" class="btn" id="write-own" aria-pressed="${!!own}">${icon("notebook-pen")}Write your own</button><button type="button" class="btn primary" data-go="10">Plan this option ${icon("chevron-right")}</button></div>`; };
+
+const field = (k, label, text, rows = 2) => { const v = val(k, text), edited = v !== text;
+  return `<label class="f"><span class="lh">${label} <span data-origin="${k}">${edited ? origin("From people").replace("From people", "Edited by you") : origin("Threadline's draft")}</span></span><textarea id="f-${k}" data-edit="${k}" data-orig="${esc(text)}" rows="${rows}">${esc(v)}</textarea></label>`; };
+const measures = d => `<div class="group">${d.measures.map(m => `<div class="mrow"><span>${esc(m.name)}</span><span class="chip">${esc(m.type)}</span><span class="chip ${m.source === "feed" ? "ok" : "warn"}">${icon(m.source === "feed" ? "radio" : "notebook-pen")}${m.source === "feed" ? "From the feed" : "Tracked by hand"}</span></div>`).join("")}</div>`;
+
+S.s11 = (d, v) => `<div class="chips" style="margin-bottom:10px"><span class="chip">${icon("clipboard-list")}${esc(d.method)}</span>${origin("Threadline's draft")}</div><h2>${esc(d.title)}</h2><p class="sub">Drafted from the Thread. All fields are editable.</p>
+  <div class="grid2"><div class="rise">${field("aim", "Aim", d.fields.aim)}${field("change", "Change", d.fields.change, 3)}${field("test", "Small test", d.fields.test)}${field("prediction", "Prediction", d.fields.prediction)}</div>
+  <div class="rise" style="--i:2"><div class="group checks desk" style="margin-bottom:18px">${checksHTML(d, v, val("test", d.fields.test))}</div><h3>Measures</h3>${measures(d)}<div class="facts" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px"><div>Owner<b>${esc(d.owner)}</b></div><div>Supporting<b>${esc(d.supports)}</b></div><div>Start<b>${esc(d.start)}</b></div><div>Review<b>${esc(d.review)}</b></div></div></div></div>`;
+function checksHTML(d, v, test) { const c = v.screens.s12, changed = test !== d.fields.test;
+  return `<div class="row"><h3 style="margin:0">Checks</h3>${origin("Threadline's draft")}</div>
+  <div class="ck ok">${icon("circle-check")}<span>Measures cover the outcome, a process and a balancing measure.</span></div>
+  ${changed ? `<div class="ck warn calib-live">${icon("sliders-horizontal")}<div><p class="k" style="margin:0 0 6px">${esc(c.note)}</p><p style="margin:0 0 6px"><span class="k">Why: </span>${esc(c.reason)}</p><p style="margin:0 0 10px"><span class="k">Suggestion: </span>${esc(c.suggestion)}</p><button type="button" class="btn primary" id="check-use">Use the suggestion</button></div></div>`
+    : `<div class="ck ok">${icon("circle-check")}<span>The small test is narrow enough to read by the review date. Edit it to see calibration.</span></div>`}
+  <div class="ck ok">${icon("circle-check")}<span>Review on ${esc(d.review)} leaves time to study the results.</span></div>`; }
+
+S.s12 = d => { const c = state.calib[key("c")];
+  return `<h2>${esc(d.title)}</h2><p class="sub">Example: the small test is widened. Threadline checks the rest of the plan against it.</p>
+  <div class="grid2"><div class="rise"><label class="f"><span class="lh">Small test ${c === "suggest" ? origin("Threadline's draft") : `<span class="chip">${icon("users")}Edited by you</span>`}</span><textarea rows="2" readonly>${esc(c === "suggest" ? d.from : d.to)}</textarea></label>
+  <div class="meta" style="color:var(--muted);font-size:14px">Was: ${esc(d.from)}</div></div>
+  <div class="calib"><h3>${icon("sliders-horizontal")}Calibration</h3><p class="k">${esc(d.note)}</p><p><span class="k">Why: </span>${esc(d.reason)}</p><p><span class="k">Suggestion: </span>${esc(d.suggestion)}</p>
+  <div class="actions" style="margin-top:12px"><button type="button" class="btn primary" id="use-suggestion">Use the suggestion</button><button type="button" class="btn" id="keep-mine">Keep my change</button></div>
+  ${c ? `<div class="done-line">${icon("circle-check")}${c === "suggest" ? "Test set back to the focused version." : "Kept your change. The trade-off is noted on the plan."}</div>` : ""}</div></div>`; };
+
+S.s13 = d => { const extra = state.notes[key("n")] || [];
+  return `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="grid2"><div class="log">${[...d.logs, ...extra].map((l, i) => `<div class="e rise" style="--i:${i}"><div class="w">${esc(l.when)} · ${esc(l.who)}</div><div>${esc(l.text)}</div></div>`).join("")}</div>
+  <div class="group" style="padding:16px"><label class="f" style="margin-bottom:10px"><span class="lh">Log an observation</span><input type="text" id="f-obs" placeholder="What did you notice?"></label><button type="button" class="btn" id="log-obs">${icon("plus")}Log it</button></div></div>`; };
+
+const caption = (d, v) => `<p class="cap">${esc(v.thread)}. ${esc(d.measure)} by week; ${d.better} is better.</p>`;
+const chart = (d, series) => `<div class="fig" data-chart='${esc(JSON.stringify({ series, aim: d.aim, unit: unit(d), better: d.better }))}'><svg aria-label="${esc(d.measure)} by week"></svg></div>`;
+
+S.s14 = (d, v) => { const u = unit(d), b = median(d.baseline), t = median(d.test);
+  return `<div class="chips" style="margin-bottom:10px"><span class="chip">${icon("chart-line")}Cycle 1 · Study</span>${origin("Checked by code")}</div><h2>${esc(d.result)}</h2>${caption(d, v)}
+  <div class="kpis"><div class="kpi rise"><b data-count="${b}">${b}${u}</b><span>Baseline median</span></div><div class="kpi rise" style="--i:1"><b data-count="${t}">${t}${u}</b><span>Test median</span></div><div class="kpi rise" style="--i:2"><b>${d.aim}${u}</b><span>Aim</span></div></div>
+  ${chart(d, [["Baseline", d.baseline, "base"], ["Cycle 1", d.test, "c1"]])}
+  <div class="flags">${d.flags.map(f => `<div>${icon("triangle-alert")}<span>${esc(f)}</span></div>`).join("")}<div>${icon("circle-check")}<span>${esc(d.balance)}</span></div></div>
+  <div class="actions"><button type="button" class="btn" data-toast="In this example the team adapts first. Adopt is one click.">Adopt</button><button type="button" class="btn primary" data-go="14">Adapt: ${esc(d.adapt)}</button><button type="button" class="btn" data-toast="Abandon asks for a reason, kept on the record.">Abandon</button></div>`; };
+
+S.s15 = (d, v) => { const d1 = v.screens.s14, u = unit(d1), m = median(d.test2), on = state.adopted[key("a")];
+  return `<div class="chips" style="margin-bottom:10px"><span class="chip">${icon("chart-line")}Cycle 2 · Study</span>${origin("Checked by code")}<span class="chip status ${on ? "ok" : "warn"}">${icon(on ? "eye" : "flag")}${on ? "Watching" : "Testing"}</span></div><h2>${esc(d.result)}</h2>${caption(d1, v)}
+  <div class="kpis"><div class="kpi rise"><b>${median(d1.baseline)}${u}</b><span>Baseline median</span></div><div class="kpi rise" style="--i:1"><b>${median(d1.test)}${u}</b><span>Cycle 1</span></div><div class="kpi rise" style="--i:2"><b data-count="${m}">${m}${u}</b><span>Cycle 2</span></div></div>
+  ${chart(d1, [["Baseline", d1.baseline, "base"], ["Cycle 1", d1.test, "c1"], ["Cycle 2", d.test2, "c2"]])}
+  <div class="flags">${d.flags.map(f => `<div>${icon("circle-check")}<span>${esc(f)}</span></div>`).join("")}</div>
+  ${on ? `<div class="done-line">${icon("eye")}${esc(d.adopted)}</div><div class="actions"><button type="button" class="btn primary" data-go="15">See the record ${icon("chevron-right")}</button></div>` : `<div class="actions"><button type="button" class="btn primary" id="adopt">${icon("circle-check")}Adopt</button><button type="button" class="btn" data-toast="Adapt starts cycle 3 with a calibrated plan.">Adapt</button></div>`}`; };
+
+S.s16 = (d, v) => { const people = new Set(d.entries.map(e => e.who).filter(w => w !== "Threadline"));
+  return `<h2>${esc(d.title)}</h2><p class="sub">${esc(v.thread)} · ${d.entries.length} steps, ${people.size} people, 2 cycles</p>
+  <div class="group">${d.entries.map((e, i) => `<div class="row rise" style="--i:${i}"><span class="meta" style="width:4.5em;white-space:nowrap">${esc(e.when)}</span><span class="chip ${e.who === "Threadline" ? "draft" : ""}">${icon(e.who === "Threadline" ? "sparkles" : "users")}${esc(e.who)}</span><span class="grow">${esc(e.what)}</span></div>`).join("")}</div>
+  <div class="actions"><button type="button" class="btn primary" data-go="16">${icon("share")}Export a report</button></div>`; };
+
+S.s17 = (d, v) => { const d1 = v.screens.s14, d2 = v.screens.s15;
+  return `<h2>${esc(d.title)}</h2><p class="sub">Generated from the Thread record.</p>
+  <article class="sheet"><div class="small">${esc(v.program)} · Prepared for ${esc(d.to)}</div><h2 style="margin-top:6px">${esc(v.thread)}</h2><p>${esc(d.summary)}</p>
+  ${chart(d1, [["Baseline", d1.baseline, "base"], ["Cycle 1", d1.test, "c1"], ["Cycle 2", d2.test2, "c2"]])}
+  <ul>${d.sections.map(s => `<li>${icon("circle-check")}${esc(s)}</li>`).join("")}</ul><div class="small">Every figure links to the record it came from. Concept sample.</div></article>
+  <div class="actions" style="justify-content:center"><button type="button" class="btn primary" data-toast="In the product this downloads a PDF of the report.">${icon("download")}Download PDF</button><button type="button" class="btn" id="copy-summary">${icon("copy")}Copy summary</button><button type="button" class="btn" data-go="0">Start again</button></div>`; };
+
+/* ---------- chart ---------- */
+function tangents(p) {
+  const n = p.length, m = [], t = [];
+  for (let i = 0; i < n - 1; i++) m.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+  for (let i = 0; i < n; i++) t.push(i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2);
+  for (let i = 0; i < n - 1; i++) { if (!m[i]) { t[i] = t[i + 1] = 0; continue; } const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b; if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; } }
+  return t;
+}
+function curve(p, t, from = 0, to = p.length - 1) {
+  let d = `M${p[from][0]},${p[from][1]}`;
+  for (let i = from; i < to; i++) { const dx = (p[i + 1][0] - p[i][0]) / 3; d += `C${p[i][0] + dx},${p[i][1] + t[i] * dx} ${p[i + 1][0] - dx},${p[i + 1][1] - t[i + 1] * dx} ${p[i + 1][0]},${p[i + 1][1]}`; }
+  return d;
+}
+let gid = 0;
+function drawSpark(box) {
+  const svg = box.querySelector("svg"), W = svg.clientWidth, H = svg.clientHeight, v = box.dataset.trend.split(",").map(Number);
+  if (!W || !H) return;
+  const mx = Math.max(...v), mn = Math.min(...v), r = mx - mn || 1;
+  const p = v.map((y, i) => [3 + (i / (v.length - 1)) * (W - 8), 4 + (1 - (y - mn) / r) * (H - 10)]), t = tangents(p), g = "sg" + (++gid);
+  const col = "var(--tone)", last = p[p.length - 1];
+  svg.innerHTML = `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    <path class="area" d="${curve(p, t)}L${last[0]},${H}L${p[0][0]},${H}Z" fill="url(#${g})"/><path class="draw" pathLength="1" d="${curve(p, t)}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="3" fill="${col}"/>`;
+}
+function drawChart(fig) {
+  const svg = fig.querySelector("svg"), o = JSON.parse(fig.dataset.chart), W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) return;
+  const vals = o.series.flatMap(s => s[1]), all = vals.concat(o.aim), n = vals.length;
+  const span = Math.max(...all) - Math.min(...all), step = span > 30 ? 10 : span > 12 ? 5 : span > 5 ? 2 : 1;
+  const lo = Math.max(0, Math.floor((Math.min(...all) - step) / step) * step), hi = Math.ceil((Math.max(...all) + step) / step) * step;
+  const L = 44, R = 18, T = 30, B = 34, gap = (W - L - R) / n, x = i => L + gap * (i + 0.5), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const col = { base: "var(--muted)", c1: "color-mix(in srgb,var(--blue) 60%,var(--muted))", c2: "var(--blue)" };
+  const p = vals.map((v, i) => [x(i), y(v)]), t = tangents(p), g = "cg" + (++gid);
+  const base = o.series[0][1], bm = [...base].sort((a, b) => a - b), med = bm.length % 2 ? bm[bm.length >> 1] : (bm[bm.length / 2 - 1] + bm[bm.length / 2]) / 2;
+  let out = `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--blue)" stop-opacity=".16"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs>`;
+  const ticks = []; for (let v = lo; v <= hi; v += step * ((hi - lo) / step > 6 ? 2 : 1)) ticks.push(v);
+  out += ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-opacity=".7"/><text x="${L - 10}" y="${y(v) + 4}" text-anchor="end">${v}${o.unit}</text>`).join("");
+  let k = 0;
+  o.series.forEach(([name, s, c], si) => {
+    const x0 = L + gap * k, x1 = L + gap * (k + s.length);
+    if (si > 0) out += `<rect class="band" x="${x0}" y="${T - 22}" width="${x1 - x0}" height="${H - B - T + 22}" rx="8" fill="var(--blue)" fill-opacity="${si === 1 ? 0.05 : 0.09}"/>`;
+    out += `<text x="${(x0 + x1) / 2}" y="${H - 10}" text-anchor="middle" style="fill:${col[c]};font-weight:600">${esc(name)}</text>`;
+    k += s.length;
+  });
+  out += `<line x1="${L}" x2="${W - R}" y1="${y(med)}" y2="${y(med)}" stroke="var(--muted)" stroke-dasharray="2 4"/><text x="${L + 8}" y="${y(med) + (o.better === "lower" ? -8 : 16)}" text-anchor="start">Baseline median ${med}${o.unit}</text>`;
+  out += `<line x1="${L}" x2="${W - R}" y1="${y(o.aim)}" y2="${y(o.aim)}" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${L + 8}" y="${y(o.aim) - 8}" text-anchor="start" style="fill:var(--blue);font-weight:600">Aim ${o.aim}${o.unit}</text>`;
+  out += `<path class="area" d="${curve(p, t)}L${p[n - 1][0]},${H - B}L${p[0][0]},${H - B}Z" fill="url(#${g})"/>`;
+  k = 0;
+  o.series.forEach(([, s, c], si) => {
+    const from = Math.max(0, k - 1), to = k + s.length - 1;
+    out += `<path class="ln draw" pathLength="1" style="animation-delay:${si * 0.35}s" stroke="${col[c]}" d="${curve(p, t, from, to)}"/>`;
+    k += s.length;
+  });
+  const lp = p[n - 1];
+  out += `<circle cx="${lp[0]}" cy="${lp[1]}" r="9" fill="var(--blue)" fill-opacity=".15"/><circle cx="${lp[0]}" cy="${lp[1]}" r="4.5" fill="var(--blue)" stroke="var(--surface)" stroke-width="2"/><text x="${lp[0] - 12}" y="${lp[1] - 14}" text-anchor="end" style="fill:var(--ink);font-weight:600">${vals[n - 1]}${o.unit}</text>`;
+  svg.innerHTML = out;
+}
+
+/* ---------- render ---------- */
+function counters(root) {
+  if (reduced()) return;
+  root.querySelectorAll("[data-count]").forEach(el => {
+    const end = +el.dataset.count, suf = el.textContent.replace(/^[\d.]+/, ""), t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / 700), e = 1 - (1 - p) ** 3; el.textContent = (Number.isInteger(end) ? Math.round(end * e) : (end * e).toFixed(1)) + suf; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+const NAV = [["dashboard", "Dashboard", "layout-dashboard", "s7"], ["threads", "Threads", "file-text", "s8"], ["plans", "Plans", "clipboard-list", "s11"], ["results", "Results", "chart-line", "s13"], ["records", "Records and reports", "archive", "s16"]];
+const NAV_OF = id => { const n = +id.slice(1); return n >= 2 && n <= 6 ? "setup" : n === 7 ? "dashboard" : n <= 10 && n >= 8 ? "threads" : n <= 12 && n >= 11 ? "plans" : n <= 15 && n >= 13 ? "results" : n >= 16 ? "records" : ""; };
+function sidebar(id) {
+  const own = CONTENT.versions[state.version], cur_ = NAV_OF(id), badge = own.screens.s7.items.filter(x => x.kind === "worse").length;
+  const item = (k, l, ic, to, extra = "") => `<button type="button" class="nav-item" data-item="${k}" data-go="${IDS.indexOf(to)}" ${cur_ === k ? 'aria-current="page"' : ""}>${icon(ic)}<span class="lbl">${l}</span>${extra}</button>`;
+  return `<nav class="sidebar" aria-label="App">
+    <div class="prog-wrap"><button type="button" class="prog" aria-expanded="${!!state.progOpen}" aria-controls="prog-list"><span class="pn">${esc(own.program)}</span>${icon("chevrons-up-down")}</button>
+    <div class="prog-list" id="prog-list" ${state.progOpen ? "" : "hidden"}>${Object.entries(CONTENT.versions).map(([k, v]) => `<button type="button" data-version="${k}" aria-pressed="${k === state.version}">${esc(v.program)}</button>`).join("")}</div></div>
+    <div class="side-h">Workspace</div>
+    ${NAV.map(([k, l, ic, to]) => item(k, l, ic, to, k === "threads" ? `<span class="badge">${badge}</span>` : "")).join("")}
+    <div class="side-sep"></div>
+    <button type="button" class="nav-item" data-item="trace" aria-disabled="true" data-toast="Trace, the conversation with your documents, is not part of this concept walkthrough.">${icon("message-square")}<span class="lbl">Trace</span><span class="soon">Not in this concept</span></button>
+    <div class="side-fill"></div>
+    ${item("setup", "Setup", "settings", "s2")}
+  </nav>`;
+}
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const KIND_ICON = { Screen: "layout-grid", Thread: "file-text", Alert: "trending-up", Record: "archive", Section: "layout-dashboard" };
+let cmdkItems = [], cmdkSel = 0, cmdkOpener = null;
+function cmdkAll() {
+  const own = CONTENT.versions[state.version], gen = CONTENT.versions.general, out = [];
+  const s8 = (own.screens.s8 || gen.screens.s8), s7 = (own.screens.s7 || gen.screens.s7);
+  out.push({ kind: "Thread", label: own.thread, sub: "Open the Thread", run: () => go(7) });
+  NAV.forEach(([k, l, , to]) => out.push({ kind: "Section", label: l, sub: "Workspace", run: () => go(IDS.indexOf(to)) }));
+  out.push({ kind: "Section", label: "Setup", sub: "Workspace", run: () => go(1) });
+  s7.items.forEach((it, i) => { if (it.kind !== "worse") out.push({ kind: "Alert", label: it.name, sub: it.meta, run: () => { state.sel[key("dash")] = i; state.i === 6 ? render() : go(6); } }); });
+  IDS.forEach((id, i) => { if (id === "s8") return; const sc = own.screens[id] || gen.screens[id], st = stageOf(id); out.push({ kind: "Screen", label: sc.title, sub: st ? `${st.name} · ${SUB[id] || st.name}` : "Overview", run: () => go(i) }); });
+  (s8.records || []).forEach(r => out.push({ kind: "Record", label: `${r.id} · ${r.src}`, sub: r.text, run: () => { state.hlRec = r.id; state.i === 7 ? render() : go(7); if (!isWide()) toast("Records show beside the Thread on a wider screen."); } }));
+  return out;
+}
+function cmdkFilter(q) {
+  const all = cmdkAll(); q = q.trim().toLowerCase();
+  if (!q) return all.slice(0, 9);
+  return all.map((it, i) => { const l = it.label.toLowerCase(), sb = (it.sub + " " + it.kind).toLowerCase(); const sc = l.startsWith(q) ? 0 : l.includes(q) ? 1 : sb.includes(q) ? 2 : 9; return [sc, i, it]; })
+    .filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 12).map(x => x[2]);
+}
+function cmdkDraw() {
+  const list = $("#cmdk-list");
+  list.innerHTML = cmdkItems.length ? cmdkItems.map((it, i) => `<div class="cmdk-item" role="option" id="cmdk-opt-${i}" data-cmdk="${i}" aria-selected="${i === cmdkSel}">${icon(KIND_ICON[it.kind])}<span class="cl"><span class="ct">${esc(it.label)}</span><span class="cs">${esc(it.sub)}</span></span><span class="ckind">${it.kind}</span></div>`).join("") : `<div class="cmdk-empty">No matches. Try a screen name, a Thread or a record number such as R-2.</div>`;
+  const inp = $("#cmdk-input");
+  if (cmdkItems.length) inp.setAttribute("aria-activedescendant", `cmdk-opt-${cmdkSel}`); else inp.removeAttribute("aria-activedescendant");
+  const el = list.querySelector('[aria-selected="true"]'); if (el) el.scrollIntoView({ block: "nearest" });
+}
+function cmdkOpen() {
+  cmdkOpener = document.activeElement;
+  $("#cmdk").hidden = false; document.body.style.overflow = "hidden";
+  const inp = $("#cmdk-input"); inp.value = ""; cmdkSel = 0; cmdkItems = cmdkFilter(""); cmdkDraw(); inp.focus();
+}
+function cmdkClose(restore = true) {
+  if ($("#cmdk").hidden) return;
+  $("#cmdk").hidden = true; document.body.style.overflow = "";
+  if (restore) { const o = cmdkOpener && document.contains(cmdkOpener) ? cmdkOpener : $("#search-btn"); if (o) o.focus(); }
+}
+function cmdkRun(i) { const it = cmdkItems[i]; if (!it) return; cmdkClose(false); it.run(); const h = $("#screen .body h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+let ckTimers = [];
+function startCheck() {
+  const body = $("#screen .body"), k = key("s8"), from = state.ckStep[k] || 0;
+  body.classList.add("checking");
+  const steps = [...body.querySelectorAll(".checkrun .step")], live = $("#ck-live");
+  const show = i => { state.ckStep[k] = i; steps.forEach((x, j) => { x.classList.toggle("on", j === i); x.classList.toggle("done", j < i); }); if (live) live.textContent = steps[i].textContent; };
+  show(from);
+  for (let i = from + 1; i < steps.length; i++) ckTimers.push(setTimeout(() => show(i), (i - from) * 480));
+  ckTimers.push(setTimeout(() => finishCheck(), (steps.length - from) * 480 + 120));
+}
+function finishCheck(focus) {
+  ckTimers.splice(0).forEach(clearTimeout);
+  state.checked[key("s8")] = true;
+  const body = $("#screen .body");
+  if (!body || !body.classList.contains("checking")) return;
+  body.classList.remove("checking");
+  body.querySelector(".checkrun").hidden = true;
+  body.querySelector(".check-sum").hidden = false;
+  body.querySelectorAll(".sec.pending").forEach(sec => { sec.classList.remove("pending"); sec.classList.add("rise"); });
+  if (focus) body.querySelector(".check-sum").focus({ preventScroll: true });
+}
+function render() {
+  ckTimers.splice(0).forEach(clearTimeout);
+  const { id, v, d, fallback } = cur(), own = CONTENT.versions[state.version], st = stageOf(id);
+  document.querySelectorAll("#version-switch button").forEach(b => b.setAttribute("aria-pressed", b.dataset.version === state.version));
+  const si = st ? CONTENT.stages.indexOf(st) : -1;
+  $("#stages").innerHTML = `<div class="track"><i></i></div>` + CONTENT.stages.map((s, i) => `<button type="button" class="stage ${i < si ? "done" : ""} ${i === si ? "now" : ""}" data-go="${IDS.indexOf(s.screens[0])}" aria-current="${i === si}"><b></b><span>${esc(s.name)}</span></button>`).join("");
+  placeTrack(si);
+  $("#guide").hidden = !state.guide;
+  $("#guide-text").textContent = CONTENT.guide[id];
+  $("#guide-toggle").setAttribute("aria-pressed", state.guide);
+  $("#fallback").hidden = !fallback;
+  const where = st ? (st.id === "setup" ? "Setup" : "Signals") : "Overview";
+  const scr = $("#screen");
+  observers.splice(0).forEach(o => o.disconnect());
+  scr.dataset.screen = id;
+  scr.innerHTML = `<div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="where">${where}</span><span class="bp">${esc(v.program)}</span>${["s7", "s8", "s11"].includes(id) ? `<span class="desk-tag">${icon("monitor")}<span class="dt-w">Desktop view</span><span class="dt-n">Wider layout on desktop</span></span>` : ""}<button type="button" class="srch" id="search-btn" aria-label="Search (${MAC ? "Command" : "Control"} K)">${icon("search")}<span class="sl">Search</span><kbd>${MAC ? "⌘K" : "Ctrl K"}</kbd></button><span class="who">You: ${esc(v.you)}</span></div><div class="shell">${sidebar(id)}<div class="main">${st && st.screens.length > 1 ? `<nav class="subnav" aria-label="Steps in ${esc(st.name)}">${st.screens.map(x => `<button type="button" data-go="${IDS.indexOf(x)}" aria-current="${x === id}">${SUB[x]}</button>`).join("")}</nav>` : ""}<div class="body">${S[id](d, v)}</div></div></div>`;
+  scr.querySelectorAll(".sparkfig").forEach(f => { const ro = new ResizeObserver(() => drawSpark(f)); ro.observe(f); observers.push(ro); drawSpark(f); });
+  scr.querySelectorAll(".fig").forEach(f => { const ro = new ResizeObserver(() => drawChart(f)); ro.observe(f); observers.push(ro); drawChart(f); });
+  counters(scr);
+  const sn = scr.querySelector(".subnav"), sc = sn && sn.querySelector('[aria-current="true"]');
+  if (sc) sn.scrollLeft = sc.offsetLeft - (sn.clientWidth - sc.offsetWidth) / 2;
+  scr.querySelectorAll("textarea").forEach(autosize);
+  if (id === "s8" && scr.querySelector(".checkrun:not([hidden])")) startCheck();
+  if (id === "s8" && state.hlRec) { const r = scr.querySelector(`.rec[data-rec="${CSS.escape(state.hlRec)}"]`); if (r) { r.classList.add("hl"); if (isWide()) setTimeout(() => r.scrollIntoView({ block: "center", behavior: "auto" }), 80); } state.hlRec = null; }
+  $("#count").innerHTML = `<b>${state.i + 1}</b> of 17 · ${esc(st ? st.name : "Overview")}`;
+  $("#back").disabled = state.i === 0;
+  $("#next").disabled = state.i === 16;
+  $("#back").style.visibility = state.i === 0 ? "hidden" : "visible";
+  $("#next").style.visibility = state.i === 16 ? "hidden" : "visible";
+}
+function placeTrack(si = placeTrack.si) {
+  placeTrack.si = si;
+  const nav = $("#stages"), dots = [...nav.querySelectorAll(".stage b")], tr = nav.querySelector(".track");
+  if (!dots.length || !tr) return;
+  const n = nav.getBoundingClientRect(), c = d => { const r = d.getBoundingClientRect(); return r.left + r.width / 2 - n.left; };
+  const x0 = c(dots[0]);
+  tr.style.left = x0 + "px"; tr.style.width = (c(dots[dots.length - 1]) - x0) + "px";
+  tr.style.top = (dots[0].getBoundingClientRect().top - n.top + dots[0].offsetHeight / 2 - 1) + "px";
+  tr.firstElementChild.style.width = Math.max(0, si >= 0 ? c(dots[si]) - x0 : 0) + "px";
+}
+addEventListener("resize", () => placeTrack());
+function autosize(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+function swap(dir) {
+  render();
+  if (reduced()) return;
+  const body = $("#screen .body");
+  body.style.setProperty("--dir", dir);
+  body.classList.add("enter");
+}
+function setProg(open) {
+  state.progOpen = open;
+  const l = $(".prog-list"), b = $(".prog");
+  if (l) l.hidden = !open;
+  if (b) b.setAttribute("aria-expanded", open);
+}
+function go(n) {
+  n = Math.max(0, Math.min(16, n));
+  if (n === state.i) return;
+  state.progOpen = false;
+  const dir = n > state.i ? 1 : -1;
+  state.i = n;
+  swap(dir);
+  scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
+}
+function rerender(sel) { render(); const el = sel && document.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const opt = e.target.closest(".cmdk-item");
+  if (opt) return cmdkRun(+opt.dataset.cmdk);
+  if (e.target.id === "cmdk") return cmdkClose();
+  if (e.target.closest("#search-btn")) return cmdkOpen();
+  if (e.target.closest("#cmdk-close")) return cmdkClose();
+  if (state.progOpen && !e.target.closest(".prog-wrap")) setProg(false);
+  const t = e.target.closest("button,[data-go],[data-sel],li[data-refs]");
+  if (!t) return;
+  if (t.classList.contains("prog")) return setProg(!state.progOpen);
+  if (t.dataset.version) { state.progOpen = false; if (t.dataset.version !== state.version) { state.version = t.dataset.version; swap(0); } return; }
+  if (t.id === "guide-toggle") { state.guide = !state.guide; $("#guide").hidden = !state.guide; t.setAttribute("aria-pressed", state.guide); return; }
+  if (t.id === "next") return go(state.i + 1);
+  if (t.id === "back") return go(state.i - 1);
+  if (t.dataset.sel !== undefined && isWide()) { state.sel[key("dash")] = +t.dataset.sel; return rerender(`[data-sel="${t.dataset.sel}"]`); }
+  if (t.dataset.refs !== undefined) { if (!isWide()) return; const ids = t.dataset.refs.split(","); document.querySelectorAll("li[data-refs]").forEach(l => l.classList.toggle("on", l === t)); let first; document.querySelectorAll(".rec").forEach(r => { const on = ids.includes(r.dataset.rec); r.classList.toggle("hl", on); if (on && !first) first = r; }); if (first) first.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" }); return; }
+  if (t.id === "check-use") { const ta = $("#f-test"); ta.value = ta.dataset.orig; ta.dispatchEvent(new Event("input", { bubbles: true })); ta.focus(); return; }
+  if (t.dataset.go !== undefined) return go(+t.dataset.go);
+  if (t.dataset.skip !== undefined) return finishCheck(true);
+  if (t.dataset.toast) return toast(t.dataset.toast);
+  if (t.dataset.pick) { const [i, k] = t.dataset.pick.split(":"); state.picks[key("t" + i)] = k; return rerender(`[data-pick="${t.dataset.pick}"]`); }
+  if (t.dataset.std) { state.picks[key("std")] = +t.dataset.std; return rerender(`[data-std="${t.dataset.std}"]`); }
+  if (t.dataset.opt) { state.option[key("opt")] = +t.dataset.opt; state.own[key("own")] = false; return rerender(`[data-opt="${t.dataset.opt}"]`); }
+  if (t.id === "write-own") { state.own[key("own")] = !state.own[key("own")]; rerender(); const f = $("#f-own"); if (f) f.focus(); return; }
+  if (t.id === "confirm-profile") { state.confirmed[key("profile")] = !state.confirmed[key("profile")]; return rerender("#confirm-profile"); }
+  if (t.id === "add-reviewer") { state.added[key("rev")] = true; return rerender(".side .row:last-child"); }
+  if (t.id === "use-suggestion") { state.calib[key("c")] = "suggest"; state.edits[key("test")] = cur().d.from; return rerender("#use-suggestion"); }
+  if (t.id === "keep-mine") { state.calib[key("c")] = "mine"; state.edits[key("test")] = cur().d.to; return rerender("#keep-mine"); }
+  if (t.id === "adopt") { state.adopted[key("a")] = true; return rerender('[data-go="15"]'); }
+  if (t.id === "log-obs") { const f = $("#f-obs"), txt = f.value.trim(); if (!txt) { f.focus(); return; } (state.notes[key("n")] ||= []).push({ when: "Today", who: "You", text: txt }); return rerender("#f-obs"); }
+  if (t.id === "copy-summary") { const s = cur().d.summary; try { navigator.clipboard.writeText(s).then(() => toast("Summary copied"), () => toast("Copy is blocked here; select the text instead")); } catch (_) { toast("Copy is blocked here; select the text instead"); } return; }
+});
+document.addEventListener("mousemove", e => { const o = e.target.closest(".cmdk-item"); if (o && +o.dataset.cmdk !== cmdkSel) { cmdkSel = +o.dataset.cmdk; document.querySelectorAll(".cmdk-item").forEach(x => x.setAttribute("aria-selected", x === o)); $("#cmdk-input").setAttribute("aria-activedescendant", o.id); } });
+document.addEventListener("mousedown", e => { if (e.target.closest(".cmdk-panel") && !e.target.closest("input,#cmdk-close")) e.preventDefault(); });
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "cmdk-input") { cmdkSel = 0; cmdkItems = cmdkFilter(t.value); cmdkDraw(); return; }
+  if (t.tagName === "TEXTAREA") autosize(t);
+  if (t.id === "f-context") state.edits[key("context")] = t.value;
+  if (t.id === "f-own") state.edits[key("own")] = t.value;
+  if (t.dataset.edit) {
+    const k = t.dataset.edit; state.edits[key(k)] = t.value;
+    const lab = document.querySelector(`[data-origin="${k}"]`);
+    if (lab) lab.innerHTML = t.value !== t.dataset.orig ? `<span class="chip">${icon("users")}Edited by you</span>` : origin("Threadline's draft");
+    if (k === "test") { const box = $(".checks"), c = cur(); if (box) box.innerHTML = checksHTML(c.d, c.v, t.value); }
+  }
+});
+document.addEventListener("keydown", e => {
+  if (!e.key) return;
+  if ((MAC ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); return $("#cmdk").hidden ? cmdkOpen() : cmdkClose(); }
+  if (!$("#cmdk").hidden) {
+    if (e.key === "Escape") { e.preventDefault(); return cmdkClose(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (cmdkItems.length) { cmdkSel = (cmdkSel + (e.key === "ArrowDown" ? 1 : -1) + cmdkItems.length) % cmdkItems.length; cmdkDraw(); } return; }
+    if (e.key === "Enter") { e.preventDefault(); return cmdkRun(cmdkSel); }
+    if (e.key === "Tab") { e.preventDefault(); $("#cmdk-input").focus(); }
+    return;
+  }
+  if (e.key === "Escape" && state.progOpen) { setProg(false); const b = $(".prog"); if (b) b.focus(); return; }
+  if (e.target.closest("input,textarea")) return;
+  if (e.key === "ArrowRight") go(state.i + 1);
+  if (e.key === "ArrowLeft") go(state.i - 1);
+  if (e.key === "Enter" && e.target.matches(".alert")) go(+e.target.dataset.go);
+});
+document.querySelectorAll("svg[data-icon]").forEach(s => { s.setAttribute("viewBox", "0 0 24 24"); s.innerHTML = ICONS[s.dataset.icon] || ""; });
+render();
+}
+
+</script>
+</body>
+</html>

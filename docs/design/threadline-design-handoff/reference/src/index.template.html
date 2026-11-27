@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threadline concept walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/*{{CSS}}*/
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 15c4-8 8 4 12-3s4-4 6-3"/><path d="M3 19c4-6 8 2 12-2s4-3 6-2" opacity=".5"/></svg></span>
+    <span>Threadline <span class="wn">(working name)</span></span>
+  </div>
+  <span class="concept-label">Concept; not a working product</span>
+  <div class="seg" id="version-switch" role="group" aria-label="Version">
+    <button type="button" data-version="general" aria-pressed="true">General</button>
+    <button type="button" data-version="ed" aria-pressed="false"><span class="l">Emergency department</span><span class="s">Emergency</span></button>
+    <button type="button" data-version="energy" aria-pressed="false">Energy</button>
+  </div>
+  <button type="button" class="btn quiet" id="guide-toggle" aria-pressed="false" aria-label="Guide"><svg class="i" data-icon="info"></svg><span class="gl">Guide</span></button>
+</header>
+<nav class="stages" id="stages" aria-label="Stages"></nav>
+<main>
+  <div class="guide" id="guide" hidden><svg class="i" data-icon="info"></svg><span id="guide-text"></span></div>
+  <p class="fallback" id="fallback" hidden><svg class="i" data-icon="info"></svg>Shown with General content. The energy version covers setup through planning.</p>
+  <section class="app" id="screen" data-screen="s1" aria-label="Walkthrough screen"></section>
+</main>
+<footer class="nav">
+  <button type="button" class="btn" id="back"><svg class="i" data-icon="chevron-left"></svg><span>Back</span></button>
+  <div class="count" id="count"></div>
+  <button type="button" class="btn primary" id="next"><span>Next</span><svg class="i" data-icon="chevron-right"></svg></button>
+</footer>
+<div class="cmdk" id="cmdk" hidden>
+  <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="Quick search">
+    <div class="cmdk-in"><svg class="i" data-icon="search"></svg><input id="cmdk-input" type="text" autocomplete="off" spellcheck="false" placeholder="Search screens, Threads and records" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search"><kbd class="esc">Esc</kbd><button type="button" class="cmdk-x" id="cmdk-close">Cancel</button></div>
+    <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+    <div class="cmdk-foot"><span><svg class="i" data-icon="arrow-up-down"></svg>Move</span><span><svg class="i" data-icon="corner-down-left"></svg>Open</span><span>Esc to close</span></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/*{{JS}}*/
+</script>
+</body>
+</html>
