@@ -1,4 +1,4 @@
-# Threadline status (2026-11-26)
+# Threadline status (2026-11-27)
 
 A one-page summary for picking the work back up.
 
@@ -741,7 +741,12 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     was repeating wasn't saved, so why it looped isn't known. **Fixed on branch
     `runaway-answer-cap`, merged 2026-11-25:** a length cap, one fresh retry, and the last words
     logged. If it happens again, the log shows what ran on; then the cause can be fixed. Ollama
-    was updated to 0.40.18 on 2026-11-26 (not known to help).
+    was updated to 0.40.18 on 2026-11-26 (not known to help). **Seen again 2026-11-27**
+    (`docs/eval/2026-11-27`, update run 1, analysis): the cap stopped it and the fresh retry
+    passed. The logged last words show the map's connections repeating ("Physicians" →
+    "Nurses", "shifts pressure to"): the analysis format limits the map's nodes (12) but not its
+    edges. In 115 saved analyses: median 10 edges, at most 42, 4 over 24. Next: a limit of 24
+    edges (founder's approval, 2026-11-27), on its own branch.
 
 ## Next steps
 
@@ -778,3 +783,19 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    exists; Claude looked a minute later. (e) and (g) left as they are.
 4. Issue 16: Ollama is on 0.40.18 (2026-11-26). No answer ran on in `2026-11-26` (9 runs). Keep
    watching for "Answer ran on and was stopped" and read the logged last words if it appears.
+5. **Branch `second-window-wording` (2026-11-27, founder's approval for `src/prompts/pattern.js`
+   and `scripts/eval/score.js`):** on an update run, the pattern prompt's time-windows part now
+   also asks the pattern statement to say the pattern was seen in each window ("on 2026-09-20
+   and again on 2026-09-22"). In 36 saved update runs it named the second occasion in 8 and no
+   time at all in 23; the scorecard's "Describes the first window only" now reads "Doesn't
+   mention the second window". The numbers check accepts those dates (checked against the
+   records). 4 new tests (`tests/patternPromptWindows.test.js`); 515 pass. Scored on the
+   healthcare pack (`docs/eval/2026-11-27`, code `a7fd255`): the update's statement named both
+   occasions in 3 of 3 runs (0 of 3 in `2026-11-26`); all 6 runs passed; causes stated as fact
+   in the update 2 sentences (9). But update retries rose to 1.3 per run (0.7): in 2 of 3 runs
+   the first pattern answer cited the compliment HC-CMP-4475 for "waits over 60 minutes"
+   (caught by the wording check, fixed on the retry, nothing removed; 0 in the 6 update runs
+   since the check began). Merged anyway, to watch (founder, 2026-11-27). One analysis answer
+   ran on and **the issue 16 cap caught it for the first time** (stopped at 8,192 tokens, the
+   fresh retry passed; slowest update run 1,412 seconds); see issue 16. Also decided (spec, decision 7): a hedge after the cause word
+   ("leading to potential…") still counts as a cause stated as fact; no change.

@@ -99,7 +99,18 @@ export function buildPatternPrompt({ thresholds, flowRecords, qualitativeRecords
 
 // Issue 13 (founder, 2026-11-24): update runs didn't cite the second window on the first answer
 // (0 of 9 since 2026-11-12), and code then asked on a retry. The same rule, told up front.
+// Founder, 2026-11-27: the pattern statement also says the pattern was seen in each window (in 36
+// saved update runs it named the second occasion in 8; 23 named no time at all).
 const timeWindowsSection = (labels) => `TIME WINDOWS
 The records above cover ${labels.length} time windows: ${labels.join("; ")}.
 Cite at least one record from each time window in supporting_evidence (a
-flow record with its values is enough). Confidence still follows rule 5.`;
+flow record with its values is enough). Confidence still follows rule 5.
+In pattern_statement, say that the pattern was seen in each time window, for
+example "on ${seenOn(labels)}".`;
+
+/** "2026-09-20 and again on 2026-09-22" from the window labels' dates (whole labels if two share a day). */
+function seenOn(labels) {
+  const dates = labels.map((l) => l.slice(0, 10));
+  const parts = new Set(dates).size === dates.length ? dates : labels;
+  return `${parts.slice(0, -1).join(", on ")} and again on ${parts.at(-1)}`;
+}
