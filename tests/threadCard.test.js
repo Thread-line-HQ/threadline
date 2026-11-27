@@ -22,7 +22,9 @@ test("actions card: with a role, it says whose turn it is", () => {
   assert.equal(actionsHeading({ role: "Manager", mine: true, hasActions: true, open: true, status: "Flagged" }), "Needs your review, as Manager");
   assert.equal(actionsHeading({ role: "Front-line lead", mine: false, hasActions: false, open: true, status: "Flagged" }), "Not your turn yet, as Front-line lead");
   assert.equal(actionsHeading({ role: "Front-line lead", mine: false, hasActions: true, open: true, status: "Flagged" }), "Not your turn yet. As Front-line lead, you can still:");
-  assert.equal(actionsHeading({ role: "Manager", mine: false, hasActions: false, open: false, status: "Closed" }), "Closed, as Manager");
+  // A closed Thread with nothing left to do says just its status (main, 668c58c).
+  assert.equal(actionsHeading({ role: "Manager", mine: false, hasActions: false, open: false, status: "Closed" }), "Closed");
+  assert.equal(actionsHeading({ role: "Manager", mine: false, hasActions: true, open: false, status: "Closed" }), "Closed. As Manager, you can still:");
 });
 
 test("check line: short, and always says how many were removed or replaced", () => {

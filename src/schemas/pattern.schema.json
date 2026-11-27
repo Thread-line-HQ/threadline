@@ -13,6 +13,7 @@
     "pattern_statement": { "type": "string" },
     "supporting_evidence": {
       "type": "array",
+      "maxItems": 40,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -24,6 +25,7 @@
           "quote": { "type": "string" },
           "record_values": {
             "type": "array",
+            "maxItems": 10,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -47,7 +49,7 @@
         "observed_effects": { "type": "string" }
       }
     },
-    "evidence_that_does_not_fit": { "type": "array", "items": { "type": "string" } },
+    "evidence_that_does_not_fit": { "type": "array", "maxItems": 12, "items": { "type": "string" } },
     "confidence": { "type": "string", "enum": ["Low", "Medium", "High"] },
     "confidence_reason": { "type": "string" }
   }

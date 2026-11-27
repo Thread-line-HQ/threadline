@@ -26,7 +26,7 @@ import {
   setTraces, relatedThreads as relatedSignalThreads, signalsRole, addTraceFinding,
 } from "./signals-ui.js";
 import { recordFileAsText } from "./records.js";
-import { plainTimes } from "./signalsFormat.js";
+import { plainTimesInMarkdown } from "./signalsFormat.js";
 import { addSearchSource } from "./quickSearch.js";
 import { marked } from "./vendor/marked.esm.js";
 import DOMPurify from "./vendor/purify.es.mjs";
@@ -413,7 +413,7 @@ function showFormatted(element, text, citations, numberOf) {
   let markdown = tidyCodeFences(text);
   // Swap citations for placeholders that survive Markdown and cleaning…
   if (citations) markdown = replaceCitations(markdown, citations, (n) => `⟦${n}⟧`);
-  markdown = plainTimes(markdown);
+  markdown = plainTimesInMarkdown(markdown);
   let html = DOMPurify.sanitize(marked.parse(markdown), { FORBID_TAGS: ["img", "style", "form", "input"] });
   // …then turn the placeholders into citation buttons.
   html = html.replace(/⟦(\d+)⟧/g, (_, n) => {

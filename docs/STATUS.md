@@ -729,7 +729,10 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     the records support. One update run stopped with a step error in the options step (no "Learn
     more" option), so the merge conditions weren't met. See the results table above. **Merged
     anyway** (founder's decision, 2026-11-24); the step error is issue 15. Whether option (a)
-    holds up over more runs is still worth watching in the next scorecards.
+    holds up over more runs is still worth watching in the next scorecards. **Seen again
+    2026-11-27** (`docs/eval/2026-11-27-2`, update run 3): Low on the **first** answer, before any
+    retry (now saved), so here the retry didn't lower it; the model started at Low. The 4th such miss in the saved
+    scorecards (also 2026-11-24, 2026-11-24-3, 2026-11-25).
 15. **Options step stops with no "Learn more" option (twice so far).** The options step asks for
     at least one option of type "Learn more"; in `2026-11-04-4` and `2026-11-24-4` (both
     healthcare update runs) the retry's answer had none, so the step stopped. Two in about 30
@@ -773,8 +776,30 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     (`docs/eval/2026-11-27`, update run 1, analysis): the cap stopped it and the fresh retry
     passed. The logged last words show the map's connections repeating ("Physicians" →
     "Nurses", "shifts pressure to"): the analysis format limits the map's nodes (12) but not its
-    edges. In 115 saved analyses: median 10 edges, at most 42, 4 over 24. Next: a limit of 24
-    edges (founder's approval, 2026-11-27), on its own branch.
+    edges. In 115 saved analyses: median 10 edges, at most 42, 4 over 24. **Branch
+    `map-edge-limit` (founder's approval for `src/schemas/analysis.schema.json`, 2026-11-27):** at
+    most 24 edges. Ollama enforces an array limit while the model writes (checked with llama3.2:
+    asked for 15 items with a limit of 3, it wrote 3), so that loop can't recur; the length cap
+    stays as the safety net. 4 new tests (`tests/mapEdgeLimit.test.js`). **Then, from the code
+    review (founder: "do as many as we can", 2026-11-27), on the same branch:** (1) every other
+    list in the four answer formats got a limit too (15 more, about 2 to 3 times the largest
+    seen in 115 saved runs; e.g. supporting_evidence 40, largest seen 19); of 460 saved answers
+    only the 4 big maps are over any limit; (2) the analysis prompt says "At most 24 edges, each
+    pair of nodes linked once" (`src/prompts/analysis.js`); (3) the front-line card and the
+    policy gap's "what records suggest" show dates in plain words, like the statement; (4)
+    Trace's plain-words dates leave code and link addresses as written (`plainTimesInMarkdown`
+    in `src/signalsFormat.js`, used by `src/app.js`); (5) a closed Thread with nothing left to
+    do says just "Closed"; (6) tests: `tests/answerLimits.test.js` (every list limited, every
+    saved answer fits, a 24-edge map goes through the whole pipeline) and
+    `tests/plainTimesMarkdown.test.js`. 528 pass. **Scored 2026-11-27 (`docs/eval/2026-11-27-2`,
+    both packs, code `668c58c`):** no answer ran on and none was cut short by a limit (no "allows at
+    most" retries); one map reached exactly 24 edges and finished normally. The update was quicker
+    (average 626 s, slowest 690 s; was 993 s and 1,412 s). Hard passes: healthcare 3 of 3, update
+    **2 of 3**, energy 3 of 3. The update miss is issue 14 again (pattern confidence Low where the
+    records support Medium), in the pattern step, which runs before the map; not caused by the
+    limits. The compliment HC-CMP-4475 was cited in 1 of 3 update runs (2 of 3 before), caught by
+    the check and removed. Both occasions named in 3 of 3 update statements. **Merged 2026-11-27**
+    (founder's go-ahead; merge commit `464fcf1`; 528 tests pass, web build passes).
 
 ## Next steps
 
