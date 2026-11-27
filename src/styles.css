@@ -3049,8 +3049,8 @@ html.tl-search-lock, html.tl-search-lock body, html.tl-search-lock .signals { ov
 .tl-tline-day { position: absolute; bottom: 0; transform: translateX(-50%); font: 400 13px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink3); white-space: nowrap; }
 .tl-tline-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tl-tline-title { padding: 0; border: 0; background: none; color: var(--ink); font: 500 14px/1.3 var(--sans); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
-.tl-tline-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink3); }
-.tl-tline-status::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--tl-status, var(--ink3)); }
+.tl-tline-status { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--ink3); }
+.tl-tline-status::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--tl-status, var(--ink3)); transform: translateY(-1px); }
 .tl-tline-track { position: relative; height: 18px; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
 .tl-tline-mark { position: absolute; top: 3px; height: 12px; border-radius: 99px; background: var(--tl-status, var(--ink3)); box-shadow: 0 0 0 2px var(--raised); }
 .tl-tline-none { position: absolute; top: 0; left: 0; padding-right: 6px; background: var(--raised); font-size: 13px; color: var(--ink3); }

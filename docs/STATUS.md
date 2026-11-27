@@ -44,6 +44,17 @@ conversation titles for search (founder's approval 5). Two new test files
 Not changed: the engine, prompts, schemas, existing tests and eval data. Handoff:
 `HANDOFF.md` in the founder's `threadline-design-handoff` folder.
 
+Second round on the same branch (2026-11-27, two more commits). "design: richer trend charts":
+one shared chart, `src/trendChart.js`, full on the Thread page under "What Threadline noticed"
+(axes, hour labels, a band per occasion, "Trigger 45" on its line, tooltip and arrow keys, a
+hidden table) and compact on the Overview cards; "When patterns occurred" is a proportional
+timeline. "design: polish and wording": the founder's answers ("Your move" in the guide and
+`docs/TESTING-ON-MAC.md`, the five "nothing is applied automatically" sentences removed, two
+rows in AGENTS.md's Allowed table) and the polish list (no "Not your turn yet" with no role,
+the check summary said once, quiet source chips, a quiet "Sample data" strip, the Thread ID in
+the system font). Two more new test files (`tests/trendChart.test.js`,
+`tests/threadCard.test.js`); 533 tests pass; both builds pass.
+
 **App walkthrough done (2026-11-26, issue 10).** The Mac app, built from `main` at `4e8e68c`,
 Ollama 0.40.18, Command R; 511 tests pass. The founder's earlier test Threads were moved aside
 first (to `backup-before-walkthrough-2026-11-26` in the app's data folder; left there, founder's
