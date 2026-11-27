@@ -33,6 +33,7 @@ import { markOf, dayOfAction } from "./signalsData.js";
 import { readRoleSetup, pickableRoles, DEFAULT_ROLES } from "./roles.js";
 import { openRolesSetup } from "./roles-setup-ui.js";
 import { icons } from "./icons.js";
+import { trendChart, trendFromChart, trendTitle as trendTitleOf } from "./trendChart.js";
 import { initQuickSearch, addSearchSource } from "./quickSearch.js";
 import { numberTiles, chartData, keyQuotes, recordsThatDontFit, headerActions, historySummary } from "./signalsData.js";
 import guideText from "../docs/guide-signals.md?raw"; // the Help view shows the guide as written, so it can't drift
@@ -353,7 +354,7 @@ function renderDetail() {
   // checks, or people. Nothing appears twice on the page.
   const frontLine = kindHere(thread) === "front-line";
   const parts = {
-    happened: [frontLine ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("people", contextNotes(thread)), from("records", tilesSection(thread))],
+    happened: [frontLine ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("records", trendSection(thread)), from("people", contextNotes(thread)), from("records", tilesSection(thread))],
     real: [from("records", chartAndQuotes(thread)), from("checks", checksSection(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread)), traceSection(thread)],
     why: [renderMapSection(thread)],
     options: [from("draft", optionsSection(thread))],
@@ -992,6 +993,16 @@ function goToPart(target) {
 }
 
 // "What Threadline noticed": the checked pattern statement, labelled as a draft.
+// The pattern hour by hour (trendChart.js), under what Threadline noticed: the leading trigger
+// measure, each occasion on its own band, the trigger labelled on its line.
+function trendSection(thread) {
+  const series = trendFromChart(chartData(thread, records, rules));
+  const box = section("tp-trend", "", "", trendChart(series, { size: "full", key: `thread:${thread.id}`, title: false }));
+  const h = text("h3", "tp-heading", series ? trendTitleOf(series) : "Flow data by hour");
+  h.append(helpDot("Each point is one hour of the flow records. Filled points are past the trigger. Hover, or focus the chart and use the arrow keys, to read each hour."));
+  box.prepend(h);
+  return box;
+}
 function noticedSection(thread) {
   const run = current(thread);
   return section("tp-noticed", "What Threadline noticed", "A draft summary for you to judge. It only uses facts from the cited records.",
@@ -1687,9 +1698,10 @@ function renderOverview() {
     when.append(dayTag(r.when));
     const trend = document.createElement("div");
     trend.className = "ov-trend";
-    trend.append(text("span", "meta-context", r.trend.label || "Trend"), trendLine(r.trend));
-    // Every trend says what it counts and where from.
-    if (r.trend.trigger != null && r.trend.occasions.length) trend.append(text("p", "tl-spark-caption", `By hour, from the flow records. Dashed: trigger ${r.trend.trigger}.`));
+    // What the line counts and where from, then the chart (trendChart.js), with the trigger on it.
+    const series = trendFromChart(r.trend.chart);
+    trend.append(text("span", "meta-context", series ? `${r.trend.label}${series.source ? ` · ${series.source}` : ""}` : r.trend.label || "Trend"),
+      trendChart(series, { size: "compact", key: `ov:${r.id}` }));
     const act = document.createElement("div");
     act.className = "ov-act";
     act.append(actionButton(r.action, { primary: r.status === "Flagged", onClick: () => openThreadFromOverview(r.id) }));
@@ -1712,46 +1724,9 @@ function renderOverview() {
   // When patterns occurred, and decisions and follow-ups, side by side
   const pair = document.createElement("div");
   pair.className = "ov-pair";
-  const strip = document.createElement("div");
-  strip.className = "ov-strip";
-  if (data.strip.days.length) {
-    strip.style.setProperty("--days", data.strip.days.length);
-    const dayRow = document.createElement("div");
-    dayRow.className = "ov-strip-row ov-strip-days";
-    dayRow.setAttribute("aria-hidden", "true");
-    dayRow.append(text("span", "", ""));
-    data.strip.days.forEach((d, i) => {
-      // With many days, label every few so the words don't collide.
-      const every = data.strip.days.length > 14 ? 7 : data.strip.days.length > 7 ? 2 : 1;
-      dayRow.append(text("span", "ov-strip-day", i % every === 0 || i === data.strip.days.length - 1 ? d : ""));
-    });
-    strip.append(dayRow);
-    for (const r of data.strip.rows) {
-      const row = document.createElement("div");
-      row.className = "ov-strip-row";
-      const total = r.dots.reduce((a, b) => a + b, 0);
-      row.setAttribute("aria-label", `${r.title}, ${r.location}: ${r.dots.map((n, i) => (n ? `${data.strip.days[i]} (${n})` : "")).filter(Boolean).join(", ") || "no occasions in these days"}`);
-      const name = text("button", "ov-strip-name", r.title);
-      name.type = "button";
-      name.append(text("span", "meta-ref", ` ${r.location}`));
-      name.title = `Open: ${r.title}, ${r.location}`;
-      name.onclick = () => openThreadFromOverview(r.id);
-      row.classList.add("is-openable");
-      row.onclick = (e) => { if (e.target !== name && !name.contains(e.target)) openThreadFromOverview(r.id); };
-      row.append(name);
-      r.dots.forEach((n) => {
-        const cell = document.createElement("span");
-        cell.className = "ov-strip-cell";
-        cell.setAttribute("aria-hidden", "true");
-        for (let i = 0; i < n; i++) cell.append(text("span", "meta-dot", ""));
-        row.append(cell);
-      });
-      if (total === 0) row.classList.add("is-empty");
-      strip.append(row);
-    }
-  } else strip.append(text("p", "brief-small", "No occasions yet."));
-  const stripNote = [data.strip.note, "One dot per occasion. A pattern seen 10 or more times is flagged for review whatever its confidence."].filter(Boolean).join(" ");
-  pair.append(section("ov-when-section", "When patterns occurred", "Each dot is one time a Thread's triggers were crossed, on the day it happened.", strip, text("p", "brief-small", stripNote)));
+  const strip = occasionTimeline(data.strip);
+  const stripNote = [data.strip.note, "One mark per occasion, as long as it lasted. A pattern seen 10 or more times is flagged for review whatever its confidence."].filter(Boolean).join(" ");
+  pair.append(section("ov-when-section", "When patterns occurred", "Each mark is one time a Thread's triggers were crossed, placed when it happened and as wide as it lasted. Its colour is the Thread's status.", strip, text("p", "brief-small", stripNote)));
 
   const follow = document.createElement("div");
   follow.className = "ov-follow";
@@ -1764,6 +1739,72 @@ function renderOverview() {
   pair.append(section("ov-follow-section", "Decisions and follow-ups", "Where decided Threads stand. Counted from each Thread's status and review date.", follow,
     text("p", "brief-small", "When a decision is made, its review date shows here so nothing is left open.")));
   box.append(pair, text("p", "ov-footnote", data.footnote));
+}
+
+// When patterns occurred: one row per Thread with its full name and status, a hairline track over
+// the days shown, and one rounded mark per occasion, placed at its start and as wide as its hours.
+// Colour follows the Thread's status; each mark also says the status in words (its accessible name).
+const statusSlug = (status) => String(status).toLowerCase().replace(/[^a-z]+/g, "-");
+function occasionTimeline(strip) {
+  const box = document.createElement("div");
+  box.className = "tl-tline";
+  if (!strip.days.length) {
+    box.append(text("p", "brief-small", "No occasions yet."));
+    return box;
+  }
+  const at = (hours) => `${(100 * hours) / strip.hours}%`;
+  const ruler = document.createElement("div");
+  ruler.className = "tl-tline-row tl-tline-ruler";
+  ruler.setAttribute("aria-hidden", "true");
+  const scale = document.createElement("div");
+  scale.className = "tl-tline-scale";
+  const every = strip.days.length > 14 ? 7 : strip.days.length > 7 ? 2 : 1;
+  strip.days.forEach((day, i) => {
+    const key = strip.dayKeys?.[i] ?? "";
+    const [month, date] = day.split(" ");
+    // Months as quiet ticks at the start and wherever a new month begins; days under them.
+    if (i === 0 || key.endsWith("-01")) {
+      const m = text("span", "tl-tline-month", month);
+      m.style.left = at(i * 24);
+      scale.append(m);
+    }
+    const tick = text("span", "tl-tline-day", i % every === 0 || i === strip.days.length - 1 ? (date ?? day) : "");
+    tick.style.left = at(i * 24 + 12);
+    scale.append(tick);
+  });
+  ruler.append(text("span", "", ""), scale);
+  box.append(ruler);
+  for (const r of strip.rows) {
+    const row = document.createElement("div");
+    row.className = "tl-tline-row is-openable";
+    const name = document.createElement("div");
+    name.className = "tl-tline-name";
+    const open = text("button", "tl-tline-title", r.title);
+    open.type = "button";
+    open.title = `Open: ${r.title}, ${r.location}`;
+    open.onclick = () => openThreadFromOverview(r.id);
+    const status = text("span", `tl-tline-status tl-tline-${statusSlug(r.status)}`, `${r.location} · ${statusLabel(r.status)}`);
+    name.append(open, status);
+    const track = document.createElement("div");
+    track.className = "tl-tline-track";
+    track.setAttribute("role", "list");
+    track.setAttribute("aria-label", `Occasions of ${r.title}`);
+    for (const o of r.occasions ?? []) {
+      const mark = document.createElement("span");
+      mark.className = `tl-tline-mark tl-tline-${statusSlug(r.status)}`;
+      mark.setAttribute("role", "listitem");
+      mark.setAttribute("aria-label", `${o.when}, ${o.hours === 1 ? "1 hour" : `${Math.round(o.hours * 10) / 10} hours`}, ${statusLabel(r.status)}`);
+      mark.title = mark.getAttribute("aria-label");
+      mark.style.left = at(o.from);
+      mark.style.width = `max(8px, ${at(o.hours)})`;
+      track.append(mark);
+    }
+    if (!(r.occasions ?? []).length) track.append(text("span", "tl-tline-none", "None in these days"));
+    row.onclick = (e) => { if (!open.contains(e.target)) openThreadFromOverview(r.id); };
+    row.append(name, track);
+    box.append(row);
+  }
+  return box;
 }
 
 // ---------- Activity: everything that happened to every Thread, newest first ----------
@@ -2191,96 +2232,6 @@ function dayTag(words) {
   const tag = whenTag("2000-01-01");
   tag.lastChild.textContent = words;
   return tag;
-}
-
-// The small trend line: the trigger measure hour by hour, one stretch per occasion, with the
-// trigger as a dashed line and the hours that crossed every trigger as darker points.
-function trendLine(trend) {
-  const SVG = "http://www.w3.org/2000/svg";
-  const W = 180, H = 44, PAD = 4, GAP = 10;
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.setAttribute("width", W);
-  svg.setAttribute("height", H);
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", trend.text);
-  svg.classList.add("tl-spark");
-  const title = document.createElementNS(SVG, "title");
-  title.textContent = trend.text;
-  svg.append(title);
-  const points = trend.occasions.reduce((n, o) => n + o.length, 0);
-  if (points === 0 || !trend.max) {
-    const t = document.createElementNS(SVG, "text");
-    t.setAttribute("x", 0);
-    t.setAttribute("y", H / 2 + 4);
-    t.setAttribute("class", "tl-spark-none");
-    t.textContent = "No flow records found";
-    svg.append(t);
-    return svg;
-  }
-  // Zero-based, so the height of the line reads as the value; the trigger is dashed.
-  const y = (v) => H - PAD - (v / trend.max) * (H - 2 * PAD);
-  const step = (W - 2 * PAD - GAP * (trend.occasions.length - 1)) / Math.max(1, points - trend.occasions.length);
-  const el = (tag, attrs) => {
-    const node = document.createElementNS(SVG, tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    return node;
-  };
-  const fill = `tl-spark-fill-${++sparkId}`;
-  const defs = el("defs", {});
-  const grad = el("linearGradient", { id: fill, x1: 0, y1: 0, x2: 0, y2: 1 });
-  grad.append(el("stop", { offset: 0, "stop-color": "var(--thread)", "stop-opacity": 0.22 }), el("stop", { offset: 1, "stop-color": "var(--thread)", "stop-opacity": 0 }));
-  defs.append(grad);
-  svg.append(defs);
-  // One stretch per occasion, each on a faint band, so separate occasions never join up.
-  const stretches = [];
-  let x = PAD;
-  for (const o of trend.occasions) {
-    const coords = o.map((p, i) => [x + i * step, y(p.value)]);
-    stretches.push({ o, coords });
-    const x0 = coords[0][0] - PAD / 2, x1 = coords.at(-1)[0] + PAD / 2;
-    if (trend.occasions.length > 1) svg.append(el("rect", { class: "tl-spark-band", x: x0.toFixed(1), y: 0, width: (x1 - x0).toFixed(1), height: H, rx: 4 }));
-    x += (o.length - 1) * step + GAP;
-  }
-  svg.append(el("line", { x1: 0, x2: W, y1: y(trend.trigger), y2: y(trend.trigger), class: "tl-spark-trigger" }));
-  for (const { o, coords } of stretches) {
-    const d = smoothPath(coords);
-    if (coords.length > 1) svg.append(el("path", { class: "tl-spark-area", fill: `url(#${fill})`, d: `${d}L${coords.at(-1)[0].toFixed(1)},${H}L${coords[0][0].toFixed(1)},${H}Z` }));
-    svg.append(el("path", { class: "tl-spark-line", d: coords.length > 1 ? d : `M${coords[0][0]},${coords[0][1]}h0.01` }));
-    o.forEach((p, i) => {
-      if (p.crossed) svg.append(el("circle", { cx: coords[i][0].toFixed(1), cy: coords[i][1].toFixed(1), r: 2.5, class: "tl-spark-crossed" }));
-    });
-  }
-  // The latest hour, highlighted, with its value.
-  const last = stretches.at(-1);
-  const [lx, ly] = last.coords.at(-1);
-  svg.append(el("circle", { cx: lx.toFixed(1), cy: ly.toFixed(1), r: 7, class: "tl-spark-halo" }), el("circle", { cx: lx.toFixed(1), cy: ly.toFixed(1), r: 3.5, class: "tl-spark-latest" }));
-  const value = el("text", { x: (lx + 9).toFixed(1), y: (ly + 4).toFixed(1), class: "tl-spark-value" });
-  value.textContent = String(last.o.at(-1).value);
-  svg.append(value);
-  return svg;
-}
-let sparkId = 0;
-
-// A smooth line through the points that never overshoots them (monotone cubic, Fritsch–Carlson),
-// so a curve between two hours never shows a value that wasn't recorded.
-function smoothPath(p) {
-  const n = p.length;
-  if (n < 2) return `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
-  const m = [];
-  for (let i = 0; i < n - 1; i++) m.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
-  const t = p.map((_, i) => (i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2));
-  for (let i = 0; i < n - 1; i++) {
-    if (!m[i]) { t[i] = t[i + 1] = 0; continue; }
-    const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b;
-    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
-  }
-  let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
-  for (let i = 0; i < n - 1; i++) {
-    const dx = (p[i + 1][0] - p[i][0]) / 3;
-    d += `C${(p[i][0] + dx).toFixed(1)},${(p[i][1] + t[i] * dx).toFixed(1)} ${(p[i + 1][0] - dx).toFixed(1)},${(p[i + 1][1] - t[i + 1] * dx).toFixed(1)} ${p[i + 1][0].toFixed(1)},${p[i + 1][1].toFixed(1)}`;
-  }
-  return d;
 }
 
 // ---------- Corrections: Edit mode on the Map tab (stage 5; rules in threads.js) ----------

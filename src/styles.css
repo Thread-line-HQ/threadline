@@ -2185,7 +2185,7 @@ body[data-place="signals"] .signals {
 .ov-rows { display: flex; flex-direction: column; }
 .ov-row {
   display: grid;
-  grid-template-columns: minmax(240px, 1.6fr) minmax(130px, 0.7fr) minmax(190px, 1fr) auto;
+  grid-template-columns: minmax(240px, 1.5fr) minmax(130px, 0.6fr) minmax(260px, 1.1fr) auto;
   align-items: center;
   gap: 12px 20px;
   padding: 14px 0;
@@ -2200,13 +2200,6 @@ body[data-place="signals"] .signals {
 .ov-attention > .text-button { align-self: flex-start; }
 .ov-pair { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 14px; align-items: start; }
 .ov-pair > .tp-section { max-width: none; }
-.ov-strip { display: flex; flex-direction: column; gap: 2px; overflow-x: auto; }
-.ov-strip-row { display: grid; grid-template-columns: minmax(150px, 220px) repeat(var(--days), minmax(26px, 1fr)); align-items: center; min-height: 32px; border-top: 1px solid var(--line); }
-.ov-strip-days { border-top: 0; min-height: 22px; }
-.ov-strip-day { font: 400 13px/1.2 var(--mono); color: var(--ink-meta); text-align: center; white-space: nowrap; }
-.ov-strip-name { padding-right: 10px; font: 500 13px/1.3 var(--sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-strip-cell { display: flex; justify-content: center; gap: 3px; }
-.ov-strip-cell:nth-child(even) { background: color-mix(in srgb, var(--ink) 2.5%, transparent); align-self: stretch; align-items: center; }
 .ov-follow { display: flex; flex-direction: column; }
 .ov-follow-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
 .ov-follow-row:first-child { border-top: 0; }
@@ -2449,10 +2442,8 @@ body[data-place="signals"] .signals {
 .tp-tile:has(.tile-go:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .tile-go:focus-visible { outline: none; }
 .is-openable { cursor: pointer; transition: background-color 0.15s ease; }
-.ov-row.is-openable:hover, .ov-strip-row.is-openable:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.ov-row.is-openable:hover, .tl-tline-row.is-openable:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .ov-row.is-openable { margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; }
-.ov-strip-name { padding: 0 10px 0 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
-.ov-strip-name:hover { color: var(--accent); }
 .tp-quote.is-openable:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .tp-quote-more { align-self: flex-start; padding: 2px 0; font-size: 13px; }
 .tp-quote-full { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13.5px; }
@@ -2738,7 +2729,7 @@ body[data-place="signals"] .signals {
 .signals-button[aria-pressed="true"], .tl-quiet[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .gaps-button { border-radius: var(--radius-chip); }
 /* Accent used as text sits on the page ground, so it uses the darker accent ink (4.5:1 or better) */
-.text-button, .formatted a, .tile-go-words, .tp-check-ok, .ov-strip-name:hover, .icon-button[aria-pressed="true"] { color: var(--accent-ink); }
+.text-button, .formatted a, .tile-go-words, .tp-check-ok, .tl-tline-title:hover, .icon-button[aria-pressed="true"] { color: var(--accent-ink); }
 
 /* The current item: blue, like the walkthrough */
 .signals-row.is-selected { border-color: transparent; box-shadow: 0 0 0 1.5px var(--accent); }
@@ -2759,18 +2750,60 @@ body[data-place="signals"] .signals {
 .tl-rise { animation: tl-kf-rise 0.42s var(--ease) both; animation-delay: calc(var(--tl-i, 0) * 45ms); }
 .tl-view-in { animation: tl-kf-fade 0.26s var(--ease) both; }
 
-/* Charts: smooth curves with a soft fill, occasions as shaded bands, one highlighted latest value */
-.tl-spark { display: block; max-width: 100%; height: auto; overflow: visible; }
-.tl-spark-band { fill: var(--accent); fill-opacity: 0.06; }
-.tl-spark-area { stroke: none; }
-.tl-spark-line { fill: none; stroke: var(--thread); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.tl-spark-trigger { stroke: var(--ink-meta); stroke-width: 1; stroke-dasharray: 2 4; }
-.tl-spark-crossed { fill: var(--thread-ink); }
-.tl-spark-halo { fill: var(--thread); fill-opacity: 0.18; }
-.tl-spark-latest { fill: var(--thread); stroke: var(--raised); stroke-width: 2; }
-.tl-spark-value { fill: var(--ink); font: 600 13px var(--sans); font-variant-numeric: tabular-nums; }
-.tl-spark-none { fill: var(--ink-meta); font: 400 13px var(--sans); }
-.tl-spark-caption { margin: 4px 0 0; font-size: 13px; color: var(--ink3); }
+/* Trend charts (trendChart.js): the series in copper, quiet below the trigger and stronger past it;
+   each occasion on a soft band; the trigger labelled on its line; tabular figures throughout. */
+.tl-trend { margin: 0; min-width: 0; }
+.tl-trend-full { display: flex; flex-direction: column; gap: 6px; }
+.tl-trend-title { font: 600 15px var(--sans); color: var(--ink); }
+.tl-trend-area { position: relative; min-width: 0; border-radius: 10px; }
+.tl-trend-full .tl-trend-area { cursor: crosshair; }
+.tl-trend-full .tl-trend-area:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
+.tl-trend-compact .tl-trend-area { width: 100%; max-width: 340px; }
+.tl-trend-svg { display: block; max-width: 100%; height: auto; overflow: visible; font-variant-numeric: tabular-nums; }
+.tl-trend-band { fill: color-mix(in srgb, var(--thread) 8%, transparent); }
+.tl-trend-grid { stroke: var(--line); stroke-width: 1; }
+.tl-trend-label { fill: var(--ink3); font: 400 13px var(--sans); font-variant-numeric: tabular-nums; }
+.tl-trend-day { fill: var(--ink2); font: 600 13px var(--sans); font-variant-numeric: tabular-nums; }
+.tl-trend-area-fill { stroke: none; }
+.tl-trend-trigger { stroke: var(--ink2); stroke-width: 1.25; stroke-dasharray: 5 4; }
+.tl-trend-trigger-label { fill: var(--ink2); font: 600 13px var(--sans); font-variant-numeric: tabular-nums; }
+.tl-trend-halo { paint-order: stroke; stroke: var(--raised); stroke-width: 4px; stroke-linejoin: round; }
+.tl-trend-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tl-trend-quiet { stroke: color-mix(in srgb, var(--thread) 55%, var(--raised)); stroke-width: 2; }
+.tl-trend-strong { stroke: var(--thread-ink); stroke-width: 2.5; }
+.tl-trend-dot { fill: var(--raised); stroke: color-mix(in srgb, var(--thread) 55%, var(--raised)); stroke-width: 1.5; }
+.tl-trend-mark { fill: var(--thread-ink); }
+.tl-trend-latest-halo { fill: var(--thread); fill-opacity: 0.18; }
+.tl-trend-latest { fill: var(--thread-ink); stroke: var(--raised); stroke-width: 2; }
+.tl-trend-value { fill: var(--ink); font: 600 13px var(--sans); font-variant-numeric: tabular-nums; }
+.tl-trend-cross { stroke: var(--ink3); stroke-width: 1; }
+.tl-trend-focus { fill: none; stroke: var(--thread-ink); stroke-width: 2; }
+.tl-trend-none { margin: 0; font-size: 13px; color: var(--ink3); }
+.tl-trend-tip {
+  position: absolute;
+  z-index: 2;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: var(--shadow-window);
+  color: var(--ink);
+  font: 400 13px/1.35 var(--sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-trend-tip strong { font-weight: 600; }
+.tl-trend-tip span { color: var(--ink2); }
+/* The line draws in once, the first time the chart is on screen (never under reduced motion). */
+@keyframes tl-kf-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.tl-trend-line.is-waiting { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.tl-trend-line.is-drawing { stroke-dasharray: 1; animation: tl-kf-draw 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tp-trend { gap: 8px; }
 .tp-chart-bar { border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--thread) 30%, var(--raised)); transform-origin: bottom; }
 .tp-chart-bar.is-crossed { background: var(--thread); }
 .tp-chart-plot { border-bottom: 1px solid var(--line); }
@@ -3003,3 +3036,30 @@ html.tl-search-lock, html.tl-search-lock body, html.tl-search-lock .signals { ov
 /* One line of text that wraps like a sentence, the tick leading it */
 .tl-check-summary-mark { display: inline-flex; margin-right: 6px; vertical-align: -3px; color: var(--tone-teal-ink); }
 .tl-check-summary-more { margin-left: 4px; padding: 0 4px; font-size: 14px; }
+
+/* When patterns occurred (signals-ui.js occasionTimeline): one row per Thread with its full name,
+   a hairline track over the days shown, one rounded mark per occasion as wide as its hours. The
+   mark takes the Thread's status colour; the status is also written beside the name. */
+.tl-tline { display: flex; flex-direction: column; }
+.tl-tline-row { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); align-items: center; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.tl-tline-row.is-openable { margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; cursor: pointer; }
+.tl-tline-ruler { border-top: 0; padding: 0 0 2px; }
+.tl-tline-scale { position: relative; height: 34px; }
+.tl-tline-month { position: absolute; top: 0; padding-left: 4px; border-left: 1px solid var(--line); font: 600 13px/1 var(--sans); color: var(--ink3); }
+.tl-tline-day { position: absolute; bottom: 0; transform: translateX(-50%); font: 400 13px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink3); white-space: nowrap; }
+.tl-tline-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tl-tline-title { padding: 0; border: 0; background: none; color: var(--ink); font: 500 14px/1.3 var(--sans); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.tl-tline-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink3); }
+.tl-tline-status::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--tl-status, var(--ink3)); }
+.tl-tline-track { position: relative; height: 18px; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
+.tl-tline-mark { position: absolute; top: 3px; height: 12px; border-radius: 99px; background: var(--tl-status, var(--ink3)); box-shadow: 0 0 0 2px var(--raised); }
+.tl-tline-none { position: absolute; top: 0; left: 0; padding-right: 6px; background: var(--raised); font-size: 13px; color: var(--ink3); }
+.tl-tline-flagged, .tl-tline-inferred { --tl-status: var(--tone-flag-ink); }
+.tl-tline-under-review { --tl-status: var(--accent); }
+.tl-tline-validated-pattern { --tl-status: var(--tone-teal-ink); }
+.tl-tline-decision-recorded, .tl-tline-outcome-review-due { --tl-status: var(--tone-purple-ink); }
+.tl-tline-closed, .tl-tline-not-confirmed { --tl-status: var(--ink3); }
+@media (max-width: 600px) {
+  .tl-tline-row { grid-template-columns: minmax(0, 1fr); }
+  .tl-tline-ruler > span:first-child { display: none; }
+}
