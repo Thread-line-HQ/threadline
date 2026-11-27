@@ -27,8 +27,8 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
-**Branch `design/update` (2026-11-27), one pull request, not merged; waiting for the founder's
-review in the Mac app.** The approved concept walkthrough's design, in four commits, one per
+**Branch `design/update` (2026-11-27), merged 2026-11-27 (founder's go-ahead after review in the
+Mac app; merge commit `3c3a5f6`; 546 tests pass, web and Mac builds pass).** The approved concept walkthrough's design, in four commits, one per
 phase (each can be reverted on its own): (1) look and feel: the walkthrough's neutrals and
 system blue accent (copper stays for Thread lines and the map), nothing below 13px, 20px
 windows, a frosted app bar, gentle motion (off under reduced motion), smoother Overview trend
