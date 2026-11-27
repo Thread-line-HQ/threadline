@@ -745,8 +745,12 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     (`docs/eval/2026-11-27`, update run 1, analysis): the cap stopped it and the fresh retry
     passed. The logged last words show the map's connections repeating ("Physicians" →
     "Nurses", "shifts pressure to"): the analysis format limits the map's nodes (12) but not its
-    edges. In 115 saved analyses: median 10 edges, at most 42, 4 over 24. Next: a limit of 24
-    edges (founder's approval, 2026-11-27), on its own branch.
+    edges. In 115 saved analyses: median 10 edges, at most 42, 4 over 24. **Branch
+    `map-edge-limit` (founder's approval for `src/schemas/analysis.schema.json`, 2026-11-27):** at
+    most 24 edges. Ollama enforces an array limit while the model writes (checked with llama3.2:
+    asked for 15 items with a limit of 3, it wrote 3), so that loop can't recur; the length cap
+    stays as the safety net. 4 new tests (`tests/mapEdgeLimit.test.js`); 519 pass. Not yet
+    scored.
 
 ## Next steps
 
