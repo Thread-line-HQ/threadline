@@ -701,7 +701,10 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     the records support. One update run stopped with a step error in the options step (no "Learn
     more" option), so the merge conditions weren't met. See the results table above. **Merged
     anyway** (founder's decision, 2026-11-24); the step error is issue 15. Whether option (a)
-    holds up over more runs is still worth watching in the next scorecards.
+    holds up over more runs is still worth watching in the next scorecards. **Seen again
+    2026-11-27** (`docs/eval/2026-11-27-2`, update run 3): Low on the **first** answer, before any
+    retry (now saved), so here the retry didn't lower it; the model started at Low. The 4th such miss in the saved
+    scorecards (also 2026-11-24, 2026-11-24-3, 2026-11-25).
 15. **Options step stops with no "Learn more" option (twice so far).** The options step asks for
     at least one option of type "Learn more"; in `2026-11-04-4` and `2026-11-24-4` (both
     healthcare update runs) the retry's answer had none, so the step stopped. Two in about 30
@@ -760,7 +763,14 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     in `src/signalsFormat.js`, used by `src/app.js`); (5) a closed Thread with nothing left to
     do says just "Closed"; (6) tests: `tests/answerLimits.test.js` (every list limited, every
     saved answer fits, a 24-edge map goes through the whole pipeline) and
-    `tests/plainTimesMarkdown.test.js`. 528 pass. Not yet scored (both packs).
+    `tests/plainTimesMarkdown.test.js`. 528 pass. **Scored 2026-11-27 (`docs/eval/2026-11-27-2`,
+    both packs, code `668c58c`):** no answer ran on and none was cut short by a limit (no "allows at
+    most" retries); one map reached exactly 24 edges and finished normally. The update was quicker
+    (average 626 s, slowest 690 s; was 993 s and 1,412 s). Hard passes: healthcare 3 of 3, update
+    **2 of 3**, energy 3 of 3. The update miss is issue 14 again (pattern confidence Low where the
+    records support Medium), in the pattern step, which runs before the map; not caused by the
+    limits. The compliment HC-CMP-4475 was cited in 1 of 3 update runs (2 of 3 before), caught by
+    the check and removed. Both occasions named in 3 of 3 update statements.
 
 ## Next steps
 
