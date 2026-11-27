@@ -12,7 +12,7 @@ lines back to their sources.
 
 ## Signals (system-signals monitor, v3.2)
 
-**Threadline notices, drafts and routes. People decide.** Spec: [docs/threadline-spec-v3.2.md](docs/threadline-spec-v3.2.md). A one-page guide for
+**Threadline notices, drafts and routes.** Spec: [docs/threadline-spec-v3.2.md](docs/threadline-spec-v3.2.md). A one-page guide for
 the people who'd use it: [docs/guide-signals.md](docs/guide-signals.md).
 
 **Signals** (one of the two places at the top, beside Trace) watches approved operational data for patterns in flows, queues and capacity

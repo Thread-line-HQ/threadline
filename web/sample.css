@@ -12,7 +12,7 @@
   border-bottom: 1px solid var(--line);
   background: var(--tone-amber-bg);
   color: var(--tone-amber-ink);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* Checking for new signals, the incoming folder and the benchmark packs all need the engine.
    Roles setup saves nothing here, and its names check isn't shipped (web/no-names-check.js);

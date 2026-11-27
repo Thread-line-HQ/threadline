@@ -1,10 +1,10 @@
 # Signals: a one-page guide
 
-**Threadline notices, drafts and routes. People decide.**
+**Threadline notices, drafts and routes.**
 
 Signals watches approved operational records (flow exports, permit logs, incident reports,
 complaints, near-miss reports and policies) for patterns in flows, queues and capacity. It
-never tracks, scores or names individuals, and nothing it drafts is ever applied automatically.
+never tracks, scores or names individuals.
 
 ## How a Thread starts
 

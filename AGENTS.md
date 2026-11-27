@@ -104,8 +104,7 @@ Rules for the allowed files:
    `tests/` (for example `signalsData.test.js`, `signalsFormat.test.js`, `signalsMap.test.js`).
 3. **Don't hide or soften what the checks found.** The screens must keep showing: confidence and
    recurrence as given; flags and the safety-relevant label; items removed or replaced as
-   unverified; which role may act; "People decide; nothing is applied automatically"; and, in
-   the web build, the "Sample data" label and note.
+   unverified; which role may act; and, in the web build, the "Sample data" label and note.
 4. **No people's names, no labels for individual behaviour,** in any wording added to a screen.
 
 ## Where things are

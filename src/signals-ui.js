@@ -247,6 +247,7 @@ export function renderSignals() {
   document.querySelector(".signals-body").hidden = fullPage;
   if (fullPage) {
     ({ overview: renderOverview, activity: renderActivity, help: renderHelp })[view]();
+    settleIn($("signals-overview"));
     return;
   }
   // On a phone-sized window the list and the Thread page take turns (styles.css): this says which.
@@ -255,6 +256,25 @@ export function renderSignals() {
   renderTuning();
   renderDetail();
   markOutline();
+  settleIn($("signals-detail"));
+}
+
+// A light fade, and the content rising in one part after another, when what you're looking at
+// changes (another view or another Thread), not on every redraw. styles.css turns it off under
+// reduced motion.
+let shownKey = null;
+function settleIn(box) {
+  const key = showingDigest ? "digest" : view === "threads" ? `threads:${selectedId ?? ""}` : view;
+  if (key === shownKey) return;
+  shownKey = key;
+  box.classList.remove("tl-view-in");
+  void box.offsetWidth; // restart the fade
+  box.classList.add("tl-view-in");
+  [...box.children].filter((c) => !c.classList.contains("tp-outline")).slice(0, 8).forEach((c, i) => {
+    c.style.setProperty("--tl-i", i);
+    c.classList.add("tl-rise");
+    c.addEventListener("animationend", () => c.classList.remove("tl-rise"), { once: true });
+  });
 }
 
 function renderList() {
@@ -344,7 +364,7 @@ const THREAD_STEPS = [
   { id: "real", n: 2, title: "Is it real?", short: "Is it real?", about: "The records behind it, what code checked, the policy, and what doesn't fit." },
   { id: "why", n: 3, title: "Why it happens", short: "Why", about: "When it happened, and what drives it." },
   { id: "options", n: 4, title: "What could be done", short: "Options", about: "Possible approaches, drafted for a person to judge." },
-  { id: "decide", n: 5, title: "Decide", short: "Decide", about: "People decide; nothing is applied automatically." },
+  { id: "decide", n: 5, title: "Decide", short: "Decide", about: "What your role can do now, and who acts next." },
   { id: "detail", n: null, title: "Full detail", short: "Detail", about: "All findings, the system analysis and the history, when you want them." },
 ];
 function stepGroup(step, children) {
@@ -533,11 +553,11 @@ function traceSection(thread) {
     ...parts);
 }
 
-// "Your move": a small blue tag on a Thread this role can act on now (signalsData.js decides).
+// "Needs your review": a small blue tag on a Thread this role can act on now (signalsData.js decides).
 function yourMove(thread) {
   // Only the main move counts (send, confirm, choose…); adding context is always open, so it doesn't.
   if (!thread || !headerActions(thread, role).actions.some((a) => a.primary)) return null;
-  const tag = text("span", "tag your-move-tag", "Your move");
+  const tag = text("span", "tag your-move-tag", "Needs your review");
   tag.title = `Someone with the ${role} role can act on this Thread now.`;
   return tag;
 }
@@ -599,13 +619,13 @@ function actionsPanel(thread, at) {
     reopen: () => openForm(thread, "reopen", at),
   };
   // The people's part of the page, kept apart from the Thread's facts. Tinted blue only when
-  // this role can act now ("your move"); plain, with the reason, when it's another role's turn.
+  // this role can act now ("needs your review"); plain, with the reason, when it's another role's turn.
   if (actions.length || note) {
     const mine = actions.some((a) => a.primary);
     side.classList.add(mine ? "is-your-move" : "is-waiting");
     // A closed or not-confirmed Thread is nobody's turn: say what it is, not "not your turn yet".
     const waiting = isOpen(thread) ? "Not your turn yet" : thread.status;
-    side.append(text("div", "tp-actions-label", mine ? `Your move, as ${role}`
+    side.append(text("div", "tp-actions-label", mine ? `Needs your review, as ${role}`
       : actions.length ? `${waiting}. As ${role}, you can still:` : `${waiting}, as ${role}`));
   }
   if (actions.length) {
@@ -1404,6 +1424,8 @@ function renderOverview() {
     const trend = document.createElement("div");
     trend.className = "ov-trend";
     trend.append(text("span", "meta-context", r.trend.label || "Trend"), trendLine(r.trend));
+    // Every trend says what it counts and where from.
+    if (r.trend.trigger != null && r.trend.occasions.length) trend.append(text("p", "tl-spark-caption", `By hour, from the flow records. Dashed: trigger ${r.trend.trigger}.`));
     const act = document.createElement("div");
     act.className = "ov-act";
     act.append(actionButton(r.action, { primary: r.status === "Flagged", onClick: () => openThreadFromOverview(r.id) }));
@@ -1653,7 +1675,7 @@ const TOUR = [
   { title: "What was checked", target: ".tp-checks", go: () => showThread((t) => current(t).meta?.verification),
     body: "Before anyone sees a draft, code checks it against the records. Anything that failed is removed and listed here." },
   { title: "Explanations and help", target: '[data-focus="signals-view-help"]', go: () => showThread(),
-    body: "Tap any \u201ci\u201d for a plain explanation, and Help for the full guide. People decide; nothing is applied automatically." },
+    body: "Tap any \u201ci\u201d for a plain explanation, and Help for the full guide." },
 ];
 let tourAt = -1; // the step showing, or -1 when the tour is closed
 let tourFrom = null; // where focus was when the tour started, to return it after
@@ -1915,7 +1937,7 @@ function trendLine(trend) {
   svg.setAttribute("height", H);
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", trend.text);
-  svg.classList.add("ov-spark");
+  svg.classList.add("tl-spark");
   const title = document.createElementNS(SVG, "title");
   title.textContent = trend.text;
   svg.append(title);
@@ -1924,39 +1946,74 @@ function trendLine(trend) {
     const t = document.createElementNS(SVG, "text");
     t.setAttribute("x", 0);
     t.setAttribute("y", H / 2 + 4);
-    t.setAttribute("class", "ov-spark-none");
+    t.setAttribute("class", "tl-spark-none");
     t.textContent = "No flow records found";
     svg.append(t);
     return svg;
   }
+  // Zero-based, so the height of the line reads as the value; the trigger is dashed.
   const y = (v) => H - PAD - (v / trend.max) * (H - 2 * PAD);
   const step = (W - 2 * PAD - GAP * (trend.occasions.length - 1)) / Math.max(1, points - trend.occasions.length);
-  const line = document.createElementNS(SVG, "line");
-  line.setAttribute("x1", 0);
-  line.setAttribute("x2", W);
-  line.setAttribute("y1", y(trend.trigger));
-  line.setAttribute("y2", y(trend.trigger));
-  line.setAttribute("class", "ov-spark-trigger");
-  svg.append(line);
+  const el = (tag, attrs) => {
+    const node = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  };
+  const fill = `tl-spark-fill-${++sparkId}`;
+  const defs = el("defs", {});
+  const grad = el("linearGradient", { id: fill, x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad.append(el("stop", { offset: 0, "stop-color": "var(--thread)", "stop-opacity": 0.22 }), el("stop", { offset: 1, "stop-color": "var(--thread)", "stop-opacity": 0 }));
+  defs.append(grad);
+  svg.append(defs);
+  // One stretch per occasion, each on a faint band, so separate occasions never join up.
+  const stretches = [];
   let x = PAD;
   for (const o of trend.occasions) {
     const coords = o.map((p, i) => [x + i * step, y(p.value)]);
-    const path = document.createElementNS(SVG, "polyline");
-    path.setAttribute("points", coords.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" "));
-    path.setAttribute("class", "ov-spark-line");
-    svg.append(path);
-    o.forEach((p, i) => {
-      if (!p.crossed) return;
-      const dot = document.createElementNS(SVG, "circle");
-      dot.setAttribute("cx", coords[i][0].toFixed(1));
-      dot.setAttribute("cy", coords[i][1].toFixed(1));
-      dot.setAttribute("r", 2.5);
-      dot.setAttribute("class", "ov-spark-dot");
-      svg.append(dot);
-    });
+    stretches.push({ o, coords });
+    const x0 = coords[0][0] - PAD / 2, x1 = coords.at(-1)[0] + PAD / 2;
+    if (trend.occasions.length > 1) svg.append(el("rect", { class: "tl-spark-band", x: x0.toFixed(1), y: 0, width: (x1 - x0).toFixed(1), height: H, rx: 4 }));
     x += (o.length - 1) * step + GAP;
   }
+  svg.append(el("line", { x1: 0, x2: W, y1: y(trend.trigger), y2: y(trend.trigger), class: "tl-spark-trigger" }));
+  for (const { o, coords } of stretches) {
+    const d = smoothPath(coords);
+    if (coords.length > 1) svg.append(el("path", { class: "tl-spark-area", fill: `url(#${fill})`, d: `${d}L${coords.at(-1)[0].toFixed(1)},${H}L${coords[0][0].toFixed(1)},${H}Z` }));
+    svg.append(el("path", { class: "tl-spark-line", d: coords.length > 1 ? d : `M${coords[0][0]},${coords[0][1]}h0.01` }));
+    o.forEach((p, i) => {
+      if (p.crossed) svg.append(el("circle", { cx: coords[i][0].toFixed(1), cy: coords[i][1].toFixed(1), r: 2.5, class: "tl-spark-crossed" }));
+    });
+  }
+  // The latest hour, highlighted, with its value.
+  const last = stretches.at(-1);
+  const [lx, ly] = last.coords.at(-1);
+  svg.append(el("circle", { cx: lx.toFixed(1), cy: ly.toFixed(1), r: 7, class: "tl-spark-halo" }), el("circle", { cx: lx.toFixed(1), cy: ly.toFixed(1), r: 3.5, class: "tl-spark-latest" }));
+  const value = el("text", { x: (lx + 9).toFixed(1), y: (ly + 4).toFixed(1), class: "tl-spark-value" });
+  value.textContent = String(last.o.at(-1).value);
+  svg.append(value);
   return svg;
+}
+let sparkId = 0;
+
+// A smooth line through the points that never overshoots them (monotone cubic, Fritsch–Carlson),
+// so a curve between two hours never shows a value that wasn't recorded.
+function smoothPath(p) {
+  const n = p.length;
+  if (n < 2) return `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  const m = [];
+  for (let i = 0; i < n - 1; i++) m.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+  const t = p.map((_, i) => (i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2));
+  for (let i = 0; i < n - 1; i++) {
+    if (!m[i]) { t[i] = t[i + 1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b;
+    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
+  }
+  let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const dx = (p[i + 1][0] - p[i][0]) / 3;
+    d += `C${(p[i][0] + dx).toFixed(1)},${(p[i][1] + t[i] * dx).toFixed(1)} ${(p[i + 1][0] - dx).toFixed(1)},${(p[i + 1][1] - t[i + 1] * dx).toFixed(1)} ${p[i + 1][0].toFixed(1)},${p[i + 1][1].toFixed(1)}`;
+  }
+  return d;
 }
 
 // ---------- Corrections: Edit mode on the Map tab (stage 5; rules in threads.js) ----------
