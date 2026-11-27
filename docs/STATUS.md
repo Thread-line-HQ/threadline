@@ -770,7 +770,8 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     **2 of 3**, energy 3 of 3. The update miss is issue 14 again (pattern confidence Low where the
     records support Medium), in the pattern step, which runs before the map; not caused by the
     limits. The compliment HC-CMP-4475 was cited in 1 of 3 update runs (2 of 3 before), caught by
-    the check and removed. Both occasions named in 3 of 3 update statements.
+    the check and removed. Both occasions named in 3 of 3 update statements. **Merged 2026-11-27**
+    (founder's go-ahead; merge commit `464fcf1`; 528 tests pass, web build passes).
 
 ## Next steps
 
