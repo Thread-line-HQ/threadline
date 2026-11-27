@@ -27,6 +27,34 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
+**Branch `design/update` (2026-11-27), one pull request, not merged; waiting for the founder's
+review in the Mac app.** The approved concept walkthrough's design, in four commits, one per
+phase (each can be reverted on its own): (1) look and feel: the walkthrough's neutrals and
+system blue accent (copper stays for Thread lines and the map), nothing below 13px, 20px
+windows, a frosted app bar, gentle motion (off under reduced motion), smoother Overview trend
+lines; "Your move" is now "Needs your review"; "People decide; nothing is applied automatically"
+removed from the screens, AGENTS.md rule 3, README.md and the Help guide (founder's approvals);
+(2) light sidebars: Trace's list of conversations, and a new Signals sidebar at 1100px and wider,
+folding with Trace's button; (3) quick search (⌘K / Ctrl+K), new screen file
+`src/quickSearch.js`: views, Threads, cited records and, in the Mac app, Trace conversation
+titles; (4) the checking shown the first time a Thread's run opens, from `checkRows`, then a
+one-line summary under the title. `app.js` changed only for the fold button's wording and the
+conversation titles for search (founder's approval 5). Two new test files
+(`tests/quickSearch.test.js`, `tests/checkSequence.test.js`); 523 tests pass; both builds pass.
+Not changed: the engine, prompts, schemas, existing tests and eval data. Handoff:
+`HANDOFF.md` in the founder's `threadline-design-handoff` folder.
+
+Second round on the same branch (2026-11-27, two more commits). "design: richer trend charts":
+one shared chart, `src/trendChart.js`, full on the Thread page under "What Threadline noticed"
+(axes, hour labels, a band per occasion, "Trigger 45" on its line, tooltip and arrow keys, a
+hidden table) and compact on the Overview cards; "When patterns occurred" is a proportional
+timeline. "design: polish and wording": the founder's answers ("Your move" in the guide and
+`docs/TESTING-ON-MAC.md`, the five "nothing is applied automatically" sentences removed, two
+rows in AGENTS.md's Allowed table) and the polish list (no "Not your turn yet" with no role,
+the check summary said once, quiet source chips, a quiet "Sample data" strip, the Thread ID in
+the system font). Two more new test files (`tests/trendChart.test.js`,
+`tests/threadCard.test.js`); 533 tests pass; both builds pass.
+
 **App walkthrough done (2026-11-26, issue 10).** The Mac app, built from `main` at `4e8e68c`,
 Ollama 0.40.18, Command R; 511 tests pass. The founder's earlier test Threads were moved aside
 first (to `backup-before-walkthrough-2026-11-26` in the app's data folder; left there, founder's

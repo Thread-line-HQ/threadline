@@ -91,6 +91,8 @@ points here.
 | `src/signals-parts.js`, `src/signalsOverview.js`, `src/signalsMap.js` | Parts of the Signals screen: the Overview, the Map tab |
 | `src/signalsFormat.js`, `src/signalsData.js`, `src/evidenceView.js` | How Thread data is worded and laid out for the screen |
 | `src/roles-setup-ui.js` | The Roles setup screen |
+| `src/quickSearch.js` | Quick search: the ⌘K palette |
+| `src/trendChart.js` | Trend charts |
 | `src/threadMap.js`, `src/lines.js`, `src/icons.js`, `src/theme.js` | Drawing, icons, light and dark |
 | `web/index.html`, `web/main.js`, `web/sample.css` | The web build's page and its "Sample data" label |
 | `web/sample-storage.js` | Which saved sample results the web build shows (synthetic only, from `docs/eval/` and `data/` as they are) |
@@ -104,8 +106,7 @@ Rules for the allowed files:
    `tests/` (for example `signalsData.test.js`, `signalsFormat.test.js`, `signalsMap.test.js`).
 3. **Don't hide or soften what the checks found.** The screens must keep showing: confidence and
    recurrence as given; flags and the safety-relevant label; items removed or replaced as
-   unverified; which role may act; "People decide; nothing is applied automatically"; and, in
-   the web build, the "Sample data" label and note.
+   unverified; which role may act; and, in the web build, the "Sample data" label and note.
 4. **No people's names, no labels for individual behaviour,** in any wording added to a screen.
 
 ## Where things are

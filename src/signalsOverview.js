@@ -58,7 +58,13 @@ function trendOf(thread, records, rules, now) {
   const text = occasions.length === 0
     ? "The flow records weren't found in the processed folder."
     : `${label}, by hour: ${chart.occasions.map((o) => `${o.day}: ${o.hours.map((h) => h.value).join(", ")}`).join("; ")}. Trigger ${chart.trigger.value}.`;
-  return { label, trigger: chart.trigger?.value ?? null, max: chart.max, occasions, text };
+  return { label, trigger: chart.trigger?.value ?? null, max: chart.max, occasions, text, chart }; // chart: for trendChart.js
+}
+
+// Hours from midnight at the start of day `first` (YYYY-MM-DD) to a record time ("2026-09-20T15:00").
+function hoursSince(first, iso) {
+  const time = String(iso ?? "");
+  return daysBetween(first, dayOf(time)) * 24 + Number(time.slice(11, 13) || 0) + Number(time.slice(14, 16) || 0) / 60;
 }
 
 /**
@@ -117,9 +123,16 @@ export function overviewData(threads, records, rules, alertState, settings, now 
     strip = {
       range: dayRange(first, last, now),
       days: dayKeys.map((d) => whenText(d, now)),
+      dayKeys,
+      hours: length * 24, // the timeline's length, from the first day's midnight
       rows: open.filter((t) => t.windows.length).map((t) => ({
-        id: t.id, title: t.pattern_type, location: t.location,
+        id: t.id, title: t.pattern_type, location: t.location, status: t.status,
         dots: dayKeys.map((d) => t.windows.filter((w) => dayOf(w.start) === d).length),
+        // Each occasion where it falls on the timeline, as long as it lasted (at least an hour).
+        occasions: t.windows.filter((w) => dayOf(w.start) >= first).map((w) => {
+          const from = hoursSince(first, w.start);
+          return { from, hours: Math.max(1, hoursSince(first, w.end ?? w.start) - from), when: whenText(w, now) };
+        }),
       })),
       note: hidden ? `${plural(hidden, "earlier occasion")} ${hidden === 1 ? "isn't" : "aren't"} shown.` : "",
     };

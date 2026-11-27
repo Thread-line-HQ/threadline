@@ -1,10 +1,10 @@
 # Signals: a one-page guide
 
-**Threadline notices, drafts and routes. People decide.**
+**Threadline notices, drafts and routes.**
 
 Signals watches approved operational records (flow exports, permit logs, incident reports,
 complaints, near-miss reports and policies) for patterns in flows, queues and capacity. It
-never tracks, scores or names individuals, and nothing it drafts is ever applied automatically.
+never tracks, scores or names individuals.
 
 ## How a Thread starts
 
@@ -33,7 +33,7 @@ policy, condition, role, effect, option); colour shows its trust label; dashed m
 happens, 4 What could be done, 5 Decide, then the full detail, folded. The bar at the top jumps
 between them. Each part says where it comes from: *Threadline's draft* (the AI's wording,
 checked against the records), *From the records*, *Checked by code*, or *From people*. Your
-buttons sit in a blue **Your move** panel when your role can act; when it's another role's turn,
+buttons sit in a blue **Needs your review** panel when your role can act; when it's another role's turn,
 the panel says so.
 
 **Trace** (beside Signals at the top) is where you ask questions across documents, with every

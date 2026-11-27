@@ -98,6 +98,52 @@ export function checkRows(v) {
 }
 
 /**
+ * The checks in one short line, for the card under "What Threadline noticed" (the full sentence is
+ * under the title and in "What was checked"). Always says how many were removed or replaced.
+ */
+export function checkShort(v) {
+  if (!v) return verificationSummary(v);
+  const removed = v.findings_removed.length + (v.analysis?.claims_removed.length ?? 0) + (v.map?.nodes_removed.length ?? 0) +
+    (v.wording?.removed.length ?? 0) + (v.policy_quote === "removed" ? 1 : 0);
+  const replaced = (v.wording?.replaced.length ?? 0) + (v.card === "replaced" ? 1 : 0);
+  const changes = [removed ? `${removed} removed` : "", replaced ? `${replaced} replaced` : ""].filter(Boolean).join(" and ");
+  return `Checked against the records; ${changes ? `${changes} as unverified` : "nothing removed"}.`;
+}
+
+/**
+ * The checking, shown as it happens the first time a Thread opens (design update, phase 4): up
+ * to three steps, each with its result, and a one-line summary for under the title. Every number
+ * comes from checkRows, so the screen never shows one the saved run doesn't have.
+ * @returns {{steps: Array<{doing: string, done: string}>, summary: string, removed: number}|null}
+ *          null for runs recorded before findings were checked.
+ */
+export function checkSequence(v) {
+  const rows = checkRows(v);
+  if (!rows) return null;
+  const row = (label) => rows.find((r) => r.label === label);
+  const ONE = { Findings: "finding", "Analysis claims": "analysis claim", "Map nodes": "map node", "Other passages": "other passage" };
+  const said = (r) => {
+    const [verified, checked] = r.value.split(" / ");
+    return `${verified} of ${checked} ${checked === "1" ? ONE[r.label] : r.label.toLowerCase()}`;
+  };
+  const counted = rows.filter((r) => r.missing !== undefined);
+  const steps = [{ doing: "Checking each finding against the record it cites", done: `${said(row("Findings"))} verified` }];
+  const deeper = [row("Analysis claims"), row("Map nodes")].filter(Boolean);
+  if (deeper.length) steps.push({ doing: "Checking the analysis and the map against the records", done: `${deeper.map(said).join(", ")} verified` });
+  const policy = {
+    verified: v.policy_quote_extended ? "policy wording verified (extended to its whole sentence)" : "policy wording verified",
+    removed: "policy wording couldn't be verified and was removed",
+  }[v.policy_quote] ?? "no policy cited";
+  const card = { verified: "review card wording verified", replaced: "review card wording replaced (it mentioned figures not in the records)" }[v.card];
+  const wording = [row("Other passages") && `${said(row("Other passages"))} verified`, policy, card].filter(Boolean);
+  steps.push({ doing: "Checking the wording and the policy", done: capital(wording.join("; ")) });
+  const removed = counted.reduce((n, r) => n + r.missing, 0) + (v.policy_quote === "removed" ? 1 : 0) + (v.card === "replaced" ? 1 : 0);
+  const summary = `${counted.map(said).join(", ")} verified; ${removed ? `${removed} removed or replaced as unverified` : "nothing removed"}`;
+  return { steps, summary: capital(summary), removed };
+}
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
  * The wording check's rows (meta.meaning; empty for runs from before it). Flags are kept as the
  * model wrote them and listed by flaggedLines(); relabelled roles are corrections, like trust labels.
  * @returns {Array<{label: string, value: string, complete: boolean, plain?: boolean}>}

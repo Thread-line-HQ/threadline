@@ -24,14 +24,17 @@ import {
 import { SIGNALS_CONFIG } from "./config.js";
 import { routeAlerts, alertVolume, buildDigest, sendLocalNotification } from "./notify.js";
 import { confidenceText, byPriority } from "./recurrence.js";
-import { whenText, plainTimes, statusLabel } from "./signalsFormat.js";
-import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels, checkRows, meaningRows, flaggedLines } from "./evidenceView.js";
+import { whenText, plainTimes, statusLabel, actionsHeading } from "./signalsFormat.js";
+import { evidenceLines, verificationSummary, removedLines, policyWording, gapLabels, checkRows, meaningRows, flaggedLines, checkSequence, checkShort } from "./evidenceView.js";
 import { contextLine, titleLine, whenTag, updatedNote, statusPill, confidenceMeter, occasionMarks, trustTag, reference, measure, actionButton } from "./signals-parts.js";
 import { overviewData } from "./signalsOverview.js";
 import { timelineData, driversData, recordDetails } from "./signalsMap.js";
 import { markOf, dayOfAction } from "./signalsData.js";
 import { readRoleSetup, pickableRoles, DEFAULT_ROLES } from "./roles.js";
 import { openRolesSetup } from "./roles-setup-ui.js";
+import { icons } from "./icons.js";
+import { trendChart, trendFromChart, trendTitle as trendTitleOf } from "./trendChart.js";
+import { initQuickSearch, addSearchSource } from "./quickSearch.js";
 import { numberTiles, chartData, keyQuotes, recordsThatDontFit, headerActions, historySummary } from "./signalsData.js";
 import guideText from "../docs/guide-signals.md?raw"; // the Help view shows the guide as written, so it can't drift
 
@@ -170,6 +173,9 @@ export async function initSignals({ domainRules, showToast, discuss, openTrace }
   // Optional automatic checks (config.js; 0 = manual "Check now" only).
   startMonitorTimer(SIGNALS_CONFIG.monitorIntervalMinutes, () => checkNow({ quiet: true }));
   updateBadge();
+  // Quick search (⌘K): the Signals views, the Threads and the records they cite.
+  initQuickSearch({ hint: searchHint });
+  addSearchSource(signalsSearchItems, ["views", "Threads", "records"]);
 }
 
 // The processed records. If they can't be read, the page still opens and says what is missing.
@@ -241,12 +247,14 @@ export function renderSignals() {
   $("signals-volume").title = "Alert volume: flags raised and digest items in the last 7 days";
   $("signals-digest").classList.toggle("is-active", showingDigest);
   renderViewSwitch();
+  renderSideNav();
   // Overview, Activity and Help fill the page; Threads is the list beside the Thread page.
   const fullPage = ["overview", "activity", "help"].includes(view) && !showingDigest;
   $("signals-overview").hidden = !fullPage;
   document.querySelector(".signals-body").hidden = fullPage;
   if (fullPage) {
     ({ overview: renderOverview, activity: renderActivity, help: renderHelp })[view]();
+    settleIn($("signals-overview"));
     return;
   }
   // On a phone-sized window the list and the Thread page take turns (styles.css): this says which.
@@ -255,6 +263,26 @@ export function renderSignals() {
   renderTuning();
   renderDetail();
   markOutline();
+  settleIn($("signals-detail"));
+}
+
+// A light fade, and the content rising in one part after another, when what you're looking at
+// changes (another view or another Thread), not on every redraw. styles.css turns it off under
+// reduced motion.
+let shownKey = null;
+function settleIn(box) {
+  keepSearchFocus();
+  const key = showingDigest ? "digest" : view === "threads" ? `threads:${selectedId ?? ""}` : view;
+  if (key === shownKey) return;
+  shownKey = key;
+  box.classList.remove("tl-view-in");
+  void box.offsetWidth; // restart the fade
+  box.classList.add("tl-view-in");
+  [...box.children].filter((c) => !c.classList.contains("tp-outline")).slice(0, 8).forEach((c, i) => {
+    c.style.setProperty("--tl-i", i);
+    c.classList.add("tl-rise");
+    c.addEventListener("animationend", () => c.classList.remove("tl-rise"), { once: true });
+  });
 }
 
 function renderList() {
@@ -326,7 +354,7 @@ function renderDetail() {
   // checks, or people. Nothing appears twice on the page.
   const frontLine = kindHere(thread) === "front-line";
   const parts = {
-    happened: [frontLine ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("people", contextNotes(thread)), from("records", tilesSection(thread))],
+    happened: [frontLine ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("records", trendSection(thread)), from("people", contextNotes(thread)), from("records", tilesSection(thread))],
     real: [from("records", chartAndQuotes(thread)), from("checks", checksSection(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread)), traceSection(thread)],
     why: [renderMapSection(thread)],
     options: [from("draft", optionsSection(thread))],
@@ -334,6 +362,8 @@ function renderDetail() {
     detail: [detailSection(thread)],
   };
   for (const step of THREAD_STEPS) detail.append(stepGroup(step, parts[step.id].filter(Boolean)));
+  // While the checking plays (checkingLine), the parts wait; they appear when it finishes.
+  if (checking?.threadId === thread.id) for (const el of detail.querySelectorAll(".tp-group, .origin-key")) el.classList.add("tl-pending");
 }
 
 // ---------- The Thread page, in the order a person decides ----------
@@ -344,7 +374,7 @@ const THREAD_STEPS = [
   { id: "real", n: 2, title: "Is it real?", short: "Is it real?", about: "The records behind it, what code checked, the policy, and what doesn't fit." },
   { id: "why", n: 3, title: "Why it happens", short: "Why", about: "When it happened, and what drives it." },
   { id: "options", n: 4, title: "What could be done", short: "Options", about: "Possible approaches, drafted for a person to judge." },
-  { id: "decide", n: 5, title: "Decide", short: "Decide", about: "People decide; nothing is applied automatically." },
+  { id: "decide", n: 5, title: "Decide", short: "Decide", about: "What your role can do now, and who acts next." },
   { id: "detail", n: null, title: "Full detail", short: "Detail", about: "All findings, the system analysis and the history, when you want them." },
 ];
 function stepGroup(step, children) {
@@ -383,6 +413,8 @@ function renderOutline() {
 function showStep(id, smooth = true) {
   const group = document.getElementById(`tp-step-${id}`);
   if (!group) return;
+  // Going straight to a later step finishes the checking (it would play out of sight).
+  if (checking && id !== THREAD_STEPS[0].id) finishChecking(false);
   group.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
   const title = group.querySelector(".tp-group-title");
   title?.setAttribute("tabindex", "-1");
@@ -533,13 +565,145 @@ function traceSection(thread) {
     ...parts);
 }
 
-// "Your move": a small blue tag on a Thread this role can act on now (signalsData.js decides).
+// "Needs your review": a small blue tag on a Thread this role can act on now (signalsData.js decides).
 function yourMove(thread) {
   // Only the main move counts (send, confirm, choose…); adding context is always open, so it doesn't.
   if (!thread || !headerActions(thread, role).actions.some((a) => a.primary)) return null;
-  const tag = text("span", "tag your-move-tag", "Your move");
+  const tag = text("span", "tag your-move-tag", "Needs your review");
   tag.title = `Someone with the ${role} role can act on this Thread now.`;
   return tag;
+}
+
+// ---------- Showing the checking (design update, phase 4) ----------
+// The first time a Thread's latest run is opened, the checks code ran on it play as up to three
+// short steps over about 1.5 seconds, then the page's parts appear. Afterwards a one-line summary
+// stays under the title. Every number comes from checkSequence (evidenceView.js), the saved run's
+// own check results. Skip finishes it; a redraw resumes it; under reduced motion it never plays.
+const CHECK_STEP_MS = 480;
+let checking = null; // { key, threadId, step, steps, timers } while it plays
+const checksShown = new Set(readJsonList("signalsChecksShown"));
+const checkKey = (thread) => `${thread.id}@${current(thread)?.time ?? ""}`;
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function markChecksShown(key) {
+  checksShown.add(key);
+  saveSetting("signalsChecksShown", JSON.stringify([...checksShown].slice(-200)));
+}
+// For the Thread being drawn: starts the sequence the first time, or keeps it where it was.
+function checkingFor(thread) {
+  if (checking && checking.threadId !== thread.id) stopChecking();
+  const plan = checkSequence(current(thread).meta?.verification);
+  const key = checkKey(thread);
+  if (!checking && plan && !checksShown.has(key)) {
+    if (reducedMotion()) markChecksShown(key);
+    else {
+      checking = { key, threadId: thread.id, step: 0, steps: plan.steps, timers: [] };
+      plan.steps.forEach((_, i) => { if (i) checking.timers.push(setTimeout(() => advanceChecking(i), i * CHECK_STEP_MS)); });
+      checking.timers.push(setTimeout(() => finishChecking(false), plan.steps.length * CHECK_STEP_MS + 120));
+      announce(plan.steps[0].doing);
+    }
+  }
+  return plan;
+}
+function stopChecking() {
+  checking?.timers.forEach(clearTimeout);
+  checking = null;
+}
+function advanceChecking(i) {
+  if (!checking) return;
+  checking.step = i;
+  const box = document.querySelector(".tl-checking");
+  box?.querySelectorAll(".tl-checking-step").forEach((li, n) => paintCheckStep(li, n));
+  announce(`${checking.steps[i - 1].done}. ${checking.steps[i].doing}`);
+}
+// Ends it: the steps give way to the summary and the page's parts appear. Counts as shown only if
+// the Thread was on screen to see it (it plays again if you'd already gone to another view).
+function finishChecking(focus) {
+  if (!checking) return;
+  const { key } = checking;
+  stopChecking();
+  const box = document.querySelector(".tl-checking");
+  if (!box?.getClientRects().length) return;
+  markChecksShown(key);
+  box.remove();
+  const summary = document.querySelector(".tl-check-summary");
+  summary.hidden = false;
+  announce(summary.querySelector(".tl-check-summary-words").textContent);
+  [...document.querySelectorAll("#signals-detail .tl-pending")].forEach((el, i) => {
+    el.classList.remove("tl-pending");
+    el.style.setProperty("--tl-i", Math.min(i, 6));
+    el.classList.add("tl-rise");
+    el.addEventListener("animationend", () => el.classList.remove("tl-rise"), { once: true });
+  });
+  if (focus) summary.focus({ preventScroll: true });
+}
+function paintCheckStep(li, i) {
+  const state = i < checking.step ? "done" : i === checking.step ? "on" : "next";
+  li.className = `tl-checking-step is-${state}`;
+  li.querySelector(".tl-checking-mark").innerHTML = state === "done" ? icons.circleCheck(18) : ""; // our own SVG
+  li.querySelector(".tl-checking-words").textContent = state === "done" ? checking.steps[i].done : checking.steps[i].doing;
+}
+// Steps and results are read out politely, from one live region that redraws never replace.
+function announce(words) {
+  let live = document.getElementById("tl-checking-live");
+  if (!live) {
+    live = text("span", "tl-visually-hidden", "");
+    live.id = "tl-checking-live";
+    live.setAttribute("aria-live", "polite");
+    document.body.append(live);
+  }
+  live.textContent = words;
+}
+// "What was checked ›": to the checks, under "Is it real?".
+function checksLink() {
+  const more = text("button", "text-button tl-check-summary-more", "What was checked ›");
+  more.type = "button";
+  more.onclick = () => {
+    showStep("real");
+    requestAnimationFrame(() => $("signals-detail").querySelector(".tp-checks")?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }));
+  };
+  return more;
+}
+// The short line in the "What Threadline noticed" card, with the same link when there were checks.
+function checkLine(words, linked) {
+  const p = text("p", "brief-small tl-check-short", words);
+  if (linked) p.append(" ", checksLink());
+  return p;
+}
+// Under the title: the steps while they play, then (and every time after) the one-line summary.
+function checkingLine(thread) {
+  const plan = checkingFor(thread);
+  const summary = document.createElement("p");
+  summary.className = "tl-check-summary";
+  summary.tabIndex = -1;
+  if (!plan) {
+    summary.append(text("span", "tl-check-summary-words", verificationSummary(undefined)));
+    return [summary];
+  }
+  const mark = document.createElement("span");
+  mark.className = "tl-check-summary-mark";
+  mark.innerHTML = icons.circleCheck(16); // our own SVG
+  summary.append(mark, text("span", "tl-check-summary-words", `${plan.summary}.`), checksLink());
+  if (checking?.threadId !== thread.id) return [summary];
+  summary.hidden = true;
+  const box = document.createElement("div");
+  box.className = "tl-checking";
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", "Checking this Thread against its records");
+  const ol = document.createElement("ol");
+  ol.className = "tl-checking-steps";
+  checking.steps.forEach((_, i) => {
+    const li = document.createElement("li");
+    const stepMark = document.createElement("span");
+    stepMark.className = "tl-checking-mark";
+    stepMark.setAttribute("aria-hidden", "true");
+    li.append(stepMark, text("span", "tl-checking-words", ""));
+    paintCheckStep(li, i);
+    ol.append(li);
+  });
+  const skip = actionButton("Skip", { onClick: () => finishChecking(true) });
+  skip.classList.add("tl-quiet", "tl-checking-skip");
+  box.append(ol, skip);
+  return [box, summary];
 }
 
 // ---------- Thread header: what it is on the left, what this role can do on the right ----------
@@ -561,13 +725,15 @@ function renderHeader(thread) {
   if (thread.outcome_review_due && ["Decision recorded", "Outcome review due"].includes(thread.status)) facts.append(text("span", "tag needs-soon-tag", `Outcome review due ${whenText(thread.outcome_review_due)}`));
   const foot = document.createElement("div");
   foot.className = "signals-facts";
-  foot.append(updatedNote(thread.updated_at), reference(thread.id));
-  about.append(contextLine(thread.domain, thread.location), titleLine(thread.pattern_type), whenTags(thread.windows), facts, foot);
+  const id = reference(thread.id);
+  id.classList.add("tl-thread-id"); // the system font with tabular figures, like the date beside it
+  foot.append(updatedNote(thread.updated_at), id);
+  about.append(contextLine(thread.domain, thread.location), titleLine(thread.pattern_type), ...checkingLine(thread), whenTags(thread.windows), facts, foot);
 
   head.append(about, actionsPanel(thread, "top"));
 
   if (thread.decision) {
-    head.append(text("div", "brief-decision", `Decision recorded: ${thread.decision.option_title}${thread.decision.was_recommended ? " (the recommendation)" : ""} · ${thread.decision.role} · ${whenText(thread.decision.date.slice(0, 10))}. Nothing is applied by Threadline; carrying it out is up to the team.`));
+    head.append(text("div", "brief-decision", `Decision recorded: ${thread.decision.option_title}${thread.decision.was_recommended ? " (the recommendation)" : ""} · ${thread.decision.role} · ${whenText(thread.decision.date.slice(0, 10))}.`));
     if (["Decision recorded", "Outcome review due"].includes(thread.status)) head.append(text("p", "brief-small", `Revisit or stop if: ${thread.decision.revisit_or_stop_if || "not stated"}`));
   }
   for (const e of thread.earlier_decisions ?? []) {
@@ -587,7 +753,7 @@ function actionsPanel(thread, at) {
   const opts = current(thread).steps.options;
   const press = {
     send: () => act(thread, () => sendForValidation(thread, role), "Sent for front-line validation"),
-    accept: () => act(thread, () => recordDecision(thread, role, opts.recommendation.leading_option_id), "Decision recorded (nothing is applied automatically)"),
+    accept: () => act(thread, () => recordDecision(thread, role, opts.recommendation.leading_option_id), "Decision recorded"),
     review: () => act(thread, () => startOutcomeReview(thread, role), "Outcome review started"),
     confirm: () => act(thread, () => confirmPattern(thread, role), "Pattern confirmed"),
     choose: () => openForm(thread, "choose", at),
@@ -599,15 +765,14 @@ function actionsPanel(thread, at) {
     reopen: () => openForm(thread, "reopen", at),
   };
   // The people's part of the page, kept apart from the Thread's facts. Tinted blue only when
-  // this role can act now ("your move"); plain, with the reason, when it's another role's turn.
+  // this role can act now ("needs your review"); plain, with the reason, when it's another role's turn.
   if (actions.length || note) {
     const mine = actions.some((a) => a.primary);
     side.classList.add(mine ? "is-your-move" : "is-waiting");
-    // A closed or not-confirmed Thread is nobody's turn: say what it is, not "not your turn yet".
-    const open = isOpen(thread);
-    const waiting = open ? "Not your turn yet" : thread.status;
-    side.append(text("div", "tp-actions-label", mine ? `Your move, as ${role}`
-      : actions.length ? `${waiting}. As ${role}, you can still:` : open ? `${waiting}, as ${role}` : waiting));
+    // With no role chosen there is no heading: the note says to choose one. A closed or
+    // not-confirmed Thread is nobody's turn, so it says what it is (signalsFormat.js).
+    const heading = actionsHeading({ role, mine, hasActions: actions.length > 0, open: isOpen(thread), status: thread.status });
+    if (heading) side.append(text("div", "tp-actions-label", heading));
   }
   if (actions.length) {
     const row = document.createElement("div");
@@ -634,7 +799,7 @@ function nextStep(thread) {
     "Inferred": "Next: someone with manager permission sends this for front-line validation, or sets it aside.",
     "Flagged": "Next: someone with manager permission sends this for front-line validation, or sets it aside.",
     "Under review": "Next: a front-line lead confirms the pattern, or says it doesn't match what they see.",
-    "Validated pattern": "Next: someone with manager permission chooses an approach. Nothing is applied automatically.",
+    "Validated pattern": "Next: someone with manager permission chooses an approach.",
     "Decision recorded": `Next: someone with manager permission starts the outcome review${due}.`,
     "Outcome review due": "Next: someone with manager permission records what happened and whether it helped.",
     "Closed": "Closed with its outcome recorded. Someone with manager permission can reopen it.",
@@ -840,11 +1005,21 @@ function goToPart(target) {
 }
 
 // "What Threadline noticed": the checked pattern statement, labelled as a draft.
+// The pattern hour by hour (trendChart.js), under what Threadline noticed: the leading trigger
+// measure, each occasion on its own band, the trigger labelled on its line.
+function trendSection(thread) {
+  const series = trendFromChart(chartData(thread, records, rules));
+  const box = section("tp-trend", "", "", trendChart(series, { size: "full", key: `thread:${thread.id}`, title: false }));
+  const h = text("h3", "tp-heading", series ? trendTitleOf(series) : "Flow data by hour");
+  h.append(helpDot("Each point is one hour of the flow records. Filled points are past the trigger. Hover, or focus the chart and use the arrow keys, to read each hour."));
+  box.prepend(h);
+  return box;
+}
 function noticedSection(thread) {
   const run = current(thread);
   return section("tp-noticed", "What Threadline noticed", "A draft summary for you to judge. It only uses facts from the cited records.",
     text("p", "tp-statement", plainTimes(run.steps.pattern.pattern_statement)),
-    text("p", "brief-small", `A draft for you to judge. ${verificationSummary(run.meta?.verification)}`));
+    checkLine(`A draft for you to judge. ${checkShort(run.meta?.verification)}`, Boolean(run.meta?.verification)));
 }
 
 // Four number tiles, each worked out by code from the records (signalsData.js).
@@ -1016,7 +1191,7 @@ function checksSection(thread) {
   if (flagged.length) {
     const flags = document.createElement("div");
     flags.className = "tp-removed tp-flagged";
-    flags.append(text("div", "card-label", "Flagged, kept as written (people decide)"), list(flagged));
+    flags.append(text("div", "card-label", "Flagged, kept as written"), list(flagged));
     box.append(flags);
   }
   const gone = document.createElement("div");
@@ -1124,7 +1299,7 @@ function optionsSection(thread) {
     library.append(item);
   }
   const note = kindHere(thread) === "manager" ? headerActions(thread, role).note : "";
-  return section("tp-approaches", "Possible approaches", "Drafts for a person to decide on. Nothing is applied automatically.",
+  return section("tp-approaches", "Possible approaches", "Drafted approaches, each with the evidence behind it.",
     strength, row, note ? text("p", "brief-small", note) : null, library);
 }
 
@@ -1309,6 +1484,137 @@ function renderViewSwitch() {
   }
 }
 
+// ---------- Quick search (quickSearch.js): what Signals offers it ----------
+// The four views, every Thread, and the records the Threads cite. Each result opens in place and
+// puts focus on the heading of what it opened. Nothing here changes a Thread.
+function signalsSearchItems() {
+  const out = SIGNALS_VIEWS.map(([id, label]) => ({
+    key: `view:${id}`, kind: "View", label, sub: "Signals",
+    run: () => openFromSearch(() => showView(id), id === "threads" ? "#signals-detail .meta-title, .signals-row" : "#signals-overview :is(h1, h2, h3)"),
+  }));
+  for (const t of threads) {
+    out.push({
+      key: `thread:${t.id}`, kind: "Thread", label: t.pattern_type, sub: [t.domain, t.location, statusLabel(t.status)].filter(Boolean).join(" · "),
+      run: () => openFromSearch(() => openThreadFor(t.id), "#signals-detail .meta-title"),
+    });
+  }
+  for (const t of threads) {
+    for (const r of recordDetails(citedRecords(t), t, records, rules)) {
+      if (!r.found) continue;
+      out.push({
+        key: `record:${r.source_id}`, kind: "Record", label: `${r.source_id} · ${r.kind}`,
+        sub: [r.when, r.title || r.text.slice(0, 90), `in ${t.pattern_type}`].filter(Boolean).join(" · "),
+        // A record opens its Thread at "Is it real?", where the records behind the pattern are.
+        run: () => openFromSearch(() => { openThreadFor(t.id); showStep("real", false); }, "#tp-step-real-title"),
+      });
+    }
+  }
+  return out;
+}
+// Every record id a Thread cites: its time windows, and its findings at every step.
+function citedRecords(thread) {
+  const ids = new Set();
+  const walk = (x) => {
+    if (Array.isArray(x)) return x.forEach(walk);
+    if (!x || typeof x !== "object") return;
+    for (const [k, v] of Object.entries(x)) {
+      if (k === "source_id" && typeof v === "string") ids.add(v);
+      else if (k === "source_ids" && Array.isArray(v)) v.forEach((s) => typeof s === "string" && ids.add(s));
+      else walk(v);
+    }
+  };
+  walk(thread.windows);
+  walk(current(thread)?.steps);
+  return [...ids];
+}
+function searchHint() {
+  // A record people would look up by number (a complaint or an incident, say), not an hourly flow row.
+  const found = threads.flatMap((t) => recordDetails(citedRecords(t), t, records, rules)).filter((r) => r.found);
+  const example = (found.find((r) => r.kind !== "Flow record") ?? found[0])?.source_id;
+  return `No matches. Try a view name such as Activity, part of a Thread's title${example ? `, or a record number such as ${example}` : ""}.`;
+}
+function openThreadFor(id) {
+  view = "threads";
+  saveSetting("signalsView", view);
+  openThread(id);
+}
+// From Trace, the bar's own Signals button switches places (app.js), then the result opens.
+// Signals may redraw once more just after (app.js refreshes it on arrival), so the heading's
+// focus is put back for a moment after the result opens.
+let searchFocus = null; // { selector, until }
+function openFromSearch(open, selector) {
+  if (document.body.dataset.place === "chat") document.querySelector('.place-switch [data-mode="signals"]')?.click();
+  open();
+  searchFocus = { selector, until: performance.now() + 1500 };
+  keepSearchFocus();
+}
+function keepSearchFocus() {
+  if (!searchFocus) return;
+  if (performance.now() > searchFocus.until) {
+    searchFocus = null;
+    return;
+  }
+  const heading = [...document.querySelectorAll(searchFocus.selector)].find((el) => el.getClientRects().length);
+  if (heading && document.activeElement !== heading) {
+    if (!heading.matches("button, a, input, select, textarea")) heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+  }
+}
+
+// ---------- The Signals sidebar (1100px and wider; styles.css hides the view switch there) ----------
+// The same four views as the switch, plus Roles setup pinned to the bottom. Folding follows
+// Trace's list (app.js: data-sidebar), so the sidebar folds into a rail of icons.
+const SIDE_ICONS = { overview: "layoutDashboard", threads: "fileText", activity: "activity", help: "circleHelp" };
+// Threads this role can act on now: the ones that show "Needs your review" (yourMove).
+const actionableThreads = () => threads.filter((t) => yourMove(t)).length;
+function renderSideNav() {
+  const nav = $("signals-nav");
+  if (!nav) return;
+  nav.innerHTML = "";
+  const item = (id, label, iconName, onClick, extra) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tl-side-item";
+    b.dataset.focus = `signals-nav-${id}`;
+    b.title = label;
+    const glyph = document.createElement("span");
+    glyph.className = "tl-side-icon";
+    glyph.innerHTML = icons[iconName](17); // our own SVG
+    b.append(glyph, text("span", "tl-side-label", label));
+    if (extra) b.append(extra);
+    b.onclick = onClick;
+    return b;
+  };
+  const here = showingDigest ? null : view;
+  for (const [id, label] of SIGNALS_VIEWS) {
+    let badge = null;
+    if (id === "threads") {
+      const n = actionableThreads();
+      if (n) {
+        badge = text("span", "tl-side-badge", String(n));
+        badge.setAttribute("aria-label", `${plural(n, "Thread")} you can act on now`);
+        badge.title = `${plural(n, "Thread")} you can act on now, as ${role}`;
+      }
+    }
+    const b = item(id, label, SIDE_ICONS[id], () => {
+      const changed = view !== id || showingDigest;
+      showingDigest = false;
+      view = id;
+      saveSetting("signalsView", id);
+      renderSignals();
+      if (changed) for (const el of [$("signals-overview"), $("signals-detail"), $("signals")]) el.scrollTop = 0;
+      nav.querySelector(`[data-focus="signals-nav-${id}"]`)?.focus();
+    }, badge);
+    if (here === id) b.setAttribute("aria-current", "page");
+    nav.append(b);
+  }
+  nav.append(text("div", "tl-side-fill", ""));
+  // Roles setup: the same button as "Set up roles…" (it asks for the setup passcode).
+  const setup = item("roles", "Roles setup", "users", () => $("signals-roles-setup").click());
+  setup.classList.add("tl-side-roles");
+  nav.append(setup);
+}
+
 function openThreadFromOverview(id) {
   view = "threads";
   saveSetting("signalsView", view);
@@ -1404,7 +1710,10 @@ function renderOverview() {
     when.append(dayTag(r.when));
     const trend = document.createElement("div");
     trend.className = "ov-trend";
-    trend.append(text("span", "meta-context", r.trend.label || "Trend"), trendLine(r.trend));
+    // What the line counts and where from, then the chart (trendChart.js), with the trigger on it.
+    const series = trendFromChart(r.trend.chart);
+    trend.append(text("span", "meta-context", series ? `${r.trend.label}${series.source ? ` · ${series.source}` : ""}` : r.trend.label || "Trend"),
+      trendChart(series, { size: "compact", key: `ov:${r.id}` }));
     const act = document.createElement("div");
     act.className = "ov-act";
     act.append(actionButton(r.action, { primary: r.status === "Flagged", onClick: () => openThreadFromOverview(r.id) }));
@@ -1427,46 +1736,9 @@ function renderOverview() {
   // When patterns occurred, and decisions and follow-ups, side by side
   const pair = document.createElement("div");
   pair.className = "ov-pair";
-  const strip = document.createElement("div");
-  strip.className = "ov-strip";
-  if (data.strip.days.length) {
-    strip.style.setProperty("--days", data.strip.days.length);
-    const dayRow = document.createElement("div");
-    dayRow.className = "ov-strip-row ov-strip-days";
-    dayRow.setAttribute("aria-hidden", "true");
-    dayRow.append(text("span", "", ""));
-    data.strip.days.forEach((d, i) => {
-      // With many days, label every few so the words don't collide.
-      const every = data.strip.days.length > 14 ? 7 : data.strip.days.length > 7 ? 2 : 1;
-      dayRow.append(text("span", "ov-strip-day", i % every === 0 || i === data.strip.days.length - 1 ? d : ""));
-    });
-    strip.append(dayRow);
-    for (const r of data.strip.rows) {
-      const row = document.createElement("div");
-      row.className = "ov-strip-row";
-      const total = r.dots.reduce((a, b) => a + b, 0);
-      row.setAttribute("aria-label", `${r.title}, ${r.location}: ${r.dots.map((n, i) => (n ? `${data.strip.days[i]} (${n})` : "")).filter(Boolean).join(", ") || "no occasions in these days"}`);
-      const name = text("button", "ov-strip-name", r.title);
-      name.type = "button";
-      name.append(text("span", "meta-ref", ` ${r.location}`));
-      name.title = `Open: ${r.title}, ${r.location}`;
-      name.onclick = () => openThreadFromOverview(r.id);
-      row.classList.add("is-openable");
-      row.onclick = (e) => { if (e.target !== name && !name.contains(e.target)) openThreadFromOverview(r.id); };
-      row.append(name);
-      r.dots.forEach((n) => {
-        const cell = document.createElement("span");
-        cell.className = "ov-strip-cell";
-        cell.setAttribute("aria-hidden", "true");
-        for (let i = 0; i < n; i++) cell.append(text("span", "meta-dot", ""));
-        row.append(cell);
-      });
-      if (total === 0) row.classList.add("is-empty");
-      strip.append(row);
-    }
-  } else strip.append(text("p", "brief-small", "No occasions yet."));
-  const stripNote = [data.strip.note, "One dot per occasion. A pattern seen 10 or more times is flagged for review whatever its confidence."].filter(Boolean).join(" ");
-  pair.append(section("ov-when-section", "When patterns occurred", "Each dot is one time a Thread's triggers were crossed, on the day it happened.", strip, text("p", "brief-small", stripNote)));
+  const strip = occasionTimeline(data.strip);
+  const stripNote = [data.strip.note, "One mark per occasion, as long as it lasted. A pattern seen 10 or more times is flagged for review whatever its confidence."].filter(Boolean).join(" ");
+  pair.append(section("ov-when-section", "When patterns occurred", "Each mark is one time a Thread's triggers were crossed, placed when it happened and as wide as it lasted. Its colour is the Thread's status.", strip, text("p", "brief-small", stripNote)));
 
   const follow = document.createElement("div");
   follow.className = "ov-follow";
@@ -1479,6 +1751,72 @@ function renderOverview() {
   pair.append(section("ov-follow-section", "Decisions and follow-ups", "Where decided Threads stand. Counted from each Thread's status and review date.", follow,
     text("p", "brief-small", "When a decision is made, its review date shows here so nothing is left open.")));
   box.append(pair, text("p", "ov-footnote", data.footnote));
+}
+
+// When patterns occurred: one row per Thread with its full name and status, a hairline track over
+// the days shown, and one rounded mark per occasion, placed at its start and as wide as its hours.
+// Colour follows the Thread's status; each mark also says the status in words (its accessible name).
+const statusSlug = (status) => String(status).toLowerCase().replace(/[^a-z]+/g, "-");
+function occasionTimeline(strip) {
+  const box = document.createElement("div");
+  box.className = "tl-tline";
+  if (!strip.days.length) {
+    box.append(text("p", "brief-small", "No occasions yet."));
+    return box;
+  }
+  const at = (hours) => `${(100 * hours) / strip.hours}%`;
+  const ruler = document.createElement("div");
+  ruler.className = "tl-tline-row tl-tline-ruler";
+  ruler.setAttribute("aria-hidden", "true");
+  const scale = document.createElement("div");
+  scale.className = "tl-tline-scale";
+  const every = strip.days.length > 14 ? 7 : strip.days.length > 7 ? 2 : 1;
+  strip.days.forEach((day, i) => {
+    const key = strip.dayKeys?.[i] ?? "";
+    const [month, date] = day.split(" ");
+    // Months as quiet ticks at the start and wherever a new month begins; days under them.
+    if (i === 0 || key.endsWith("-01")) {
+      const m = text("span", "tl-tline-month", month);
+      m.style.left = at(i * 24);
+      scale.append(m);
+    }
+    const tick = text("span", "tl-tline-day", i % every === 0 || i === strip.days.length - 1 ? (date ?? day) : "");
+    tick.style.left = at(i * 24 + 12);
+    scale.append(tick);
+  });
+  ruler.append(text("span", "", ""), scale);
+  box.append(ruler);
+  for (const r of strip.rows) {
+    const row = document.createElement("div");
+    row.className = "tl-tline-row is-openable";
+    const name = document.createElement("div");
+    name.className = "tl-tline-name";
+    const open = text("button", "tl-tline-title", r.title);
+    open.type = "button";
+    open.title = `Open: ${r.title}, ${r.location}`;
+    open.onclick = () => openThreadFromOverview(r.id);
+    const status = text("span", `tl-tline-status tl-tline-${statusSlug(r.status)}`, `${r.location} · ${statusLabel(r.status)}`);
+    name.append(open, status);
+    const track = document.createElement("div");
+    track.className = "tl-tline-track";
+    track.setAttribute("role", "list");
+    track.setAttribute("aria-label", `Occasions of ${r.title}`);
+    for (const o of r.occasions ?? []) {
+      const mark = document.createElement("span");
+      mark.className = `tl-tline-mark tl-tline-${statusSlug(r.status)}`;
+      mark.setAttribute("role", "listitem");
+      mark.setAttribute("aria-label", `${o.when}, ${o.hours === 1 ? "1 hour" : `${Math.round(o.hours * 10) / 10} hours`}, ${statusLabel(r.status)}`);
+      mark.title = mark.getAttribute("aria-label");
+      mark.style.left = at(o.from);
+      mark.style.width = `max(8px, ${at(o.hours)})`;
+      track.append(mark);
+    }
+    if (!(r.occasions ?? []).length) track.append(text("span", "tl-tline-none", "None in these days"));
+    row.onclick = (e) => { if (!open.contains(e.target)) openThreadFromOverview(r.id); };
+    row.append(name, track);
+    box.append(row);
+  }
+  return box;
 }
 
 // ---------- Activity: everything that happened to every Thread, newest first ----------
@@ -1653,9 +1991,11 @@ const TOUR = [
     body: "The buttons for your role at this step. If you can't act yet, a line here says why." },
   { title: "What was checked", target: ".tp-checks", go: () => showThread((t) => current(t).meta?.verification),
     body: "Before anyone sees a draft, code checks it against the records. Anything that failed is removed and listed here." },
-  { title: "Explanations and help", target: '[data-focus="signals-view-help"]', go: () => showThread(),
-    body: "Tap any \u201ci\u201d for a plain explanation, and Help for the full guide. People decide; nothing is applied automatically." },
+  { title: "Explanations and help", target: '[data-focus="signals-nav-help"], [data-focus="signals-view-help"]', go: () => showThread(),
+    body: "Tap any \u201ci\u201d for a plain explanation, and Help for the full guide." },
 ];
+// The first match that is on screen (the sidebar and the view switch take turns by width).
+const tourTarget = (selector) => [...document.querySelectorAll(selector)].find((el) => el.getClientRects().length) ?? null;
 let tourAt = -1; // the step showing, or -1 when the tour is closed
 let tourFrom = null; // where focus was when the tour started, to return it after
 function tourButton(words) {
@@ -1683,6 +2023,7 @@ function showThread(prefer) {
   if (prefer && open && !prefer(open)) selectedId = threads.find(prefer)?.id ?? selectedId;
   form = null;
   renderSignals();
+  finishChecking(false); // the tour points at parts of the page, so they show at once
 }
 function startTour(from) {
   tourFrom = from;
@@ -1705,7 +2046,7 @@ function showTourStep(i, dir = 1) {
   if (!step) return endTour();
   tourAt = i;
   step.go();
-  const target = document.querySelector(step.target);
+  const target = tourTarget(step.target);
   if (!target) return showTourStep(i + dir, dir);
   // A tall part goes to the top of the screen, leaving room for the caption under it.
   const tall = target.getBoundingClientRect().height > innerHeight * 0.35;
@@ -1756,7 +2097,7 @@ function showTourStep(i, dir = 1) {
 function placeTour() {
   const layer = $("signals-tour");
   const step = TOUR[tourAt];
-  const target = step && document.querySelector(step.target);
+  const target = step && tourTarget(step.target);
   if (!layer || !target) return;
   const r = target.getBoundingClientRect();
   const pad = 6;
@@ -1903,61 +2244,6 @@ function dayTag(words) {
   const tag = whenTag("2000-01-01");
   tag.lastChild.textContent = words;
   return tag;
-}
-
-// The small trend line: the trigger measure hour by hour, one stretch per occasion, with the
-// trigger as a dashed line and the hours that crossed every trigger as darker points.
-function trendLine(trend) {
-  const SVG = "http://www.w3.org/2000/svg";
-  const W = 180, H = 44, PAD = 4, GAP = 10;
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.setAttribute("width", W);
-  svg.setAttribute("height", H);
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", trend.text);
-  svg.classList.add("ov-spark");
-  const title = document.createElementNS(SVG, "title");
-  title.textContent = trend.text;
-  svg.append(title);
-  const points = trend.occasions.reduce((n, o) => n + o.length, 0);
-  if (points === 0 || !trend.max) {
-    const t = document.createElementNS(SVG, "text");
-    t.setAttribute("x", 0);
-    t.setAttribute("y", H / 2 + 4);
-    t.setAttribute("class", "ov-spark-none");
-    t.textContent = "No flow records found";
-    svg.append(t);
-    return svg;
-  }
-  const y = (v) => H - PAD - (v / trend.max) * (H - 2 * PAD);
-  const step = (W - 2 * PAD - GAP * (trend.occasions.length - 1)) / Math.max(1, points - trend.occasions.length);
-  const line = document.createElementNS(SVG, "line");
-  line.setAttribute("x1", 0);
-  line.setAttribute("x2", W);
-  line.setAttribute("y1", y(trend.trigger));
-  line.setAttribute("y2", y(trend.trigger));
-  line.setAttribute("class", "ov-spark-trigger");
-  svg.append(line);
-  let x = PAD;
-  for (const o of trend.occasions) {
-    const coords = o.map((p, i) => [x + i * step, y(p.value)]);
-    const path = document.createElementNS(SVG, "polyline");
-    path.setAttribute("points", coords.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" "));
-    path.setAttribute("class", "ov-spark-line");
-    svg.append(path);
-    o.forEach((p, i) => {
-      if (!p.crossed) return;
-      const dot = document.createElementNS(SVG, "circle");
-      dot.setAttribute("cx", coords[i][0].toFixed(1));
-      dot.setAttribute("cy", coords[i][1].toFixed(1));
-      dot.setAttribute("r", 2.5);
-      dot.setAttribute("class", "ov-spark-dot");
-      svg.append(dot);
-    });
-    x += (o.length - 1) * step + GAP;
-  }
-  return svg;
 }
 
 // ---------- Corrections: Edit mode on the Map tab (stage 5; rules in threads.js) ----------
@@ -2420,7 +2706,7 @@ function fillMapPanel(panel, item, thread) {
       if (e.synthetic_placeholder) card.append(placeholderTag());
       panel.append(card);
     }
-    panel.append(text("p", "brief-small", "A suggestion from Threadline. It needs a decision by a person; nothing is applied automatically."));
+    panel.append(text("p", "brief-small", "A suggestion from Threadline."));
     return;
   }
   if (!item.source_ids?.length) {
@@ -2469,7 +2755,7 @@ function chooseOptionForm(thread) {
     row.append(radio, ` ${o.title}`);
     box.append(row);
   }
-  const record = button("Record decision", "primary", true, () => act(thread, () => recordDecision(thread, role, chosen), "Decision recorded (nothing is applied automatically)"));
+  const record = button("Record decision", "primary", true, () => act(thread, () => recordDecision(thread, role, chosen), "Decision recorded"));
   const row = document.createElement("div");
   row.className = "card-actions";
   row.append(record, button("Cancel", "", false, () => { form = null; renderSignals(); }));
@@ -2678,6 +2964,14 @@ function readSetting(name, fallback) {
     return localStorage.getItem(name) ?? fallback;
   } catch {
     return fallback;
+  }
+}
+function readJsonList(name) {
+  try {
+    const value = JSON.parse(readSetting(name, "[]"));
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
   }
 }
 function readJsonSetting(name) {

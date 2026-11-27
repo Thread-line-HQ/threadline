@@ -116,7 +116,7 @@ export function chartData(thread, records, rules, now = new Date()) {
   const byId = new Map(records.map((r) => [r.source_id, r]));
   const occasions = thread.windows.map((w) => {
     const inside = w.source_ids.map((id) => byId.get(id)).filter(Boolean);
-    if (inside.length === 0) return { day: whenText(w.start.slice(0, 10), now), hours: [] };
+    if (inside.length === 0) return { day: whenText(w.start.slice(0, 10), now), date: w.start, hours: [] };
     const like = inside[0];
     const from = Math.min(...inside.map(timeOf)) - HOUR;
     const to = Math.max(...inside.map(timeOf)) + HOUR;
@@ -130,12 +130,19 @@ export function chartData(thread, records, rules, now = new Date()) {
       others: rest.filter((m) => typeof r[m.metric] === "number").map((m) => m.text(r[m.metric])),
       source_id: r.source_id,
     }));
-    return { day: whenText(w.start.slice(0, 10), now), hours };
+    return { day: whenText(w.start.slice(0, 10), now), date: w.start, hours };
   }).filter((o) => o.hours.length > 0);
 
   const crossedText = conditions.length === 1 ? "the trigger" : conditions.length === 2 ? "both triggers" : "all the triggers";
   const under = rest.map((m) => m.label.toLowerCase()).join(" and ");
+  // For the trend charts (trendChart.js): the measure, its unit, the records it comes from, and
+  // which side of the trigger counts.
+  const charted = occasions.flatMap((o) => o.hours.map((h) => byId.get(h.source_id))).find(Boolean);
   return {
+    measure: lead.label,
+    unit: lead.minutes ? "min" : lead.text(0.5).endsWith("%") ? "%" : "",
+    source: charted ? (SOURCE_TYPE_NAMES[charted.source_type] ?? charted.source_type ?? "") : "",
+    op: lead.op,
     title: `${lead.label}${lead.minutes ? ", minutes" : ""} by hour`,
     trigger: { value: lead.number(lead.value), text: `dashed line = trigger (${lead.text(lead.value)})` },
     max: Math.max(lead.number(lead.value), ...occasions.flatMap((o) => o.hours.map((h) => h.value))),

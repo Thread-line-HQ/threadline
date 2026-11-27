@@ -27,6 +27,7 @@ import {
 } from "./signals-ui.js";
 import { recordFileAsText } from "./records.js";
 import { plainTimesInMarkdown } from "./signalsFormat.js";
+import { addSearchSource } from "./quickSearch.js";
 import { marked } from "./vendor/marked.esm.js";
 import DOMPurify from "./vendor/purify.es.mjs";
 
@@ -109,6 +110,15 @@ async function start() {
   domainRules = await storage.loadDomainRules();
   await initSignals({ domainRules, showToast, discuss: discussSignal, openTrace: openTraceFromSignals });
   await pushTraces();
+  // Quick search (quickSearch.js) also finds Trace conversations by title, and opens them here.
+  addSearchSource(async () => (await storage.listConversations()).map((c) => ({
+    key: `trace:${c.id}`, kind: "Conversation", label: c.title, sub: "Trace",
+    run: async () => {
+      await openTraceFromSignals(c.id);
+      el.title.setAttribute("tabindex", "-1");
+      el.title.focus({ preventScroll: true });
+    },
+  })), ["conversations"]);
   renderDomainOptions();
   const saved = await storage.listConversations();
   await showConversation(saved[0] ?? makeNewThread());
@@ -828,9 +838,11 @@ function applyLayout() {
   document.body.dataset.place = place;
   document.body.dataset.sidebar = sidebarFolded ? "folded" : "open";
   document.body.dataset.pane = pane();
+  // One fold button for both places: Trace's list of conversations, or the Signals sidebar.
   const fold = $("toggle-sidebar");
   fold.setAttribute("aria-pressed", String(!sidebarFolded));
-  fold.title = sidebarFolded ? "Show the list of conversations" : "Hide the list of conversations";
+  const what = place === "signals" ? "the sidebar" : "the list of conversations";
+  fold.title = `${sidebarFolded ? "Show" : "Hide"} ${what}`;
   fold.setAttribute("aria-label", fold.title);
 }
 function toggleSidebar() {

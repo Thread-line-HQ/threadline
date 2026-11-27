@@ -6,17 +6,31 @@
   background: var(--tone-amber-bg);
   color: var(--tone-amber-ink);
 }
+/* The full note, as a quiet neutral strip with a small amber dot (the pill by the title stays amber). */
 .sample-data-note {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin: 0 0 0;
   padding: 8px 24px;
   border-bottom: 1px solid var(--line);
-  background: var(--tone-amber-bg);
-  color: var(--tone-amber-ink);
-  font-size: 12.5px;
+  background: var(--chip);
+  color: var(--ink2);
+  font-size: 13px;
+}
+.sample-data-note::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tone-amber-ink);
+  transform: translateY(-1px);
 }
 /* Checking for new signals, the incoming folder and the benchmark packs all need the engine.
    Roles setup saves nothing here, and its names check isn't shipped (web/no-names-check.js);
    "Acting as" still works from the shipped roles. */
 body[data-sample-data] #signals-check,
 body[data-sample-data] #signals-roles-setup,
+body[data-sample-data] .tl-side-roles,
 body[data-sample-data] .signals-tools { display: none; }

@@ -135,12 +135,16 @@
       </section>
 
       <!-- Signals mode: the system-signals monitor (spec: docs/threadline-spec-v3.2.md).
-           Threadline notices, drafts and routes. People decide. -->
+           Threadline notices, drafts and routes. -->
       <section id="signals" class="signals">
+        <!-- The Signals sidebar (1100px and wider): the views, and Roles setup at the bottom.
+             Narrower windows keep the view switch in the toolbar instead. Drawn by signals-ui.js. -->
+        <nav id="signals-nav" class="tl-side" aria-label="Signals"></nav>
+        <div class="tl-signals-main">
         <div class="signals-toolbar">
           <div class="signals-heading">
             <h1>System signals</h1>
-            <p>Threadline notices operational patterns and drafts options. People decide; nothing is applied automatically.</p>
+            <p>Threadline notices operational patterns and drafts options.</p>
             <span id="signals-volume" class="pill signals-volume"></span>
           </div>
           <!-- Three groups, kept apart: where you are, who you are acting as, what Threadline does -->
@@ -171,6 +175,7 @@
             <div id="signals-tuning" class="signals-tuning"></div>
           </aside>
           <div id="signals-detail" class="signals-detail"></div>
+        </div>
         </div>
       </section>
     </div>
