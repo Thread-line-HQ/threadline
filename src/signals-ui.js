@@ -32,6 +32,7 @@ import { timelineData, driversData, recordDetails } from "./signalsMap.js";
 import { markOf, dayOfAction } from "./signalsData.js";
 import { readRoleSetup, pickableRoles, DEFAULT_ROLES } from "./roles.js";
 import { openRolesSetup } from "./roles-setup-ui.js";
+import { icons } from "./icons.js";
 import { numberTiles, chartData, keyQuotes, recordsThatDontFit, headerActions, historySummary } from "./signalsData.js";
 import guideText from "../docs/guide-signals.md?raw"; // the Help view shows the guide as written, so it can't drift
 
@@ -241,6 +242,7 @@ export function renderSignals() {
   $("signals-volume").title = "Alert volume: flags raised and digest items in the last 7 days";
   $("signals-digest").classList.toggle("is-active", showingDigest);
   renderViewSwitch();
+  renderSideNav();
   // Overview, Activity and Help fill the page; Threads is the list beside the Thread page.
   const fullPage = ["overview", "activity", "help"].includes(view) && !showingDigest;
   $("signals-overview").hidden = !fullPage;
@@ -1328,6 +1330,60 @@ function renderViewSwitch() {
   }
 }
 
+// ---------- The Signals sidebar (1100px and wider; styles.css hides the view switch there) ----------
+// The same four views as the switch, plus Roles setup pinned to the bottom. Folding follows
+// Trace's list (app.js: data-sidebar), so the sidebar folds into a rail of icons.
+const SIDE_ICONS = { overview: "layoutDashboard", threads: "fileText", activity: "activity", help: "circleHelp" };
+// Threads this role can act on now: the ones that show "Needs your review" (yourMove).
+const actionableThreads = () => threads.filter((t) => yourMove(t)).length;
+function renderSideNav() {
+  const nav = $("signals-nav");
+  if (!nav) return;
+  nav.innerHTML = "";
+  const item = (id, label, iconName, onClick, extra) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tl-side-item";
+    b.dataset.focus = `signals-nav-${id}`;
+    b.title = label;
+    const glyph = document.createElement("span");
+    glyph.className = "tl-side-icon";
+    glyph.innerHTML = icons[iconName](17); // our own SVG
+    b.append(glyph, text("span", "tl-side-label", label));
+    if (extra) b.append(extra);
+    b.onclick = onClick;
+    return b;
+  };
+  const here = showingDigest ? null : view;
+  for (const [id, label] of SIGNALS_VIEWS) {
+    let badge = null;
+    if (id === "threads") {
+      const n = actionableThreads();
+      if (n) {
+        badge = text("span", "tl-side-badge", String(n));
+        badge.setAttribute("aria-label", `${plural(n, "Thread")} you can act on now`);
+        badge.title = `${plural(n, "Thread")} you can act on now, as ${role}`;
+      }
+    }
+    const b = item(id, label, SIDE_ICONS[id], () => {
+      const changed = view !== id || showingDigest;
+      showingDigest = false;
+      view = id;
+      saveSetting("signalsView", id);
+      renderSignals();
+      if (changed) for (const el of [$("signals-overview"), $("signals-detail"), $("signals")]) el.scrollTop = 0;
+      nav.querySelector(`[data-focus="signals-nav-${id}"]`)?.focus();
+    }, badge);
+    if (here === id) b.setAttribute("aria-current", "page");
+    nav.append(b);
+  }
+  nav.append(text("div", "tl-side-fill", ""));
+  // Roles setup: the same button as "Set up roles…" (it asks for the setup passcode).
+  const setup = item("roles", "Roles setup", "users", () => $("signals-roles-setup").click());
+  setup.classList.add("tl-side-roles");
+  nav.append(setup);
+}
+
 function openThreadFromOverview(id) {
   view = "threads";
   saveSetting("signalsView", view);
@@ -1674,9 +1730,11 @@ const TOUR = [
     body: "The buttons for your role at this step. If you can't act yet, a line here says why." },
   { title: "What was checked", target: ".tp-checks", go: () => showThread((t) => current(t).meta?.verification),
     body: "Before anyone sees a draft, code checks it against the records. Anything that failed is removed and listed here." },
-  { title: "Explanations and help", target: '[data-focus="signals-view-help"]', go: () => showThread(),
+  { title: "Explanations and help", target: '[data-focus="signals-nav-help"], [data-focus="signals-view-help"]', go: () => showThread(),
     body: "Tap any \u201ci\u201d for a plain explanation, and Help for the full guide." },
 ];
+// The first match that is on screen (the sidebar and the view switch take turns by width).
+const tourTarget = (selector) => [...document.querySelectorAll(selector)].find((el) => el.getClientRects().length) ?? null;
 let tourAt = -1; // the step showing, or -1 when the tour is closed
 let tourFrom = null; // where focus was when the tour started, to return it after
 function tourButton(words) {
@@ -1726,7 +1784,7 @@ function showTourStep(i, dir = 1) {
   if (!step) return endTour();
   tourAt = i;
   step.go();
-  const target = document.querySelector(step.target);
+  const target = tourTarget(step.target);
   if (!target) return showTourStep(i + dir, dir);
   // A tall part goes to the top of the screen, leaving room for the caption under it.
   const tall = target.getBoundingClientRect().height > innerHeight * 0.35;
@@ -1777,7 +1835,7 @@ function showTourStep(i, dir = 1) {
 function placeTour() {
   const layer = $("signals-tour");
   const step = TOUR[tourAt];
-  const target = step && document.querySelector(step.target);
+  const target = step && tourTarget(step.target);
   if (!layer || !target) return;
   const r = target.getBoundingClientRect();
   const pad = 6;

@@ -19,4 +19,5 @@
    "Acting as" still works from the shipped roles. */
 body[data-sample-data] #signals-check,
 body[data-sample-data] #signals-roles-setup,
+body[data-sample-data] .tl-side-roles,
 body[data-sample-data] .signals-tools { display: none; }

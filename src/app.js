@@ -828,9 +828,11 @@ function applyLayout() {
   document.body.dataset.place = place;
   document.body.dataset.sidebar = sidebarFolded ? "folded" : "open";
   document.body.dataset.pane = pane();
+  // One fold button for both places: Trace's list of conversations, or the Signals sidebar.
   const fold = $("toggle-sidebar");
   fold.setAttribute("aria-pressed", String(!sidebarFolded));
-  fold.title = sidebarFolded ? "Show the list of conversations" : "Hide the list of conversations";
+  const what = place === "signals" ? "the sidebar" : "the list of conversations";
+  fold.title = `${sidebarFolded ? "Show" : "Hide"} ${what}`;
   fold.setAttribute("aria-label", fold.title);
 }
 function toggleSidebar() {
