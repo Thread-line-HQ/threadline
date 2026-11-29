@@ -3,9 +3,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
+import { register } from "node:module";
 import { resolve } from "node:path";
-import makeConfig from "../vite.config.js";
 import { ROOT } from "./helpers.js";
+
+// vite.config.js starts with `import { defineConfig } from "vite"`, and the saved tests run with
+// no installed packages (.github/workflows/tests.yml). So `vite` is stood in for here, the same
+// way on every machine. The config takes only defineConfig from it, which in Vite returns the
+// config it is given. If the config ever takes more from "vite", add it to the stand-in.
+const VITE_STAND_IN = "data:text/javascript," + encodeURIComponent("export const defineConfig = (config) => config;");
+const HOOKS = `export async function resolve(specifier, context, next) {
+  if (specifier === "vite") return { url: ${JSON.stringify(VITE_STAND_IN)}, shortCircuit: true };
+  return next(specifier, context);
+}`;
+register("data:text/javascript," + encodeURIComponent(HOOKS));
+const { default: makeConfig } = await import("../vite.config.js");
 
 const guard = makeConfig({ mode: "web", command: "build" }).plugins[0];
 
