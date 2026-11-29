@@ -1,9 +1,8 @@
 # Scorecard tools: history report, saved exchanges, replay without the model
 
-Status: **built on the branch `scorecard-tools`**, cut from the latest main (`ebcf573`). Draft pull
-request, not merged. Nothing here calls
-the local model, and nothing under `src/`, `data/`, `docs/eval/`, `vite.config.js` or the existing
-tests was changed.
+Status: **merged into main** through pull request #17, at the founder's request. It was built on
+the branch `scorecard-tools`, cut from main at `ebcf573`. Nothing here calls the local model, and
+nothing under `src/`, `data/`, `docs/eval/`, `vite.config.js` or the existing tests was changed.
 
 ## What was built
 
@@ -175,11 +174,11 @@ Choices I made for you. Each is easy to change.
 10. **The web-build test** runs the real vite transform when vite is installed and skips that part
     otherwise (GitHub Actions runs `npm test` without installing packages). The text check of the
     transform always runs.
-11. **Branch and commits.** The work is on GitHub as `scorecard-tools`, with its draft pull request.
-    The app keeps its own local name for the same branch (`i-am-m-e-scorecard-tools`). A first push
-    went to GitHub under that local name, with draft pull request #16; I closed #16 without merging
-    and deleted that copy of the branch, so `scorecard-tools` is the only one. Commits use the same
-    name and email as `a932e98`. `docs/STATUS.md` is untouched: this file replaces it for this work.
+11. **Branch and commits.** The work was built on `scorecard-tools` and merged into main through
+    pull request #17 when the founder asked; the branch was then deleted. A first push had gone to
+    GitHub under the app's local name (`i-am-m-e-scorecard-tools`), with draft pull request #16; I
+    closed #16 without merging and deleted that copy. Commits use the same name and email as
+    `a932e98`. `docs/STATUS.md` is untouched: this file replaces it for this work.
 
 ## Not sure
 
