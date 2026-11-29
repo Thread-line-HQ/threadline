@@ -63,6 +63,21 @@ never changes Threads already signed: they keep the role they were signed with.
 | Look back | Manager permission | **Start outcome review** (usually on or after the review date shown) → *Outcome review due*; **Record outcome** (what happened, did it help) → *Closed* |
 | Any time | Manager permission | **Request more information**; **Not a real pattern** (the reason is saved to tune the trigger) |
 | Any time | Anyone | **Start a conversation in Trace** (opens the records in Trace, with citations); from there, **Add a finding to the Thread** (saved as Experiential, with your role) |
+| Same pattern twice | Manager permission | **Same pattern as another Thread…** (in Decide): this Thread closes and points to the one you choose, with your reason; later occasions of its pattern are recorded there. **Undo join…** puts it back the way it was |
+
+### After a decision
+
+- **Found since the decision.** Once a decision is recorded, Threadline doesn't ask the AI again
+  about that Thread. New occasions of the same pattern, and new records nearby, are recorded by
+  code under **Before and after the decision** in Decide, so the drafts stay the ones the
+  decision was based on. Check it at the outcome review. It never changes the status; it shows
+  in the digest.
+- **Seen again after closing.** If the pattern comes back after a Thread was closed (or set aside
+  as not confirmed), Threadline starts a new Thread that says so and links to the old one. The
+  old Thread is never reopened by itself.
+- **Waiting too long.** An open Thread that has waited 7 days or more for the next step (from the
+  outcome review date, once a decision is recorded) says so on its page, on the Overview and in
+  the digest. It's a reminder only.
 
 ## What the labels mean
 

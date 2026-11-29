@@ -23,6 +23,7 @@ import { chartAndQuotes, checksSection, policySection, dontFitSection } from "./
 import { renderMapSection } from "./signals-step-why.js";
 import { helpDot, withHelp } from "./signals-tips.js";
 import { traceSection } from "./signals-trace.js";
+import { lifecycleNotes, sinceDecisionSection } from "./signals-lifecycle.js";
 
 export function renderDetail() {
   const detail = $("signals-detail");
@@ -55,7 +56,7 @@ export function renderDetail() {
     real: [from("records", chartAndQuotes(thread)), from("checks", checksSection(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread)), traceSection(thread)],
     why: [renderMapSection(thread)],
     options: [from("draft", optionsSection(thread))],
-    decide: [actionsPanel(thread, "end")],
+    decide: [from("checks", sinceDecisionSection(thread)), actionsPanel(thread, "end")],
     detail: [detailSection(thread)],
   };
   for (const step of THREAD_STEPS) detail.append(stepGroup(step, parts[step.id].filter(Boolean)));
@@ -209,6 +210,7 @@ function renderHeader(thread) {
     head.append(text("p", "brief-small", `Before it was reopened (${e.reopened.role}, ${dayOfAction(e.reopened.time)}): ${e.decision ? `decision ${e.decision.option_title}` : "no decision"}${e.outcome ? `; outcome ${e.outcome.helped}` : ""}. Why reopened: ${e.reopened.reason}`));
   }
   if (thread.outcome) head.append(text("div", "brief-decision", `Outcome: ${thread.outcome.helped}. ${thread.outcome.what_happened} (${thread.outcome.role}, ${whenText(thread.outcome.date.slice(0, 10))})`));
+  head.append(...lifecycleNotes(thread)); // earlier and joined Threads, waiting too long (signals-lifecycle.js)
   return head;
 }
 // Where a part of the screen comes from, so a reader can tell the AI's wording from the records

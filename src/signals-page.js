@@ -1,6 +1,7 @@
 // signals-page.js — Drawing the Signals page: the toolbar, the Thread list on the left, the digest panel and the badge.
 // Part of the Signals screen, split out of signals-ui.js (docs/specs/2026-11-29-architecture-tidy.md).
 
+import { lifecycleOverview, digestKinds } from "./signals-lifecycle-text.js";
 import { current, rejectionCounts } from "./threads.js";
 import { SIGNALS_CONFIG } from "./config.js";
 import { alertVolume, buildDigest } from "./notify.js";
@@ -126,10 +127,12 @@ export function renderDigest() {
   box.className = "digest";
   box.append(text("div", "card-kicker", "Digest"));
   const groups = buildDigest(sigState.threads, sigState.alertState);
-  if (groups.length === 0) {
+  const late = lifecycleOverview(sigState.threads, new Date(), SIGNALS_CONFIG.waitingTooLongDays ?? 7).waiting;
+  if (groups.length === 0 && late.length === 0) {
     box.append(text("p", "brief-small", "Nothing new since the last digest."));
     return box;
   }
+  if (groups.length === 0) box.append(text("p", "brief-small", "Nothing new since the last digest."));
   for (const { domain, items } of groups) {
     box.append(text("h4", "", domain));
     for (const { thread, kinds, over_cap } of items) {
@@ -138,10 +141,26 @@ export function renderDigest() {
       row.className = "digest-row";
       row.append(
         text("span", "", `${thread.pattern_type} · ${thread.location}`),
-        text("span", "brief-small", ` ${kinds.join(" and ")} · ${confidenceText(thread, SIGNALS_CONFIG.recurrenceEvery)} · ${thread.status}${over_cap ? " · over today's flag limit" : ""}`),
+        text("span", "brief-small", ` ${digestKinds(kinds)} · ${confidenceText(thread, SIGNALS_CONFIG.recurrenceEvery)} · ${thread.status}${over_cap ? " · over today's flag limit" : ""}`),
       );
       row.onclick = () => {
         sigState.selectedId = thread.id;
+        sigState.showingDigest = false;
+        renderSignals();
+      };
+      box.append(row);
+    }
+  }
+  // Open Threads waiting too long for the next step (signals-lifecycle-text.js). Counted by code.
+  if (late.length) {
+    box.append(text("h4", "", `Waiting ${SIGNALS_CONFIG.waitingTooLongDays ?? 7} days or more`));
+    for (const w of late) {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "digest-row";
+      row.append(text("span", "", `${w.title} · ${w.location}`), text("span", "brief-small", ` ${w.days} days in ${w.status}, waiting for ${w.who}`));
+      row.onclick = () => {
+        sigState.selectedId = w.id;
         sigState.showingDigest = false;
         renderSignals();
       };
