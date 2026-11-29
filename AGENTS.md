@@ -26,6 +26,7 @@ points here.
 | `src/model.js` | Talks to the local model (Ollama) |
 | `src/llm.js` | Runs each Signals step: schema check, source guard, people's-names and behaviour scan, checks against the records, one retry |
 | `src/pipeline.js` | The four Signals steps and the code checks after each |
+| `src/pipeline/` (all files) | The same steps, one file per step, run by one loop (`steps.js`, `run.js`). `src/pipeline.js` only keeps the names other files import |
 | `src/verify.js` | Checks each finding against the record it cites (quotes, field values, numbers) |
 | `src/names.js` | The people's-names check |
 | `src/records.js` | Reads record files; triggers, time windows, safety-relevant conditions |
