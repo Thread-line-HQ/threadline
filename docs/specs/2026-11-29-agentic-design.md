@@ -338,10 +338,12 @@ change. Nothing here authorizes merging or turning a switch on by default.
 
 **Part B: candidate 5, a review card built in code, off by default.** The founder
 asked to proceed and consolidate the work on November 29. This section supersedes
-the historical branch, independent-PR and draft-only release decisions above:
-Part A is already merged, Part B uses the existing `i-am-m-e-agentic-code-card`
-branch, and merging is now requested. Turning the experiment on by default is
-still a separate decision. No other candidate was built.
+the historical branch, independent-PR and draft-only release decisions above.
+The [design (#15)](https://github.com/Thread-line-HQ/threadline/pull/15)
+documents the recommendation; the [scorecard tools (#17)](https://github.com/Thread-line-HQ/threadline/pull/17)
+record model calls for replay; the [Part B implementation (#19)](https://github.com/Thread-line-HQ/threadline/pull/19)
+adds the optional card. Turning it on by default is a separate decision. No
+other candidate was built.
 
 ### What changed
 
@@ -409,13 +411,16 @@ no review-card model request in the on run. Use the
 
 | Work | Owner and boundary |
 | --- | --- |
-| Consolidate Part B | Coordinator reviews and merges the Part B PR, then removes its finished branch. The switch stays off. Part A and the scorecard tools are already merged. |
-| Coordinate the pipeline split | [Architecture PR #18](https://github.com/Thread-line-HQ/threadline/pull/18) moves review-card code into `src/pipeline/reviewCard.js`. Land this experiment first; the architecture owner then rebases and preserves the new checks. That new path is outside Part B's approved edit list. Use the architecture PR's own document for its follow-up work once available. |
 | Run and inspect off/on scorecards | Founder, later: all three stages pass 3 of 3, no step errors, no lost safety/window coverage, no new wrong support or card removals, useful cards within 80 words, and fewer elapsed seconds. Inspect update citations and compliment handling too. Stand-in results are not evidence of a live-model speed win. |
 | Replay the first real off/on recordings | After those scorecards, run `node scripts/eval/replay.js <off-folder> <on-folder>` using their actual saved folders, on the same code. Confirm exact replay reports no differences. This uses saved exchanges, not the model; only synthetic stand-in recordings have been replayed for Part B so far. |
 | Decide whether to enable the card by default | Founder, after reviewing real results. Until then it remains an opt-in experiment. |
 | Decide on a bounded pattern checker | Founder, after this comparison. Candidate 2 is not built; its cost and benefit remain unmeasured. |
 | Decide on update reuse | Deferred. It needs separate approval for `src/monitor.js` and any other additional files before implementation. |
+
+**Pipeline split:** The architecture owner is responsible for preserving the
+default-off behavior, shared final checks and parity tests when moving the card
+code. That preservation check belongs to the [architecture change (#18)](https://github.com/Thread-line-HQ/threadline/pull/18),
+not to a separate Part B branch or document.
 
 Safer decisions: retain whole titles rather than truncate them; stop on an
 unusable card rather than quietly call the model; keep the pre-change fingerprints
