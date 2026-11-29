@@ -105,6 +105,10 @@ const timeWindowsSection = (labels) => `TIME WINDOWS
 The records above cover ${labels.length} time windows: ${labels.join("; ")}.
 Cite at least one record from each time window in supporting_evidence (a
 flow record with its values is enough). Confidence still follows rule 5.
+For confidence, assess the cited source types within each window: two or more
+source types in any one window supports at least Medium, even if other windows
+have only flow records; High requires two or more source types in at least two
+windows.
 In pattern_statement, say that the pattern was seen in each time window, for
 example "on ${seenOn(labels)}".`;
 
