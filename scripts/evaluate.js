@@ -12,15 +12,18 @@
 // in-memory data folder: nothing touches the app's own data.
 //
 // Results go to docs/eval/<date>/: scorecard.md (read this), settings.json, and runs/ with
-// every run's full output.
+// every run's full output, including `exchanges`: each call to the model (the messages sent, the
+// raw answer, the settings), which scripts/eval/replay.js can feed back without the model.
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { checkForSignals } from "../src/monitor.js";
+import { getModelResponse } from "../src/model.js";
 import { SIGNALS_CONFIG } from "../src/config.js";
 import { ROOT, loadAnswerKey, loadEvalPack, loadRules, loadEvidenceLibrary, loadSchemas } from "./eval/packs.js";
 import { memoryIo } from "./eval/memoryIo.js";
+import { exchangeRecorder } from "./eval/exchanges.js";
 import { scoreRun, consistency } from "./eval/score.js";
 import { renderScorecard } from "./eval/report.js";
 
@@ -82,6 +85,8 @@ export async function runEvaluation({
     for (let n = 1; n <= runs; n++) {
       const mem = memoryIo();
       const record = { pack, run: n, stages: [] };
+      // Every call to the model in this run, saved as the top-level `exchanges` list (not in threads).
+      const recorder = exchangeRecorder();
       let earlierFailed = false;
       for (const stage of STAGES[pack]) {
         let error;
@@ -93,7 +98,7 @@ export async function runEvaluation({
           onProgress(`${pack}, run ${n} of ${runs}: ${stage}`);
           mem.put(loadEvalPack(stage, answerKey).files);
           try {
-            const summary = await checkForSignals({ ...base, config, io: mem.io, ask,
+            const summary = await checkForSignals({ ...base, config, io: mem.io, ask: recorder.wrap(ask ?? getModelResponse, stage),
               onProgress: (m) => onProgress(`  ${m}`) });
             if (summary.errors.length) error = summary.errors.join("; ");
             failedSteps = summary.failedSteps ?? [];
@@ -109,6 +114,7 @@ export async function runEvaluation({
         record.stages.push(scored);
       }
       record.threads = mem.threads();
+      record.exchanges = recorder.exchanges;
       writeFileSync(join(dir, "runs", `${pack}-${n}.json`), JSON.stringify(record, null, 2));
     }
   }
