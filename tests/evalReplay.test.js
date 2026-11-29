@@ -173,8 +173,8 @@ test("a replay is compared with an earlier one, and only the runs that changed a
   assert.equal(changed.changed[0].run, "healthcare run 1");
   const md = renderComparison(changed, earlier);
   assert.match(md, /1 of 1 run replayed differently from the earlier replay/);
-  assert.match(md, /- before: \*\*healthcare:\*\* same result/);
-  assert.match(md, /- now: .*Confidence: /);
+  assert.match(md, /- before: healthcare: same result/);
+  assert.match(md, /- now: healthcare: Confidence: /);
 
   const none = compareWithEarlier(await replayFolders([dir], { write: false }), tmp());
   assert.deepEqual(none.missing, ["2099-01-01"]);

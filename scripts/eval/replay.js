@@ -200,13 +200,23 @@ export function renderFolder(replay) {
   return lines.join("\n").replace(/\n+$/, "\n");
 }
 
-/** A summary split into its run sections: Map of "healthcare run 1" → [how, ...lines]. */
+/**
+ * A summary split into its run sections: Map of "healthcare run 1" → [how, ...lines], each line
+ * starting with the stage it belongs to ("healthcare_update: Confidence: ...").
+ */
 function sectionsOf(markdown) {
   const sections = new Map();
   for (const block of markdown.split(/^## /m).slice(1)) {
     const [heading, ...body] = block.split("\n");
     const [name, how] = heading.split(" — ");
-    if (how) sections.set(name, [how, ...body.filter((l) => l.trim())]);
+    if (!how) continue;
+    let stage = "";
+    const lines = [];
+    for (const line of body.filter((l) => l.trim())) {
+      const top = line.match(/^- \*\*(.+?):\*\* (.*)$/);
+      if (top) { stage = top[1]; lines.push(`${stage}: ${top[2]}`); } else lines.push(`${stage}: ${line.replace(/^\s*-\s*/, "")}`);
+    }
+    sections.set(name, [how, ...lines]);
   }
   return sections;
 }
@@ -245,8 +255,8 @@ export function renderComparison({ changed, missing, runs }, earlierDir) {
     lines.push("| Scorecard | Run |", "| --- | --- |", ...changed.map((c) => `| ${c.folder} | ${c.run} |`), "");
     for (const c of changed) {
       lines.push(`## ${c.folder}, ${c.run}`, "");
-      for (const l of c.gone) lines.push(`- before: ${l.replace(/^\s*-\s*/, "")}`);
-      for (const l of c.added) lines.push(`- now: ${l.replace(/^\s*-\s*/, "")}`);
+      for (const l of c.gone) lines.push(`- before: ${l}`);
+      for (const l of c.added) lines.push(`- now: ${l}`);
       lines.push("");
     }
   }
