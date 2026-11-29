@@ -333,3 +333,92 @@ change. Nothing here authorizes merging or turning a switch on by default.
 | Broader file changes | Update reuse needs at least `src/monitor.js` approval. Scoring new quality measures would need separate approval beyond a switch-only evaluation change. Neither is changed here. |
 | Two independent PRs | Keep the spec PR documentation-only. If the build starts before the spec is merged, copy this spec unchanged into the build branch and append only a Built section there; do not stack the engine work on the spec branch. |
 | Release choice | Open drafts only. The founder decides when to score, whether a simpler card is useful, whether to fund a checker trial, and whether to merge. |
+
+## Built
+
+**Part B: candidate 5, a review card built in code, off by default.** The founder
+asked to proceed and consolidate the work on November 29. This section supersedes
+the historical branch, independent-PR and draft-only release decisions above:
+Part A is already merged, Part B uses the existing `i-am-m-e-agentic-code-card`
+branch, and merging is now requested. Turning the experiment on by default is
+still a separate decision. No other candidate was built.
+
+### What changed
+
+| Part | What it does |
+| --- | --- |
+| `src/config.js` | Adds `codeReviewCard: false`. Leaving it out or setting it to false keeps the original model-written card. |
+| `src/pipeline.js` | With the switch on, makes the card from the trigger, location, full checked option titles, actual evidence badge and pattern confidence. Keeps the fixed review question and directs readers to the full findings, including records that do not fit. |
+| `src/llm.js` | Gives code-built answers access to the same schema, source guard, names/wording and step-specific checks. Any card failure stops clearly, with its attempted content saved; no retry, silent shortening or fallback model call. |
+| `scripts/evaluate.js`, `scripts/eval/report.js` | Adds `--code-review-card`, records `code_review_card` in `settings.json` as true or false, and labels the scorecard. No scoring or answer-key rule changes. |
+| `scripts/eval/replay.js` | Restores that switch from saved settings, so an on-mode recording can replay without asking for a nonexistent fourth answer. |
+| New tests | `tests/codeReviewCard.test.js` and `tests/codeReviewCardEval.test.js`. Existing tests, prompts and schemas are untouched. |
+
+The first three model steps and their retries are unchanged. The code card uses
+no model call: three ordinary calls remain, up to six with retries. Full findings,
+removals, confidence, safety information and human decision rules remain intact.
+No screen, Thread lifecycle or status rule was changed.
+
+The final card must fit the existing 80-word limit across **all** its text fields.
+Checked titles are kept whole. A card of 80 words passes; 81 stops with an error.
+If numbers-by-reference is also enabled, the displayed card is checked again
+after references are filled in. A failure is not recorded as a successful card.
+Code-built failures have an attempted card and problems, but no model prompt.
+
+### What the stand-in checks establish
+
+Before changing the engine, complete request/result fingerprints were captured
+at `ebcf573`: healthcare, energy, an update, a successful retry, an unverified
+finding removed after retry, and a failed options step. These include every
+conversation, model setting, schema, progress event, log detail and returned
+result or error. Only the test clock is fixed. The new tests compare all six with
+default, explicit-off and omitted-switch runs; they are not just two versions of
+the new code compared against each other.
+
+On-mode tests compare the actual first-three-step requests and results against
+off mode, including retries and removals. They also cover the card's schema and
+guardrails, unsupported numbers, low confidence, no library evidence, the exact
+word boundary, reference expansion, saved failures and updates to the same
+Thread. Temporary stand-in scorecards test the command-line switch, its saved
+settings, and exact replay with it on, off or absent from older settings.
+
+Validation on November 29: `npm test` passed all 604 tests;
+`npm run build` and `npm run build:desktop` both passed.
+No local model or real evaluation was run. These checks do not establish improved
+model quality or elapsed minutes; **not sure** how much time this saves in practice.
+
+### How to score it later
+
+Only when the founder chooses, with no competing model job, use the same code
+and local model for both commands, one after the other:
+
+```sh
+npm run eval -- --runs 3
+npm run eval -- --runs 3 --code-review-card
+```
+
+Leave `codeReviewCard`, numbers-by-reference and other experiments off in
+`src/config.js`; only the second command opts into this experiment. Each command
+creates its own fresh output folder. Confirm `code_review_card` is false then
+true in the two `settings.json` files. Compare the acceptance targets above and
+read every card beside its full findings. The saved `exchanges` list should have
+no review-card model request in the on run. Use the
+[scorecard tools reference](2026-11-29-scorecard-tools.md) for history and replay.
+
+### Remaining work
+
+| Work | Owner and boundary |
+| --- | --- |
+| Consolidate Part B | Coordinator reviews and merges the Part B PR, then removes its finished branch. The switch stays off. Part A and the scorecard tools are already merged. |
+| Coordinate the pipeline split | [Architecture PR #18](https://github.com/Thread-line-HQ/threadline/pull/18) moves review-card code into `src/pipeline/reviewCard.js`. Land this experiment first; the architecture owner then rebases and preserves the new checks. That new path is outside Part B's approved edit list. Use the architecture PR's own document for its follow-up work once available. |
+| Run and inspect off/on scorecards | Founder, later: all three stages pass 3 of 3, no step errors, no lost safety/window coverage, no new wrong support or card removals, useful cards within 80 words, and fewer elapsed seconds. Inspect update citations and compliment handling too. Stand-in results are not evidence of a live-model speed win. |
+| Replay the first real off/on recordings | After those scorecards, run `node scripts/eval/replay.js <off-folder> <on-folder>` using their actual saved folders, on the same code. Confirm exact replay reports no differences. This uses saved exchanges, not the model; only synthetic stand-in recordings have been replayed for Part B so far. |
+| Decide whether to enable the card by default | Founder, after reviewing real results. Until then it remains an opt-in experiment. |
+| Decide on a bounded pattern checker | Founder, after this comparison. Candidate 2 is not built; its cost and benefit remain unmeasured. |
+| Decide on update reuse | Deferred. It needs separate approval for `src/monitor.js` and any other additional files before implementation. |
+
+Safer decisions: retain whole titles rather than truncate them; stop on an
+unusable card rather than quietly call the model; keep the pre-change fingerprints
+pinned (a future intentional prompt/check change needs an explicit decision, not
+automatic baseline regeneration); keep these follow-ups here rather than create
+another notes file or edit `docs/STATUS.md`.

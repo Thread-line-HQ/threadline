@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs, runEvaluation } from "../scripts/evaluate.js";
+import { replayRun, loadInputs } from "../scripts/eval/replay.js";
 import { fixtureSteps, askByStep } from "./helpers.js";
 
 for (const mode of ["default", "off", "on"]) {
@@ -46,6 +47,13 @@ for (const mode of ["default", "off", "on"]) {
     assert.equal(run.threads.length, 1, "update still updates the same Thread");
     assert.equal(run.threads[0].runs.length, 2);
     assert.ok(["Inferred", "Flagged"].includes(run.threads[0].status));
+    if (mode === "default") delete settings.code_review_card; // older settings files
+    for (const pack of ["healthcare", "energy"]) {
+      const saved = JSON.parse(readFileSync(join(dir, "runs", `${pack}-1.json`), "utf8"));
+      const replayed = await replayRun(saved, settings, loadInputs());
+      assert.equal(replayed.mode, "exact");
+      for (const stage of replayed.stages) assert.equal(stage.status, "same", JSON.stringify(stage));
+    }
   });
 }
 
