@@ -5,6 +5,7 @@
 //   npm run eval -- --runs 1              a quick check
 //   npm run eval -- --model qwen3:8b      try another Ollama model
 //   npm run eval -- --by-reference        numbers by reference on (src/config.js numbersByReference)
+//   npm run eval -- --code-review-card    build and check the review card without a model call
 //
 // Each run uses the app's real "Check now" logic (src/monitor.js) and real prompts, against
 // local Ollama, on the evaluation packs in data/eval/. The healthcare pack is followed by the
@@ -56,6 +57,7 @@ const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
  * @param {number} [args.runs]
  * @param {string} [args.model]     Ollama model id (default: SIGNALS_CONFIG.model)
  * @param {boolean} [args.byReference]  Numbers by reference on for this evaluation (default: SIGNALS_CONFIG)
+ * @param {boolean} [args.codeReviewCard]  Code-built review card on (default: SIGNALS_CONFIG)
  * @param {Function} [args.ask]     Stand-in for the model (tests); default is the real model
  * @param {string} [args.outDir]    Exact folder to write to (tests). Default: a new folder in baseDir
  * @param {string} [args.baseDir]   Default docs/eval. Results go to <date>/, or <date>-2/, -3/… if that exists
@@ -66,14 +68,16 @@ const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
  * @returns {Promise<{ summary: object, scorecardPath: string }>}
  */
 export async function runEvaluation({
-  packs = ["all"], runs = 3, model, byReference, ask, outDir, baseDir = join(ROOT, "docs/eval"), now = new Date(),
+  packs = ["all"], runs = 3, model, byReference, codeReviewCard, ask, outDir, baseDir = join(ROOT, "docs/eval"), now = new Date(),
   checkOllama = defaultCheckOllama, gitCommit = currentCommit(), onProgress = () => {},
 } = {}) {
   try { await checkOllama(); } catch { throw new Error(OLLAMA_MESSAGE); }
 
   const answerKey = loadAnswerKey();
   const base = { rules: loadRules(), schemas: loadSchemas(), evidenceLibrary: loadEvidenceLibrary() };
-  const config = { ...SIGNALS_CONFIG, model: model ?? SIGNALS_CONFIG.model, numbersByReference: byReference ?? SIGNALS_CONFIG.numbersByReference };
+  const config = { ...SIGNALS_CONFIG, model: model ?? SIGNALS_CONFIG.model,
+    numbersByReference: byReference ?? SIGNALS_CONFIG.numbersByReference,
+    codeReviewCard: codeReviewCard ?? SIGNALS_CONFIG.codeReviewCard };
   const packNames = packs.includes("all") ? Object.keys(STAGES) : packs;
   for (const p of packNames) if (!STAGES[p]) throw new Error(`Unknown pack "${p}". Use healthcare, energy or all.`);
   const date = localDate(now);
@@ -123,6 +127,7 @@ export async function runEvaluation({
   const summary = {
     date, model: config.model, temperatures: config.temperatures, runs, gitCommit,
     numbersByReference: Boolean(config.numbersByReference),
+    codeReviewCard: Boolean(config.codeReviewCard),
     answerKeyStatus: answerKey.status ?? "unknown", stages,
   };
   const scorecardPath = join(dir, "scorecard.md");
@@ -131,12 +136,13 @@ export async function runEvaluation({
     date, model: config.model, temperatures: config.temperatures, runs, packs: packNames,
     git_commit: gitCommit, answer_key_status: summary.answerKeyStatus,
     numbers_by_reference: summary.numbersByReference,
+    code_review_card: summary.codeReviewCard,
   }, null, 2));
   return { summary, scorecardPath };
 }
 
 // ---- Command line ----
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const args = { packs: ["all"], runs: 3 };
   for (let i = 0; i < argv.length; i++) {
     const [flag, value] = [argv[i], argv[i + 1]];
@@ -144,7 +150,8 @@ function parseArgs(argv) {
     else if (flag === "--runs") { args.runs = Number(value); i++; }
     else if (flag === "--model") { args.model = value; i++; }
     else if (flag === "--by-reference") args.byReference = true;
-    else throw new Error(`Unknown option "${flag}". Options: --pack healthcare|energy|all, --runs <n>, --model <id>, --by-reference`);
+    else if (flag === "--code-review-card") args.codeReviewCard = true;
+    else throw new Error(`Unknown option "${flag}". Options: --pack healthcare|energy|all, --runs <n>, --model <id>, --by-reference, --code-review-card`);
   }
   if (!Number.isInteger(args.runs) || args.runs < 1) throw new Error("--runs needs a whole number of 1 or more.");
   return args;

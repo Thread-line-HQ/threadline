@@ -25,7 +25,7 @@
 //
 // Nothing here changes a Thread's status or applies anything: it only drafts.
 
-import { runStep } from "./llm.js";
+import { runStep, checkStepOutput } from "./llm.js";
 import { buildPatternPrompt } from "./prompts/pattern.js";
 import { buildAnalysisPrompt } from "./prompts/analysis.js";
 import { buildOptionsPrompt } from "./prompts/options.js";
@@ -578,7 +578,7 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   const sourceTypes = unique(citedRecords.map((r) => SOURCE_TYPE_NAMES[r.source_type] ?? r.source_type)).join(", ");
   const badge = `Based on ${citedRecords.length} records${sourceTypes ? `: ${sourceTypes}` : ""}`;
 
-  // ---- Prompt 4: front-line review card ----
+  // ---- Front-line review card: Prompt 4 by default, code when opted in ----
   // Numbers in the card's wording must be in the records this run cites (after the checks
   // above), or be domain thresholds. If they still aren't after the retry, that wording is
   // replaced with a plain line written by code (from the trigger), and logged.
@@ -599,8 +599,8 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   // say how many time windows: those counts are allowed alongside the thresholds.
   const cardCounts = [...thresholds, citedRecords.length, unique(citedRecords.map((r) => r.source_type)).length, windows.length];
   verification.card = "verified";
-  const verifyCard = (o) => [...startAnswer("reviewCard"), ...Object.keys(CARD_FALLBACK).flatMap((field) => {
-    const problems = claimNumberProblems(o[field], cardRecords, cardCounts, { byReference, labels: labelsFor(cardRecords) });
+  const verifyCard = (o, checkByReference = byReference) => [...startAnswer("reviewCard"), ...Object.keys(CARD_FALLBACK).flatMap((field) => {
+    const problems = claimNumberProblems(o[field], cardRecords, cardCounts, { byReference: checkByReference, labels: labelsFor(cardRecords) });
     const clock = clockAsWaitProblem(o[field]);
     countMeaning(clock ? 1 : 0);
     if (problems.length === 0 && !clock) return [];
@@ -614,16 +614,34 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       },
     }];
   })];
+  const checkCard = (o) => [
+    ...(/^Threadline noticed\b/.test(o.noticed.trim()) ? [] : ['"noticed" must begin with "Threadline noticed".']),
+    ...(cardWordCount({ ...o, evidence_badge: badge }) <= 80 ? [] : [`The card has ${cardWordCount({ ...o, evidence_badge: badge })} words; the limit is 80 across all text fields. Shorten it.`]),
+  ];
+  const cardStep = { name: "reviewCard", schema: schemas.reviewCard, verify: verifyCard, checks: checkCard };
   onStep("reviewCard");
-  const card = await step({
-    name: "reviewCard", schema: schemas.reviewCard, temperature: config.temperatures.reviewCard,
-    prompt: buildReviewCardPrompt({ vignette: pattern, analysis, options, byReference }),
-    verify: verifyCard,
-    checks: (o) => [
-      ...(/^Threadline noticed\b/.test(o.noticed.trim()) ? [] : ['"noticed" must begin with "Threadline noticed".']),
-      ...(cardWordCount({ ...o, evidence_badge: badge }) <= 80 ? [] : [`The card has ${cardWordCount({ ...o, evidence_badge: badge })} words; the limit is 80 across all text fields. Shorten it.`]),
-    ],
-  });
+  let card;
+  if (config.codeReviewCard) {
+    const checked = checkStepOutput({
+      ...cardStep,
+      output: {
+        card_title: `Possible pattern: ${pattern_type}`,
+        noticed: `Threadline noticed a possible pattern at ${location}.`,
+        why_it_may_matter: "Review the full findings, including records that do not fit, before deciding.",
+        possible_options: options.options.map((o) => o.title),
+        evidence_badge: badge,
+        confidence: pattern.confidence,
+        question: "Does this match what you see on shift?",
+      },
+    });
+    card = checked.output;
+    log.push(...checked.log);
+  } else {
+    card = await step({
+      ...cardStep, temperature: config.temperatures.reviewCard,
+      prompt: buildReviewCardPrompt({ vignette: pattern, analysis, options, byReference }),
+    });
+  }
 
   if (card.evidence_badge !== badge) note("reviewCard", `evidence_badge "${card.evidence_badge}" → "${badge}"`);
   card.evidence_badge = badge;
@@ -661,6 +679,12 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   let steps = { pattern, analysis, evidence, options, card };
   if (byReference) {
     const { value, resolved, unresolved } = resolveReferences({ pattern, analysis, options, card }, byId);
+    // Reference expansion can add words. Check the actual displayed card too.
+    if (config.codeReviewCard) {
+      const checked = checkStepOutput({ ...cardStep, output: value.card, verify: (o) => verifyCard(o, false) });
+      value.card = checked.output;
+      log.push(...checked.log);
+    }
     steps = { ...value, evidence };
     verification.references = { resolved, unresolved };
     if (unresolved) note("references", `${unresolved} reference(s) couldn't be filled in and show as "[figure not found]"`);

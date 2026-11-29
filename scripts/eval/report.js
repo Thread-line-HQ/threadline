@@ -191,6 +191,7 @@ export function renderScorecard(summary) {
     `- Runs per pack: ${summary.runs}`,
     `- Code version (git commit): ${summary.gitCommit}`,
     `- Numbers by reference: ${summary.numbersByReference ? "on" : "off"}`,
+    `- Code-built review card: ${summary.codeReviewCard ? "on" : "off"}`,
     `- Answer key: ${summary.answerKeyStatus}`,
     "",
     "All data is synthetic. \"Hard\" checks decide whether a run passed; \"soft\" checks are reported only.",

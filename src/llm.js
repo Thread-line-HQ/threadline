@@ -105,6 +105,18 @@ export async function runStep({ name, prompt, schema, model, temperature, source
   }
 }
 
+/** Check a code-built answer with the same checks, without a model call or retry.
+ * Unlike a model draft, any verification failure stops rather than removing content.
+ */
+export function checkStepOutput({ name, output, schema, sourceIds, evidenceIds, checks, verify }) {
+  const log = [];
+  const checked = checkAnswer(JSON.stringify(output), { name, schema, sourceIds, evidenceIds, checks, verify, log });
+  if (checked.problems.length) {
+    throw new StepError(name, checked.problems, [{ attempt: 1, problems: checked.problems, answer: checked.output }]);
+  }
+  return { output: checked.output, log };
+}
+
 // Steps 2–6 for one answer. Returns the (guarded) output, all its problems, and the
 // verify issues among them (which can be removed after the retry).
 function checkAnswer(raw, { name, schema, sourceIds, evidenceIds, checks, verify, log }) {
