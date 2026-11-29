@@ -89,6 +89,11 @@ points here.
 | `src/styles.css` | All styles |
 | `src/index.html` | The page markup (keep the element ids the code uses) |
 | `src/signals-ui.js` | The Signals screen |
+| `src/signals-state.js`, `src/signals-helpers.js`, `src/signals-setup.js`, `src/signals-page.js`, `src/signals-nav.js` | The Signals screen, split out of `src/signals-ui.js`: the shared screen state, small helpers, start-up and roles, the page itself, the side navigation |
+| `src/signals-view-overview.js`, `src/signals-view-activity.js`, `src/signals-view-help.js` | The three views: Overview, Activity, Help |
+| `src/signals-tour.js`, `src/signals-tips.js` | The tour and the "i" tips |
+| `src/signals-thread.js`, `src/signals-checking.js`, `src/signals-trace.js`, `src/signals-corrections.js` | The Thread page itself, the "checking" animation, the links to chat conversations, the map corrections |
+| `src/signals-step-happened.js`, `src/signals-step-real.js`, `src/signals-step-why.js`, `src/signals-step-options.js`, `src/signals-step-decide.js`, `src/signals-step-detail.js` | The six parts of the Thread page, in order: What happened, Is it real?, Why it happens, What could be done, Decide, Full detail |
 | `src/signals-parts.js`, `src/signalsOverview.js`, `src/signalsMap.js` | Parts of the Signals screen: the Overview, the Map tab |
 | `src/signalsFormat.js`, `src/signalsData.js`, `src/evidenceView.js` | How Thread data is worded and laid out for the screen |
 | `src/roles-setup-ui.js` | The Roles setup screen |
