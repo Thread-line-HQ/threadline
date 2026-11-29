@@ -38,6 +38,7 @@ points here.
 | `src/config.js` | Model, temperatures, caps, intervals |
 | `src/passages.js` | Chat: passages, citations, the chat prompt, house rules matched in code |
 | `src/app.js` | The chat screen and its logic (calls the model, builds the prompt). Not in the web build |
+| `src/chat/` (all files) | The chat screen, one file per part (sending, thread, sources, sidebar and so on). `src/app.js` only loads them and starts the screen. Not in the web build |
 | `src/storage.js` | File access in the Mac app |
 | `src/extract.js` | Reads PDF, Word and Excel files |
 | `src/export.js` | Exports a chat thread as Markdown |

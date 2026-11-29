@@ -25,10 +25,12 @@ async function refusal(file) {
 
 const refused = /^The web build must not include engine code: /;
 
-test("the web build refuses every file in src/pipeline/", async () => {
-  const files = readdirSync(resolve(ROOT, "src/pipeline")).filter((f) => f.endsWith(".js"));
-  assert.ok(files.length > 0);
-  for (const f of files) assert.match((await refusal(`src/pipeline/${f}`)) ?? "", refused, f);
+test("the web build refuses every file in src/pipeline/ and src/chat/", async () => {
+  for (const folder of ["src/pipeline", "src/chat"]) {
+    const files = readdirSync(resolve(ROOT, folder)).filter((f) => f.endsWith(".js"));
+    assert.ok(files.length > 0, folder);
+    for (const f of files) assert.match((await refusal(`${folder}/${f}`)) ?? "", refused, `${folder}/${f}`);
+  }
 });
 
 test("the web build still refuses the single engine files, and lets screen files through", async () => {
@@ -38,4 +40,5 @@ test("the web build still refuses the single engine files, and lets screen files
 
 test("an engine folder is refused by folder, not by name: a screen file that starts the same way is allowed", async () => {
   assert.equal(await refusal("src/pipelineView.js"), null);
+  assert.equal(await refusal("src/chatView.js"), null);
 });

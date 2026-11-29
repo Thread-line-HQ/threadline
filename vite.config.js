@@ -28,7 +28,7 @@ const ENGINE = [
   "src/passages.js", "src/extract.js", "src/verify.js", "src/names.js", "src/prompts/", "src/schemas/",
 ].map(at).concat(
   // at() drops a trailing slash, and isEngine() needs it to tell a folder from a file: these keep theirs.
-  ["src/pipeline"].map((dir) => at(dir) + "/"),
+  ["src/pipeline", "src/chat"].map((dir) => at(dir) + "/"),
 );
 // The quote check's stand-in is generated, so it has no file of its own.
 const QUOTE_CHECK = "\0threadline-quote-check";
