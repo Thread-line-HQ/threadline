@@ -1,4 +1,4 @@
-# Threadline status (2026-11-27)
+# Threadline status (2026-11-28)
 
 A one-page summary for picking the work back up.
 
@@ -26,6 +26,10 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
+
+**Branch `i-am-m-e-confidence-consistency` (2026-11-28), pull request open, not merged:** the
+update prompt's confidence across time windows (issue 14). Healthcare update 3 of 3 in two
+scorings; see issue 14.
 
 **Branch `design/update` (2026-11-27), merged 2026-11-27 (founder's go-ahead after review in the
 Mac app; merge commit `3c3a5f6`; 546 tests pass, web and Mac builds pass).** The approved concept walkthrough's design, in four commits, one per
@@ -733,6 +737,21 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     2026-11-27** (`docs/eval/2026-11-27-2`, update run 3): Low on the **first** answer, before any
     retry (now saved), so here the retry didn't lower it; the model started at Low. The 4th such miss in the saved
     scorecards (also 2026-11-24, 2026-11-24-3, 2026-11-25).
+    **Looked into (2026-11-28):** all three update runs of `2026-11-27-2` cited the same records
+    (HC-CMP-4471, the HC-FLOW 0920 and 0922 rows, HC-INC-99102); run 3 gave as its reason "a
+    single source type and a single time window", though the code found Medium supported. The
+    update prompt's time-windows section said only "Confidence still follows rule 5".
+    **Branch `i-am-m-e-confidence-consistency` (founder's approval for `src/prompts/pattern.js`
+    and `tests/patternPromptWindows.test.js`, 2026-11-28):** with several windows, the prompt now
+    says to assess source types within each window: two or more in any one window supports at
+    least Medium, even if other windows have only flow records; High needs that in at least two
+    windows. One new test; 547 pass. **Scored 2026-11-28 (`docs/eval/2026-11-28` and
+    `2026-11-28-2`, healthcare only, two 3-run scorings at once in the same worktree, on the
+    uncommitted change; the scorecards say `a932e98`, see their NOTE.md):** update **3 of 3** in
+    both, confidence Medium on every first answer (12 of 12 pattern answers), none below what
+    the records support. Citation agreement on the update 63% in both (100% before); update
+    retries 0.3 and 1.7 per run. Slower (about 900 to 1,100 s per run), as the two scorings
+    shared the model. Six update runs is still few; worth watching in the next scorecards.
 15. **Options step stops with no "Learn more" option (twice so far).** The options step asks for
     at least one option of type "Learn more"; in `2026-11-04-4` and `2026-11-24-4` (both
     healthcare update runs) the retry's answer had none, so the step stopped. Two in about 30
