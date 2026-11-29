@@ -9,13 +9,20 @@
 //      analysis re-run (the update goes in its history). Otherwise a new Thread is made.
 //   4. new incident/complaint records near an open Thread's windows also update it.
 //
+// After a decision (lifecycle.js, docs/specs/2026-11-29-thread-lifecycle.md) the model is not run
+// again: new occasions and nearby records are recorded on the Thread in code, so the drafts the
+// decision was based on stay as they were. Occasions of a pattern whose Thread was joined into
+// another are recorded on that other Thread. A new Thread about the same pattern as a Closed or
+// Not confirmed one is linked to it; nothing is reopened.
+//
 // Where files live is up to `io` (the app passes one that uses its data folder; tests pass
 // their own), so this logic can be tested without the app.
 
 import { flagReason as decideFlag } from "./recurrence.js";
 import { parseRecordFile, findTriggeredWindows, isQualitative, isFlow, time } from "./records.js";
 import { runPipeline } from "./pipeline.js";
-import { createThread, updateThread, isOpen } from "./threads.js";
+import { createThread, updateThread, isOpen, isDecided } from "./threads.js";
+import { patternKey, threadForPattern, recordOccasions, recordLaterRecords, earlierThread, linkToEarlier } from "./lifecycle.js";
 
 const TWO_HOURS = 2 * 60 * 60 * 1000;
 
@@ -29,7 +36,7 @@ const TWO_HOURS = 2 * 60 * 60 * 1000;
  * @returns {Promise<{ files, created, updated, errors }>}  Thread ids created/updated.
  */
 export async function checkForSignals({ io, rules, schemas, config, evidenceLibrary, ask, onProgress = () => {} }) {
-  const summary = { files: [], created: [], updated: [], errors: [], failedSteps: [] };
+  const summary = { files: [], created: [], updated: [], seenAgain: [], errors: [], failedSteps: [] };
   const names = await io.listIncoming();
   if (names.length === 0) return summary;
 
@@ -77,10 +84,20 @@ export async function checkForSignals({ io, rules, schemas, config, evidenceLibr
   }
   for (const newWindows of groups.values()) {
     const { domain, pattern_type, location } = newWindows[0];
-    const match = threads.find((t) => isOpen(t) && t.domain === domain && t.pattern_type === pattern_type && t.location === location);
+    const { thread: match, joined } = threadForPattern(threads, patternKey({ domain, pattern_type, location }));
     const files = filesOf(newWindows.flatMap((w) => w.flowRecords));
     try {
-      if (match) {
+      if (match && (joined || isDecided(match))) {
+        // Recorded in code, no model call: after a decision, or for a pattern joined into this Thread.
+        const added = recordOccasions(match, newWindows, {
+          files: [...files, ...filesOf(qualitativeFor(newWindows, newRecords))],
+          why: joined ? "joined" : "since_decision", from: joined?.id ?? null,
+        });
+        if (added) {
+          await io.saveThread(match);
+          summary.seenAgain.push(match.id);
+        }
+      } else if (match) {
         const windows = [...rebuildWindows(match, byId), ...newWindows];
         const { result, flagReason } = await run(windows);
         await io.saveThread(updateThread(match, result, { windows, files: [...files, ...filesOf(qualitativeFor(windows, newRecords))], flagReason }));
@@ -91,6 +108,11 @@ export async function checkForSignals({ io, rules, schemas, config, evidenceLibr
           windows: newWindows, files: [...files, ...filesOf(qualitativeFor(newWindows, newRecords))],
           existingIds: threads.map((t) => t.id), flagReason,
         });
+        const earlier = earlierThread(threads, patternKey(thread));
+        if (earlier) {
+          linkToEarlier(thread, earlier);
+          await io.saveThread(earlier);
+        }
         threads.push(thread);
         await io.saveThread(thread);
         summary.created.push(thread.id);
@@ -108,6 +130,14 @@ export async function checkForSignals({ io, rules, schemas, config, evidenceLibr
     const windows = rebuildWindows(thread, byId);
     const nearby = qualitativeFor(windows, newRecords);
     if (nearby.length === 0) continue;
+    if (isDecided(thread)) {
+      // After a decision: listed on the Thread, not analysed.
+      if (recordLaterRecords(thread, nearby, { files: filesOf(nearby) })) {
+        await io.saveThread(thread);
+        if (!summary.seenAgain.includes(thread.id)) summary.seenAgain.push(thread.id);
+      }
+      continue;
+    }
     try {
       const { result, flagReason } = await run(windows);
       await io.saveThread(updateThread(thread, result, { windows, files: filesOf(nearby), flagReason }));
