@@ -1,7 +1,7 @@
 # Scorecard tools: history report, saved exchanges, replay without the model
 
-Status: **built on the branch `i-am-m-e-scorecard-tools`** (the brief calls it `scorecard-tools`; the
-app adds the `i-am-m-e-` prefix on its own). Draft pull request, not merged. Nothing here calls
+Status: **built on the branch `scorecard-tools`**, cut from the latest main (`ebcf573`). Draft pull
+request, not merged. Nothing here calls
 the local model, and nothing under `src/`, `data/`, `docs/eval/`, `vite.config.js` or the existing
 tests was changed.
 
@@ -71,7 +71,9 @@ Add `--out <folder>` to write somewhere else (for a scratch try-out).
   in the table and in each run's section.
 
 Each run is "same result" or lists what differs: the final answers, hard and soft checks, confidence,
-the leading option, cited records and the wording check's findings. A stage that stopped with an
+the leading option, cited records and the wording check's findings. A check that only the saved run
+has, or only the replay has (because the scoring changed since, or the replay stopped early), is
+listed under that run as a difference, with whether it passed. A stage that stopped with an
 error in an old run is **not replayed**, not guessed.
 
 **Trying a change to a check**
@@ -95,7 +97,7 @@ output is in `docs/eval-history/example-wording-check-off.md`.
 
 | Where | Runs that change | What changes |
 | --- | --- | --- |
-| 2026-11-04-3 to 2026-11-09 (6 scorecards) | 9 | With the check on, a role in the pressure map that its cited records don't mention is relabelled "Inferred" instead of "Observed" (the saved runs say "Observed"). With the check off, 8 of these 9 runs match what was saved at the time again; in the ninth (2026-11-04-3 healthcare run 1, update) the relabelling goes away but other differences stay. That rule is newer than these scorecards. |
+| 2026-11-04-3 to 2026-11-09 (6 scorecards) | 9 | With the check on, a role in the pressure map that its cited records don't mention is relabelled "Inferred" instead of "Observed" (the saved runs say "Observed"). With the check off, 7 of these 9 runs match what was saved at the time again. In 2026-11-04-3 energy run 1 the only difference left is a check today's scoring has and that scorecard didn't ("counter-evidence cited as support"; it passes). In 2026-11-04-3 healthcare run 1 (update) the relabelling goes away but other differences stay. That rule is newer than these scorecards. |
 | 2026-11-25-2 to 2026-11-28-2 (6 scorecards) | 25 | The "states a cause as fact" and "one record written up as many" flags drop to 0 in every one of them (for example 4 flags to 0 in 2026-11-25-2 healthcare run 1). The answers themselves don't change: these flags are shown, not removed. |
 
 One of the 9 is the compliment: in 2026-11-04-4 healthcare run 3 (update), today's code removes
@@ -156,7 +158,11 @@ Choices I made for you. Each is easy to change.
    error in an old run are "not replayed", never guessed.
 6. **Approximate replay only compares what the final answers decide.** Not the log, the retries or
    the adjustments, because those can't be reproduced from final answers. Where an old scorecard
-   didn't save the wording check's results, that is shown as a note, not as a difference.
+   didn't save the wording check's results, that is a folder note ("not recorded"), not a
+   difference. In an exact replay, wording-check results that only the replay has are a difference.
+   A check that only one side has is always a difference of that run, in both kinds of replay,
+   listed with whether it passed. That is why 2026-11-04-4 energy runs 1 and 2 "differ": today's
+   scoring has the "counter-evidence cited as support" check, that scorecard didn't, and it passes.
 7. **Extras beyond the brief**, all inside the files you allowed: `--out`, `--compare` and
    `replay-changes.md` (needed to try a change in minutes); `stage` and `error` in each exchange;
    `docs/eval-history/example-wording-check-off.md`.
@@ -169,8 +175,11 @@ Choices I made for you. Each is easy to change.
 10. **The web-build test** runs the real vite transform when vite is installed and skips that part
     otherwise (GitHub Actions runs `npm test` without installing packages). The text check of the
     transform always runs.
-11. **Branch and commits.** Branch `i-am-m-e-scorecard-tools`. Commits use the same name and email as
-    `a932e98`. `docs/STATUS.md` is untouched: this file replaces it for this work.
+11. **Branch and commits.** The work is on GitHub as `scorecard-tools`, with its draft pull request.
+    The app keeps its own local name for the same branch (`i-am-m-e-scorecard-tools`). A first push
+    went to GitHub under that local name, with draft pull request #16; I closed #16 without merging
+    and deleted that copy of the branch, so `scorecard-tools` is the only one. Commits use the same
+    name and email as `a932e98`. `docs/STATUS.md` is untouched: this file replaces it for this work.
 
 ## Not sure
 
@@ -178,10 +187,11 @@ Choices I made for you. Each is easy to change.
   path is tested only on runs made with the model stood in for. The first real scorecard after this
   is merged will be the first true test; expect to look at the first exact replay by hand. Likewise,
   saving the exchanges has only been run with a stand-in model, not with Ollama.
-- **Approximate replay is not the same as what happened.** Of the 134 stages it can replay, 103
-  give the same result and 31 differ (63 of 90 runs the same, 25 differ, 2 not replayed). For 8
-  of the 25 I can show the cause (the worked example: wording-check rules added after those
-  scorecards). For the rest I haven't checked: assume "today's code differs from the code at the
+- **Approximate replay is not the same as what happened.** Of the 134 stages it can replay, 101
+  give the same result and 33 differ (61 of 90 runs the same, 27 differ, 2 not replayed). For 10
+  of the 27 I can show the cause: 8 are wording-check rules added after those scorecards (the
+  worked example), and 2 differ only by a check today's scoring has that the scorecard didn't (it
+  passes). For the rest I haven't checked: assume "today's code differs from the code at the
   time", not "something is broken".
 - **5 stages turn into errors in an approximate replay** (2026-11-04-6 healthcare run 2 update,
   2026-11-05-3 healthcare run 2, 2026-11-10 healthcare run 1 update, 2026-11-24-2 healthcare run 3,
