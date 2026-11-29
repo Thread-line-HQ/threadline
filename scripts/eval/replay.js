@@ -39,12 +39,13 @@ export function loadInputs() {
   return { answerKey: loadAnswerKey(), base: { rules: loadRules(), schemas: loadSchemas(), evidenceLibrary: loadEvidenceLibrary() } };
 }
 
-/** The same settings the scorecard ran with (model and numbers-by-reference from its settings.json). */
+/** Restore the model and experiment switches recorded in the scorecard's settings.json. */
 function configFor(settings) {
   return {
     ...SIGNALS_CONFIG,
     model: settings.model ?? SIGNALS_CONFIG.model,
     numbersByReference: settings.numbers_by_reference ?? SIGNALS_CONFIG.numbersByReference,
+    codeReviewCard: settings.code_review_card ?? SIGNALS_CONFIG.codeReviewCard,
   };
 }
 
