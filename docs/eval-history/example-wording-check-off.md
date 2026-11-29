@@ -45,9 +45,7 @@ Below, "before" lines are in the replay with the check on and not in the replay 
 
 ## 2026-11-04-3, energy run 1
 
-- before: energy: differs
 - before: energy: Final answers: analysis.pressure_map[1].trust_label: "Observed" → "Inferred"
-- now: energy: same result
 
 ## 2026-11-04-3, healthcare run 1
 

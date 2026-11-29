@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { runEvaluation } from "../scripts/evaluate.js";
 import { compareWithEarlier, renderComparison, renderFolder, replayFolder, replayFolders, resolveFolder } from "../scripts/eval/replay.js";
 import { listScorecardFolders, readScorecardFolder } from "../scripts/eval/scorecardFiles.js";
+import { compareStage } from "../scripts/eval/replayDiff.js";
 import { ROOT, fixtureSteps, replayAsk } from "./helpers.js";
 
 const pack = () => { const s = fixtureSteps("rooming", 0); return [s.pattern, s.analysis, s.options, s.card]; };
@@ -33,6 +34,12 @@ const changeExchanges = (dir, change) => {
   const file = join(dir, "runs", "healthcare-1.json");
   const record = JSON.parse(readFileSync(file, "utf8"));
   change(record.exchanges);
+  writeFileSync(file, JSON.stringify(record, null, 2));
+};
+const changeSavedStage = (dir, change) => {
+  const file = join(dir, "runs", "healthcare-1.json");
+  const record = JSON.parse(readFileSync(file, "utf8"));
+  change(record.stages[0]);
   writeFileSync(file, JSON.stringify(record, null, 2));
 };
 const replayed = (dir) => replayFolder(readScorecardFolder(dir));
@@ -93,6 +100,50 @@ test("an exact replay says so when the code asks the model more often than the r
   const replay = await replayed(dir);
   assert.equal(statuses(replay)[0], "differs");
   assert.match(replay.runs[0].stages[0].differences.join("\n"), /asked the model 4 time\(s\) this stage; the saved run has only 3/);
+});
+
+test("an exact replay shows a check only the replay has as a difference of that run, not a folder note", async () => {
+  const dir = await scorecard(good());
+  let removed;
+  changeSavedStage(dir, (stage) => { removed = stage.hard.pop(); }); // as if the check came after the scorecard
+  const replay = await replayed(dir);
+  assert.deepEqual(statuses(replay), ["differs", "same"]);
+  const lines = replay.runs[0].stages[0].differences.join("\n");
+  assert.ok(lines.includes(`Checks in the replay that the saved run didn't have: hard check ${removed.id} (passed)`), lines);
+  const md = renderFolder(replay);
+  assert.match(md, /\| healthcare run 1 \| exact replay \| differs \(healthcare\) \|/);
+  assert.doesNotMatch(md, /Notes for this folder/);
+});
+
+test("an exact replay shows a check only the saved run has as a difference of that run", async () => {
+  const dir = await scorecard(good());
+  changeSavedStage(dir, (stage) => { stage.soft.push({ id: "an_older_check", pass: false, detail: "Synthetic." }); });
+  const replay = await replayed(dir);
+  assert.deepEqual(statuses(replay), ["differs", "same"]);
+  assert.match(replay.runs[0].stages[0].differences.join("\n"), /Checks the saved run had that the replay doesn't: soft check an_older_check \(failed\)/);
+  assert.match(renderFolder(replay), /0 of 1 run give the same result; 1 differ/);
+});
+
+test("a new check that fails is a difference, and so is the change in hard checks passed", () => {
+  const ok = { id: "no_step_errors", pass: true };
+  const { differences, notes } = compareStage({
+    mode: "exact",
+    saved: { passed: true, hard: [ok], soft: [], meaning: null },
+    replayed: { passed: false, hard: [ok, { id: "a_new_check", pass: false }], soft: [], meaning: null },
+  });
+  assert.deepEqual(notes, []);
+  assert.ok(differences.includes("Checks in the replay that the saved run didn't have: hard check a_new_check (failed)"), differences.join("\n"));
+  assert.ok(differences.includes("Hard checks passed: true → false"), differences.join("\n"));
+});
+
+test("an exact replay shows wording-check findings the saved run didn't record as a difference", () => {
+  const { differences, notes } = compareStage({
+    mode: "exact",
+    saved: { passed: true, hard: [], soft: [], meaning: null },
+    replayed: { passed: true, hard: [], soft: [], meaning: { causes: 1 } },
+  });
+  assert.deepEqual(notes, []);
+  assert.match(differences.join("\n"), /^Wording check: meaning/m);
 });
 
 test("an older run, saved without exchanges, is replayed from its final answers and is labelled approximate everywhere", async () => {

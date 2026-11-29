@@ -48,14 +48,17 @@ const onlyIn = (a, b) => { const rest = [...b]; return a.filter((x) => { const i
 const setOnlyIn = (a, b) => a.filter((x) => !b.includes(x));
 const passWord = (p) => (p ? "passed" : "failed");
 
-/** The checks of the saved stage and the replayed one, by id: changed results, and checks only one side has. */
+/**
+ * The checks of the saved stage and the replayed one, by id: changed results, and checks only one
+ * side has (each with its result, so a new check that fails is seen).
+ */
 function checkDiff(kind, saved, replay) {
   const s = new Map((saved ?? []).map((c) => [c.id, c]));
   const r = new Map((replay ?? []).map((c) => [c.id, c]));
   const changed = [];
   for (const [id, c] of s) if (r.has(id) && r.get(id).pass !== c.pass) changed.push(`${kind} check ${id}: ${passWord(c.pass)} → ${passWord(r.get(id).pass)}`);
-  const added = [...r.keys()].filter((id) => !s.has(id));
-  const gone = [...s.keys()].filter((id) => !r.has(id));
+  const added = [...r.values()].filter((c) => !s.has(c.id)).map((c) => `${kind} check ${c.id} (${passWord(c.pass)})`);
+  const gone = [...s.values()].filter((c) => !r.has(c.id)).map((c) => `${kind} check ${c.id} (${passWord(c.pass)})`);
   return { changed, added, gone };
 }
 
@@ -65,7 +68,7 @@ function checkDiff(kind, saved, replay) {
  *  - approximate: only what the final answers decide. The saved log, retries and adjustments
  *    describe the first answers, which an older run did not keep, so they can't be compared.
  * Returns { differences: string[], notes: string[] }. A check that exists on only one side is a
- * note, not a difference: the scoring was changed after that scorecard was made.
+ * difference of that run: the result the scoring gives now is not the result that was saved.
  */
 export function compareStage({ mode, saved, savedEntry, replayed, replayedEntry }) {
   const exact = mode === "exact";
@@ -90,10 +93,13 @@ export function compareStage({ mode, saved, savedEntry, replayed, replayedEntry 
   differences.push(...hard.changed, ...soft.changed);
   const added = [...hard.added, ...soft.added];
   const gone = [...hard.gone, ...soft.gone];
-  if (added.length) notes.push(`Checks the scoring has now that this scorecard didn't: ${added.join(", ")}.`);
-  if (gone.length) notes.push(`Checks this scorecard had that the scoring no longer has: ${gone.join(", ")}.`);
+  if (added.length) differences.push(`Checks in the replay that the saved run didn't have: ${added.join(", ")}`);
+  if (gone.length) {
+    const why = replayed.error && !saved.error ? " (the replay stopped with an error before these checks)" : "";
+    differences.push(`Checks the saved run had that the replay doesn't: ${gone.join(", ")}${why}`);
+  }
 
-  if (saved.passed !== replayed.passed && !hard.changed.length && !soft.changed.length && !added.length && !gone.length) {
+  if (saved.passed !== replayed.passed && !hard.changed.length) {
     differences.push(`Hard checks passed: ${saved.passed} → ${replayed.passed}`);
   }
   if ((saved.confidence ?? null) !== (replayed.confidence ?? null)) differences.push(`Confidence: ${short(saved.confidence ?? null)} → ${short(replayed.confidence ?? null)}`);
@@ -110,9 +116,10 @@ export function compareStage({ mode, saved, savedEntry, replayed, replayedEntry 
   // The wording check's findings come from the final answers, so they can be compared in both
   // modes. An older scorecard saved none (the check came later). In an approximate replay only the
   // sentences flagged and kept can be compared: what was asked of the first answers, and what was
-  // removed or relabelled after a retry, belongs to answers that were not saved.
-  if (saved.meaning == null) {
-    if (replayed.meaning != null) notes.push("The wording check's findings were not saved with this scorecard (the check came later), so they are not compared.");
+  // removed or relabelled after a retry, belongs to answers that were not saved. In an exact replay
+  // the run file is newer than the wording check, so findings only the replay has are a difference.
+  if (saved.meaning == null && !exact) {
+    if (replayed.meaning != null) notes.push("The wording check's findings: not recorded in this scorecard (the check came later), so they are not compared.");
   } else {
     const pick = (m) => (exact ? m : { causes: m?.causes ?? null, one_as_many: m?.one_as_many ?? null });
     const meaning = deepDiff(clean(pick(saved.meaning)), clean(pick(replayed.meaning)), "meaning");
