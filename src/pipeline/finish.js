@@ -1,7 +1,10 @@
 // finish.js — the two closing parts of a run. Both are code only and run quietly (no progress
 // line, no retry): they flag what the wording claims, and fill in the numbers that were checked
-// by reference. Moved here unchanged from the end of the old runPipeline.
+// by reference. Moved here unchanged from the end of the old runPipeline, including the second
+// check of a code-built card that the code review card change (#19) added after the references
+// are filled in.
 
+import { checkStepOutput } from "../llm.js";
 import { causesStatedAsFact, oneAsMany } from "../wording.js";
 import { resolveReferences } from "../verify.js";
 import { VIGNETTE_PARTS } from "./textChecks.js";
@@ -41,7 +44,7 @@ export function wordingFlagsStep(ctx) {
 // Numbers by reference: every check above ran on the references; now fill them in with the
 // records' real values, so people read "90 minutes", "96%", "15:30".
 export function referencesStep(ctx) {
-  const { pattern, analysis, evidence, options, card, byId, byReference, verification, note } = ctx;
+  const { pattern, analysis, evidence, options, card, cardStep, byId, byReference, config, log, verification, note } = ctx;
   return {
     name: "references",
     announce: false,
@@ -49,6 +52,12 @@ export function referencesStep(ctx) {
       let steps = { pattern, analysis, evidence, options, card };
       if (byReference) {
         const { value, resolved, unresolved } = resolveReferences({ pattern, analysis, options, card }, byId);
+        // Reference expansion can add words. Check the actual displayed card too.
+        if (config.codeReviewCard) {
+          const checked = checkStepOutput({ ...cardStep, output: value.card, verify: (o) => cardStep.verify(o, false) });
+          value.card = checked.output;
+          log.push(...checked.log);
+        }
         steps = { ...value, evidence };
         verification.references = { resolved, unresolved };
         if (unresolved) note("references", `${unresolved} reference(s) couldn't be filled in and show as "[figure not found]"`);

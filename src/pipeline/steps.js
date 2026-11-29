@@ -5,7 +5,8 @@
 //   analysis.js    Prompt 2: the system analysis                   (asks the model)
 //   evidence.js    evidence selection                              (code only)
 //   options.js     Prompt 3: options and a recommendation          (asks the model)
-//   reviewCard.js  Prompt 4: the front-line review card            (asks the model)
+//   reviewCard.js  Prompt 4: the front-line review card            (asks the model; or built in code
+//                                                                   when config.codeReviewCard is on)
 //   finish.js      the wording flags, then the numbers by reference (code only, quiet)
 //
 // Each entry is a function: given one run's context (context.js), it returns that step's

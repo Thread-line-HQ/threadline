@@ -13,7 +13,8 @@
 //   verify(answer)  the checks against the records: a problem sends the answer back once; one
 //                 still there after the retry is removed, replaced or accepted, and logged
 //   retry         the retry rule, in plain words
-//   run()         a step that doesn't ask the model does its work here instead
+//   run()         a step that doesn't ask the model does its work here instead (the review card
+//                 has one only when it is built in code: config.codeReviewCard)
 //   before()      anything to do just before the step
 //   after(answer) corrects the kept answer in code and returns what is handed on to the later
 //                 steps (they read it from the context)

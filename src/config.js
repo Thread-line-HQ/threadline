@@ -42,6 +42,9 @@ export const SIGNALS_CONFIG = {
   // that code checks and then fills in. OFF by default, to compare on the scorecard first
   // (npm run eval -- --by-reference).
   numbersByReference: false,
+  // Build the review card in code, using the same checks. Compare on the scorecard
+  // before changing the default (npm run eval -- --code-review-card).
+  codeReviewCard: false,
   learnMoreWords: [
     "track", "review", "observe", "watch", "ask", "huddle", "debrief", "gather", "collect", "measure",
     "count", "map", "walk through", "shadow", "survey", "interview", "listen", "check in", "look into",
