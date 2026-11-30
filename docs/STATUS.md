@@ -41,7 +41,7 @@ founder's decision after one update step error (issue 15).
 | #20 `thread-lifecycle` | Thread lifecycle (`docs/specs/2026-11-29-thread-lifecycle.md`): after a decision, what's found is listed ("found since the decision"), then the Thread is analysed again, keeping the run the decision was made on; flagged when the new records show a safety-relevant condition (within the daily cap of 3); a new Thread about a closed pattern links to it; "waiting too long" (7 days); a manager can join a Thread into another as the same pattern, and undo it; "Doesn't match what I see" only in Under review; a test of every status × action × permission kind. Founder's decisions and go-ahead; not hand-tested in the Mac app | `d69353f` |
 | #22 `rules-version-and-safety` | Rules versions and safety: each domain's rules have a version and each run records it; shipped rules always reach the Mac app; the Thread page and Map take the safety mark from the run; a negated sentence is no longer a safety hit, but is shown on Full detail. Founder's approval and go-ahead (described below) | `5307d47` |
 
-697 tests pass on `main` (after #22); web and Mac builds pass; same-behaviour check: no difference before #22 (not run after #22; its baseline will show the two new run fields, see below).
+697 tests pass on `main` (after #22); web and Mac builds pass; same-behaviour check: no difference (baseline captured again after #22: only the two new run fields were added).
 
 **Scorecard on `main` after these merges** (`docs/eval/2026-11-29`, code `41a79f0`, 3 runs per
 pack, review card in code off): **all 9 runs pass every hard check**; confidence Medium in all 9
@@ -99,8 +99,10 @@ energy and update pass, healthcare failed one hard check (confidence Low; the fi
 the model was identical to the three passing runs on `main`, so model variation, as in issue
 14); `docs/eval/2026-11-29-4` (healthcare, 3 runs): **6 of 6 pass** (healthcare and update),
 update citation agreement 58% (85% on `2026-11-29`; one run cited one flow row per window).
-Not run: the same-behaviour check (`scripts/same-behaviour.js`); its saved baseline will show the
-two new meta fields as differences until it is captured again (needs approval).
+Same-behaviour check (`scripts/same-behaviour.js`): its baseline was captured again after the merge
+(founder's approval, 2026-11-29). The only differences were the two new meta fields
+(`rules_version`, `safety_conditions_negated`) in each of the 16 cases; with them taken out,
+nothing else differed.
 
 **Branch `design/update` (2026-11-27), merged 2026-11-27 (founder's go-ahead after review in the
 Mac app; merge commit `3c3a5f6`; 546 tests pass, web and Mac builds pass).** The approved concept walkthrough's design, in four commits, one per
