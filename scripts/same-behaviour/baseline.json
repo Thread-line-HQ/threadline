@@ -996,6 +996,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -1120,6 +1121,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -2346,6 +2348,7 @@
           "domain": "Energy",
           "pattern_type": "Permit issuance during inspector backlog",
           "location": "Synthetic Site B",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T07:00",
@@ -2450,6 +2453,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -3697,6 +3701,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -3810,6 +3815,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -4941,6 +4947,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -5065,6 +5072,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -6107,6 +6115,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -6238,6 +6247,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -7507,6 +7517,7 @@
           "domain": "Energy",
           "pattern_type": "Permit issuance during inspector backlog",
           "location": "Synthetic Site B",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T07:00",
@@ -7611,6 +7622,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -9355,6 +9367,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -9470,6 +9483,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -10466,6 +10480,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -10579,6 +10594,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -11402,6 +11418,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -11542,6 +11559,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -12537,6 +12555,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -12746,6 +12765,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -13780,6 +13800,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -13916,6 +13937,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -14950,6 +14972,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -15091,6 +15114,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -16207,6 +16231,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -16331,6 +16356,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -18266,6 +18292,7 @@
           "domain": "Energy",
           "pattern_type": "Permit issuance during inspector backlog",
           "location": "Synthetic Site B",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T07:00",
@@ -18370,6 +18397,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": false
         }
       }
@@ -19613,6 +19641,7 @@
           "domain": "Energy",
           "pattern_type": "Permit issuance during inspector backlog",
           "location": "Synthetic Site B",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T07:00",
@@ -19723,6 +19752,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
@@ -20768,6 +20798,7 @@
           "domain": "Healthcare",
           "pattern_type": "Rooming during slow physician pace",
           "location": "Synthetic UCC A",
+          "rules_version": "2026-11-29",
           "windows": [
             {
               "start": "2026-09-20T15:00",
@@ -20899,6 +20930,7 @@
               ]
             }
           ],
+          "safety_conditions_negated": [],
           "placeholder_evidence": true
         }
       }
