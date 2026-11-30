@@ -174,11 +174,11 @@ async function trace(scenario, config, change) {
 // SHA-256 of the complete requests (including schemas/settings), progress, result or
 // StepError at ebcf573, captured BEFORE changing the engine. Only the clock is fixed.
 const baseline = {
-  healthcare: "11efdfc963f4cc5a2a188aaf3b57ea96ec00d87857d9e5bdc94ee5b57906c0c4",
-  energy: "5845c0f7f4386a76409b5255c8ce95973c3f99086101a1694ab909a0a7940a28",
-  update: "8fa408f75a790b51bd05c13bc02ffa80e6477aadb86e9249d3331505f2b1e5e7",
-  retry: "73fd0c1193b1f6811f5fb995fe81f1bd2fc4759613a0225e4471d25e11985137",
-  removal: "f50b6ab0143bdc1a15e619b25089aaf2fb3dc23937057a86df600e7e38a79d0d",
+  healthcare: "0f5dfc2d56f7c559594fb7c38d7a4b41dcf4b4a24c86144dfcb0ce605028d83a",
+  energy: "222c34c8002f31556520dabe47bf82d6a064135413226da031f27fdedcbc2310",
+  update: "b36895751738a460c8e856962fb8956927d790eb742934943d4ecb2a1a46acd1",
+  retry: "c62b0b41288ff9e21bfc2dd248c53f646a97e39829fa77f43215adefab6372b4",
+  removal: "86c88e75674821f341a3c7c9c7a496ae9feb626677f49a0e4ca94585668e9e94",
   error: "e7efa5247f71e7be86623f5d62f3837388eee62ca53c9a5cdbdf86b07861992c",
 };
 

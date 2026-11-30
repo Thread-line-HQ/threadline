@@ -338,3 +338,15 @@ export function rulesVersionText(run) {
   if (version === null || version === "") return "House rules version: none (this domain's rules have no version)";
   return `House rules version ${version}`;
 }
+
+/**
+ * Safety-relevant conditions a record mentions only negated ("work was not started before
+ * zero-energy verification"), for the Full detail part. They never count toward the safety
+ * label or a flag; they are shown so nothing is dropped silently. "" when there are none
+ * (or the run is from before they were recorded).
+ */
+export function negatedMentionsText(run) {
+  const negated = run?.meta?.safety_conditions_negated ?? [];
+  if (negated.length === 0) return "";
+  return `Mentioned but negated in the record: ${negated.map((c) => `${c.label} (${(c.source_ids ?? []).join(", ")})`).join("; ")}`;
+}

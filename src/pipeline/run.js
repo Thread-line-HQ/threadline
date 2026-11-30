@@ -40,6 +40,9 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
   const ctx = makeContext({ windows, records, rules, evidenceLibrary, schemas, config, ask, onStep });
   await runSteps(ctx, STEPS);
   const { domain, pattern_type, location, flowRecords, qualitativeRecords, allIds, pack, verification, meaning, evidence, options, log, steps } = ctx;
+  // Safety-relevant conditions code found in the records; a record that only mentions one negated
+  // ("work was not started before zero-energy verification") is kept apart and never counts.
+  const safety = safetyConditionsIn([...flowRecords, ...qualitativeRecords], pack, { withNegated: true });
   return {
     steps,
     log,
@@ -51,7 +54,8 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
       source_ids: [...allIds],
       verification,
       meaning,
-      safety_conditions: safetyConditionsIn([...flowRecords, ...qualitativeRecords], pack),
+      safety_conditions: safety.hits,
+      safety_conditions_negated: safety.negated,
       placeholder_evidence: evidence.some((e) => e.synthetic_placeholder) &&
         options.options.some((o) => o.evidence_ids.some((id) => evidence.find((e) => e.evidence_id === id)?.synthetic_placeholder)),
     },

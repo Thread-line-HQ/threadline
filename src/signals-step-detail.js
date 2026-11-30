@@ -4,7 +4,7 @@
 import { current } from "./threads.js";
 import { plainTimes } from "./signalsFormat.js";
 import { evidenceLines } from "./evidenceView.js";
-import { historySummary, rulesVersionText } from "./signalsData.js";
+import { historySummary, rulesVersionText, negatedMentionsText } from "./signalsData.js";
 import { text, list, trustChip, sourceIds, plural, shortWhen } from "./signals-helpers.js";
 import { kindHere } from "./signals-setup.js";
 import { renderCard } from "./signals-step-happened.js";
@@ -88,7 +88,10 @@ export function detailSection(thread) {
   }
   // Which house rules (thresholds, safety conditions) judged the latest run.
   const version = text("p", "brief-small tp-rules-version", rulesVersionText(run));
-  return section("tp-full-detail", "", "", ...rows, version);
+  // Safety conditions a record mentions only negated: listed, never counted toward the label or a flag.
+  const negated = negatedMentionsText(run);
+  const negatedLine = negated ? text("p", "brief-small tp-negated-mentions", negated) : null;
+  return section("tp-full-detail", "", "", ...rows, negatedLine, version);
 }
 
 function validationStatus(thread) {
