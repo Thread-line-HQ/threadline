@@ -165,25 +165,94 @@ export function policiesFor(domain, location, records) {
 /**
  * Which of the domain's safety-relevant conditions show up in these records?
  * A condition is either a metric threshold (checked on flow records) or groups of
- * words that must all appear (one word from each group) in a record's text.
- * @returns {Array<{id, label, source_ids}>}
+ * words that must all appear (one word from each group) in one sentence of a record's text
+ * (see textDescribes). A sentence that only mentions the condition negated ("work was not
+ * started before zero-energy verification") is not a hit; with { withNegated: true } those
+ * records are returned too, so a screen can show them, but they never count as a hit.
+ * @returns {Array<{id, label, source_ids}>}  The hits; with { withNegated: true },
+ *          { hits, negated }, both in that shape.
  */
-export function safetyConditionsIn(records, pack) {
+export function safetyConditionsIn(records, pack, { withNegated = false } = {}) {
   const hits = [];
+  const negated = [];
   for (const condition of pack.safety_relevant_conditions ?? []) {
-    const matching = records.filter((r) => {
-      if (condition.metric) return conditionHolds(r, condition);
-      return textDescribes(`${r.title ?? ""} ${r.text ?? ""}`, condition);
-    });
+    const matching = [];
+    const negatedOnly = [];
+    for (const r of records) {
+      if (condition.metric) {
+        if (conditionHolds(r, condition)) matching.push(r);
+        continue;
+      }
+      // Title and text on separate lines, so each is its own sentence.
+      const found = sentenceMatch(`${r.title ?? ""}\n${r.text ?? ""}`, condition);
+      if (found === "hit") matching.push(r);
+      else if (found === "negated") negatedOnly.push(r);
+    }
     if (matching.length > 0) hits.push({ id: condition.id, label: condition.label, source_ids: matching.map((r) => r.source_id) });
+    if (negatedOnly.length > 0) negated.push({ id: condition.id, label: condition.label, source_ids: negatedOnly.map((r) => r.source_id) });
   }
-  return hits;
+  return withNegated ? { hits, negated } : hits;
 }
 
-/** Does this text use one word from each of the condition's word groups? (Words, not meaning.) */
+/**
+ * Does this wording mention the condition? One word from each of its word groups, all in the same
+ * sentence (see sentenceMatch). Words, not meaning. Used for the model's own wording
+ * (safetyConditionsClaimedBy), where a negated mention still counts: "Work was not started before
+ * zero-energy verification" is about the condition, so the record it cites must describe it. That
+ * keeps a good-catch report out of support (founder's decision, 2026-11-05; tests/pipeline.test.js,
+ * the two "known limit" tests). Records are judged by safetyConditionsIn, where it doesn't count.
+ */
 function textDescribes(text, condition) {
-  const lower = text.toLowerCase();
-  return (condition.text_groups ?? []).every((group) => group.some((w) => lower.includes(w.toLowerCase())));
+  return sentenceMatch(text, condition) !== null;
+}
+
+// A negation word: "not", "no", "never", "without", "cannot", and "n't" forms ("wasn't", "didn't").
+const isNegation = (word) => /^(not|no|never|without|cannot)$/.test(word) || /n['’]t$/.test(word);
+const NEGATION_REACH = 3; // words before a matched word
+// Words (letters and digits, with ' or - inside, as in "didn't" and "zero-energy").
+const WORDS = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
+
+/**
+ * How the text mentions a word-based condition: "hit", "negated" or null.
+ *  - Sentence by sentence (split at . ! ? followed by a space, and at line breaks): all the
+ *    condition's word groups must match in the same sentence.
+ *  - A matched word is negated when a negation word comes within three words before it, unless
+ *    that negation is itself part of the condition's own words ("no available", "no monitored").
+ *    The three words don't reach back past a comma, semicolon, colon or dash, so "No injuries;
+ *    crew started work before zero-energy verification" is still a hit.
+ *  - A group counts when one of its matches isn't negated. A sentence where every group counts
+ *    is a hit. One where every group matched but some only negated is a negated mention.
+ * When in doubt this keeps the flag: any sentence that is a hit makes the whole text a hit.
+ */
+function sentenceMatch(text, condition) {
+  const groups = (condition.text_groups ?? []).map((g) => g.map((w) => String(w).toLowerCase()).filter(Boolean));
+  if (groups.length === 0) return null;
+  let negated = false;
+  for (const sentence of String(text ?? "").toLowerCase().split(/(?<=[.!?])\s+|\n+/)) {
+    // Where each group's words appear in this sentence: [start, end] of each match.
+    const found = groups.map((group) => group.flatMap((w) => placesOf(sentence, w)));
+    if (found.some((places) => places.length === 0)) continue;
+    const ownWords = found.flat();
+    const negatedAt = ([at]) => {
+      // The words just before the match, not reaching back past , ; : or a dash.
+      const before = sentence.slice(0, at).split(/[,;:\u2013\u2014]|\s-\s/).at(-1);
+      const start = at - before.length;
+      return [...before.matchAll(WORDS)].slice(-NEGATION_REACH).some((m) => {
+        const [a, b] = [start + m.index, start + m.index + m[0].length];
+        return isNegation(m[0]) && !ownWords.some(([s, e]) => s <= a && b <= e);
+      });
+    };
+    if (found.every((places) => places.some((p) => !negatedAt(p)))) return "hit";
+    negated = true;
+  }
+  return negated ? "negated" : null;
+}
+
+// Every place a word appears in the text, as [start, end].
+function placesOf(text, word) {
+  const places = [];
+  for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) places.push([at, at + word.length]);
+  return places;
 }
 
 /**

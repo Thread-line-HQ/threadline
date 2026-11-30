@@ -10,10 +10,10 @@
 //
 // Plain code, no AI, no drawing: signals-ui.js draws what these return.
 
-import { isFlow, isPolicy, isQualitative, fieldName, policiesFor, safetyConditionsIn, SOURCE_TYPE_NAMES } from "./records.js";
+import { isFlow, isPolicy, isQualitative, fieldName, policiesFor, SOURCE_TYPE_NAMES } from "./records.js";
 import { current, activeCorrections } from "./threads.js";
 import { whenText, trustKind } from "./signalsFormat.js";
-import { metricsOf, triggerConditions, holds, recordsThatDontFit, markOf, dayOfAction } from "./signalsData.js";
+import { metricsOf, triggerConditions, holds, recordsThatDontFit, markOf, dayOfAction, safetyMarkOf } from "./signalsData.js";
 
 const HOUR = 60 * 60 * 1000;
 const HOURS_AROUND = 2;   // hours shown before and after a window (the engine looks this far for nearby records)
@@ -104,7 +104,7 @@ export function timelineData(thread, records, rules, now = new Date(), { origina
         key: r.source_id, at: at(r), row: 0, relation,
         title: r.title ?? capital(kindOf(r)), text: r.text ?? "", time: clockText(timeOf(r)),
         note: relation === "cited" ? r.source_id : relation === "not-fit" ? "Not counted as support" : "Not cited in the draft",
-        safety: safetyConditionsIn([r], pack).length > 0, source_ids: [r.source_id],
+        safety: safetyMarkOf(thread, r, pack), source_ids: [r.source_id],
         mark: markOf(thread, r.source_id, now, { original }),
       };
     };
