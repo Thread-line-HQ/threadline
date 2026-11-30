@@ -35,7 +35,7 @@ founder's decision after one update step error (issue 15).
 | #14 `i-am-m-e-confidence-consistency` | Update prompt: confidence across time windows (issue 14) | `ebcf573` |
 | #15 `i-am-m-e-agentic-design-spec` | Design study: a smaller, more dependable Signals pipeline (`docs/specs/2026-11-29-agentic-design.md`). Recommends building the review card in code first | `8ff1da9` |
 | #17 `scorecard-tools` | Scorecard history report, full saving of what the model is sent and answers, replay without the model (`docs/specs/2026-11-29-scorecard-tools.md`) | `e3a4288` |
-| #19 `i-am-m-e-agentic-code-card` | The review card built in code, behind a switch, **off** (`codeReviewCard`; `npm run eval -- --code-review-card`). Not scored yet | `4bb03ae` |
+| #19 `i-am-m-e-agentic-code-card` | The review card built in code, behind a switch, **off** (`codeReviewCard`; `npm run eval -- --code-review-card`). Scored 2026-11-29 (`docs/eval/2026-11-29-2`): 9 of 9 pass. **Kept off** (founder, 2026-11-29) | `4bb03ae` |
 | #18 `i-am-m-e-architecture-tidy` | `src/pipeline.js`, `src/signals-ui.js` and `src/app.js` split into one file per step or part, nothing changed: same-behaviour check identical, every moved function found word for word, 12 web screens and 22 Mac-app page states identical (`docs/specs/2026-11-29-architecture-tidy.md`). Founder's go-ahead | `a180677` |
 | #21 `vite-guard-folders` | The web build's guard now refuses files inside `src/prompts/` and `src/schemas/` (found while checking #18: the paths lost their final "/", so the guard never matched them; nothing had leaked). A planted import of each is now refused. Founder's approval | `1ab3b57` |
 | #20 `thread-lifecycle` | Thread lifecycle (`docs/specs/2026-11-29-thread-lifecycle.md`): after a decision, what's found is listed ("found since the decision"), then the Thread is analysed again, keeping the run the decision was made on; flagged when the new records show a safety-relevant condition (within the daily cap of 3); a new Thread about a closed pattern links to it; "waiting too long" (7 days); a manager can join a Thread into another as the same pattern, and undo it; "Doesn't match what I see" only in Under review; a test of every status × action × permission kind. Founder's decisions and go-ahead; not hand-tested in the Mac app | `d69353f` |
@@ -53,6 +53,24 @@ more", fixed on the retry (issue 15). Energy: one finding removed as unverified 
 started before zero-energy verification" citing the good-catch record EN-INC-20260920-06), and
 that run did not name the record as not fitting (soft check); causes stated as fact 9 sentences
 in 3 of 3 energy runs (flagged, kept).
+
+**Second scorecard, review card in code on** (`docs/eval/2026-11-29-2`, `npm run eval --
+--code-review-card`, code `bfc0658`: the same engine as `41a79f0`, only the switch differs):
+**all 9 runs pass every hard check**; confidence Medium in all 9; review card wording verified in
+9 of 9; **no model call for the review card** (0 of 33 model calls, against 9 of 42 with the
+switch off). Average seconds per run 436 / 658 / 621 (healthcare / update / energy; switch off:
+514 / 615 / 782); update slower because of more retries (1.0 per run, against 0.7). Citation
+agreement 100% / 100% / 100% (off: 100 / 85 / 100); leading-option agreement 67% / 33% / 67%
+(off: 33 / 67 / 67); causes stated as fact 9 sentences (off: 17). The review card is the last
+step, so the differences in the earlier steps are run-to-run variation, not the switch. One
+update finding removed as unverified (run 2: the compliment HC-CMP-4475 cited for "waits over 60
+minutes", still wrong after the retry). **Founder's decision (2026-11-29): keep the switch off.** The code-built card says much less:
+"What was noticed" is only "a possible pattern at <location>", and "Why it may matter" is a
+fixed line pointing to the full findings, while the model's card names the pattern and why it
+may matter; the model's card passed its wording check in 9 of 9 runs with the switch off. Set
+aside for later: fill "What was noticed" in code from wording the checks already verified (the
+pattern's name and when it happens), then score again; worth it only if the model's card starts
+going wrong or analyses need to be faster. That would change an engine file (needs approval).
 
 **Branch `design/update` (2026-11-27), merged 2026-11-27 (founder's go-ahead after review in the
 Mac app; merge commit `3c3a5f6`; 546 tests pass, web and Mac builds pass).** The approved concept walkthrough's design, in four commits, one per
@@ -903,6 +921,6 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    ("leading to potential…") still counts as a cause stated as fact; no change.
 6. **2026-11-29, to do:** (a) ~~a full scorecard on `main` with the new confidence wording
    (#14)~~ done (`docs/eval/2026-11-29`, 9 of 9 pass), then one with the review card in code
-   (`--code-review-card`, #19), running; (b) ~~review of `thread-lifecycle`~~ merged (#20);
+   (`--code-review-card`, #19), ~~done~~ (`docs/eval/2026-11-29-2`, 9 of 9 pass; kept off, founder 2026-11-29); (b) ~~review of `thread-lifecycle`~~ merged (#20);
    (c) ~~the `vite.config.js` guard fix~~ merged (#21); (d) a hand click-through of the Mac app
    (rename, delete, dragging a link, "Check now", and the lifecycle parts on a decided Thread).
