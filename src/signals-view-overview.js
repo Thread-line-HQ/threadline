@@ -8,6 +8,7 @@ import {
   actionButton,
 } from "./signals-parts.js";
 import { overviewData } from "./signalsOverview.js";
+import { lifecycleOverview } from "./signals-lifecycle-text.js";
 import { trendChart, trendFromChart } from "./trendChart.js";
 import { sigState } from "./signals-state.js";
 import { $, text, readJsonSetting, saveSetting } from "./signals-helpers.js";
@@ -152,6 +153,15 @@ export function renderOverview() {
     const row = document.createElement("div");
     row.className = "ov-follow-row";
     row.append(text("span", "", f.label), text("span", "ov-follow-value", String(f.value)));
+    follow.append(row);
+  }
+  // After decisions: seen again, and waiting too long (signals-lifecycle-text.js). Counted by code.
+  for (const f of lifecycleOverview(sigState.threads, new Date(), SIGNALS_CONFIG.waitingTooLongDays ?? 7).rows) {
+    const row = document.createElement("div");
+    row.className = "ov-follow-row";
+    const label = text("span", "", f.label);
+    if (f.ids.length) label.title = f.ids.join(", ");
+    row.append(label, text("span", "ov-follow-value", String(f.value)));
     follow.append(row);
   }
   pair.append(section("ov-follow-section", "Decisions and follow-ups", "Where decided Threads stand. Counted from each Thread's status and review date.", follow,

@@ -9,7 +9,9 @@
 //   Decision recorded → Outcome review due → Closed
 // The pipeline may only ever set Inferred or Flagged (pipelineStatus below).
 // Every later status needs a person to press a button (humanStatus below, which
-// requires the role that pressed it, and that role's permission kind).
+// requires the role that pressed it, and that role's permission kind). Two moves are their own
+// rules, outside the usual table: Reopen (Closed or Not confirmed → Under review) and joining a
+// Thread into another as the same pattern (open → Closed, undone back to the status it had).
 
 import { readRoleSetup, permissionIn, DEFAULT_ROLES } from "./roles.js";
 
@@ -190,6 +192,9 @@ export function recordDecision(thread, role, optionId, now = new Date()) {
     role,
     date: now.toISOString(),
     revisit_or_stop_if: option?.revisit_or_stop_if ?? "",
+    // The analysis the decision was made on: "Check now" may analyse the Thread again later,
+    // and every run is kept, so the screens can say which one the decision saw.
+    based_on_run: current(thread).time,
   };
   thread.outcome_review_due = due.toISOString().slice(0, 10);
   humanStatus(thread, "Decision recorded", role, `Decision: ${thread.decision.option_title}. Outcome review due ${thread.outcome_review_due} (${days} days)`, now);
@@ -221,6 +226,8 @@ export function confirmPattern(thread, role, now = new Date()) {
 
 export function doesNotMatch(thread, role, reason, now = new Date()) {
   requirePermission(thread, role, "front-line", "Doesn't match what I see");
+  // Only once a manager has sent it for front-line validation, as the screen offers it (founder, 2026-11-29).
+  if (thread.status !== "Under review") throw new Error(`"Doesn't match what I see" is for a Thread under review (this one is ${thread.status}).`);
   const why = requireText(reason, "a one-line reason");
   thread.rejections.push({ kind: "Doesn't match what I see", reason: why, role, time: now.toISOString(), pattern_type: thread.pattern_type });
   humanStatus(thread, "Not confirmed", role, `Doesn't match what I see: ${why}`, now);
@@ -347,6 +354,8 @@ export function relevanceMarks(thread) {
 export function reopenThread(thread, role, reason, now = new Date()) {
   requirePermission(thread, role, "manager", "Reopen Thread");
   if (!["Closed", "Not confirmed"].includes(thread.status)) throw new Error("Only Closed or Not confirmed Threads can be reopened.");
+  // A Thread joined into another as the same pattern (lifecycle.js) is undone there, so both Threads stay in step.
+  if (thread.joined_into) throw new Error(`This Thread was joined into ${thread.joined_into.thread_id} as the same pattern. Undo the join instead.`);
   const why = requireText(reason, "a reason for reopening");
   const time = now.toISOString();
   if (thread.decision || thread.outcome) {
@@ -362,4 +371,160 @@ export function reopenThread(thread, role, reason, now = new Date()) {
   thread.status = "Under review";
   thread.updated_at = time;
   thread.history.push({ time, status: "Under review", by: role, note: `Reopened: ${why}` });
+}
+
+// ---------------------------------------------------------------------------
+// Lifecycle (docs/specs/2026-11-29-thread-lifecycle.md): what happens after people have acted.
+// Recording new occasions in code is in lifecycle.js (used by "Check now").
+// ---------------------------------------------------------------------------
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Statuses after a decision and before the Thread is closed. */
+export const DECIDED = ["Decision recorded", "Outcome review due"];
+export const isDecided = (thread) => DECIDED.includes(thread.status);
+
+/**
+ * How often the pattern was seen before and after the decision. Null when there's no decision.
+ * "Before" counts the occasions the decision was based on; "after" the ones recorded since.
+ */
+export function beforeAndAfter(thread) {
+  if (!thread.decision) return null;
+  const later = (thread.later_occasions ?? []).filter((o) => o.why === "since_decision");
+  const occasions = later.filter((o) => o.kind === "occasion");
+  // A Thread analysed again after its decision has the later occasions in its windows too.
+  const laterStarts = new Set(occasions.map((o) => o.start));
+  return {
+    before: thread.windows.filter((w) => !laterStarts.has(w.start)).length,
+    after: occasions.length,
+    afterDays: [...new Set(occasions.map((o) => o.start.slice(0, 10)))].sort(),
+    laterRecords: later.filter((o) => o.kind === "records").flatMap((o) => o.source_ids),
+    decidedOn: thread.decision.date.slice(0, 10),
+  };
+}
+
+/**
+ * Analysed again since the decision? Every run is kept; the decision was made on the last run
+ * before it (`based_on_run`, or for older decisions the last run dated on or before it).
+ * @returns {null | {runs: number, decidedOnRun: string, latestRun: string, confidenceThen: string, confidenceNow: string}}
+ */
+export function analysedSinceDecision(thread) {
+  if (!thread.decision || !thread.runs?.length) return null;
+  const cutoff = thread.decision.based_on_run ?? thread.decision.date;
+  const at = thread.runs.findLastIndex((r) => r.time <= cutoff);
+  if (at < 0 || at === thread.runs.length - 1) return null;
+  const then = thread.runs[at];
+  const now = thread.runs.at(-1);
+  return {
+    runs: thread.runs.length - 1 - at,
+    decidedOnRun: then.time,
+    latestRun: now.time,
+    confidenceThen: then.steps.pattern.confidence,
+    confidenceNow: now.steps.pattern.confidence,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Waiting too long
+// ---------------------------------------------------------------------------
+
+// Who acts next from each status (for "waiting"; the ALLOWED table above decides what's allowed).
+const NEXT = {
+  "Inferred": { kind: "manager", what: "a manager to send it for front-line validation or set it aside" },
+  "Flagged": { kind: "manager", what: "a manager to send it for front-line validation or set it aside" },
+  "Under review": { kind: "front-line", what: "a front-line lead to confirm the pattern or say it doesn't match" },
+  "Validated pattern": { kind: "manager", what: "a manager to choose an approach" },
+  "Decision recorded": { kind: "manager", what: "a manager to start the outcome review" },
+  "Outcome review due": { kind: "manager", what: "a manager to record the outcome" },
+};
+
+/** When the Thread entered its current status (from its history). */
+export function inStatusSince(thread) {
+  let since = thread.created_at;
+  let status = null;
+  for (const h of thread.history ?? []) {
+    if (h.status !== status) since = h.time;
+    status = h.status;
+  }
+  return since;
+}
+
+/**
+ * How long an open Thread has waited for the next step, and whether that's too long.
+ * After a decision, the wait starts on the outcome review date, not the decision date.
+ * @returns {{kind, what, since, days, tooLong} | null}  Null for a Thread nobody has to act on now.
+ */
+export function waiting(thread, now = new Date(), limitDays = 7) {
+  if (!isOpen(thread) || thread.joined_into) return null;
+  const next = NEXT[thread.status];
+  if (!next) return null;
+  let since = inStatusSince(thread);
+  if (thread.status === "Decision recorded") {
+    if (!thread.outcome_review_due) return null;
+    since = `${thread.outcome_review_due}T00:00:00.000Z`;
+  }
+  const start = Date.parse(since);
+  if (!Number.isFinite(start) || start > now.getTime()) return null;
+  const days = Math.floor((now.getTime() - start) / DAY);
+  return { ...next, since, days, tooLong: days >= limitDays };
+}
+
+/** Open Threads waiting too long, longest first. */
+export function waitingTooLong(threads, now = new Date(), limitDays = 7) {
+  return threads
+    .map((t) => ({ thread: t, wait: waiting(t, now, limitDays) }))
+    .filter((x) => x.wait?.tooLong)
+    .sort((a, b) => b.wait.days - a.wait.days);
+}
+
+// ---------------------------------------------------------------------------
+// Same pattern as another Thread
+// ---------------------------------------------------------------------------
+
+/** The open Threads this one could be joined into: same domain, not itself, not joined. */
+export const joinCandidates = (thread, threads) =>
+  threads.filter((t) => t.id !== thread.id && isOpen(t) && !t.joined_into && t.domain === thread.domain);
+
+/**
+ * Mark `thread` as the same pattern as `into`. `thread` is closed by this rule, pointing to
+ * `into`; `into` lists it. Nothing is deleted, and later occasions of `thread`'s pattern are
+ * recorded on `into` (monitor.js). Undo with undoJoin.
+ */
+export function joinInto(thread, into, role, reason, now = new Date()) {
+  requirePermission(thread, role, "manager", "Same pattern as another Thread");
+  requirePermission(into, role, "manager", "Same pattern as another Thread");
+  if (thread.id === into.id) throw new Error("A Thread can't be joined into itself.");
+  if (!isOpen(thread) || thread.joined_into) throw new Error(`${thread.id} is ${thread.status}: only an open Thread can be joined into another.`);
+  if (!isOpen(into) || into.joined_into) throw new Error(`${into.id} is ${into.status}: choose an open Thread to join into.`);
+  if (thread.domain !== into.domain) throw new Error("Only Threads in the same domain can be joined.");
+  if ((thread.joined_from ?? []).some((j) => !j.undone)) throw new Error(`Other Threads were joined into ${thread.id}. Undo those first, or join them into ${thread.id} instead.`);
+  const why = requireText(reason, "a reason");
+  const time = now.toISOString();
+  thread.joined_into = { thread_id: into.id, role, time, reason: why, status_before: thread.status };
+  thread.status = "Closed";
+  thread.updated_at = time;
+  thread.history.push({ time, status: "Closed", by: role, type: "join", note: `Same pattern as ${into.id}: joined into it. ${why}` });
+  into.joined_from ??= [];
+  into.joined_from.push({ thread_id: thread.id, pattern_type: thread.pattern_type, location: thread.location, occasions: thread.windows.length, role, time, reason: why, undone: null });
+  into.updated_at = time;
+  into.history.push({ time, status: into.status, by: role, type: "join", note: `${thread.id} (${thread.pattern_type} at ${thread.location}) joined into this Thread as the same pattern. ${why}` });
+}
+
+/** Undo a join: the joined Thread goes back to the status it had; both keep the record of it. */
+export function undoJoin(thread, into, role, reason, now = new Date()) {
+  requirePermission(thread, role, "manager", "Undo join");
+  if (!thread.joined_into || thread.joined_into.thread_id !== into.id) throw new Error(`${thread.id} isn't joined into ${into.id}.`);
+  const why = requireText(reason, "a reason");
+  const time = now.toISOString();
+  const before = thread.joined_into.status_before;
+  thread.earlier_joins ??= [];
+  thread.earlier_joins.push({ ...thread.joined_into, undone: { role, time, reason: why } });
+  thread.joined_into = null;
+  thread.status = before;
+  thread.updated_at = time;
+  thread.history.push({ time, status: before, by: role, type: "join", note: `Join into ${into.id} undone: back to ${before}. ${why}` });
+  const entry = (into.joined_from ?? []).findLast((j) => j.thread_id === thread.id && !j.undone);
+  if (entry) entry.undone = { role, time, reason: why };
+  into.updated_at = time;
+  into.history.push({ time, status: into.status, by: role, type: "join", note: `${thread.id} is no longer joined into this Thread. ${why}` });
 }

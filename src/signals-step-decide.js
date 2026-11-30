@@ -12,6 +12,7 @@ import { headerActions } from "./signalsData.js";
 import { sigState } from "./signals-state.js";
 import { text, button } from "./signals-helpers.js";
 import { renderSignals, updateBadge } from "./signals-page.js";
+import { joinButton, joinForm } from "./signals-lifecycle.js";
 
 // The current role's actions (signalsData.js decides which; threads.js still checks each press).
 // Shown twice on the page: under the title ("top") and as the Decide step ("end"). A form opens
@@ -19,7 +20,10 @@ import { renderSignals, updateBadge } from "./signals-page.js";
 export function actionsPanel(thread, at) {
   const side = document.createElement("div");
   side.className = `tp-actions tp-actions-${at}`;
-  const { actions, note } = headerActions(thread, sigState.role);
+  const header = headerActions(thread, sigState.role);
+  // A Thread joined into another is undone with "Undo join", not reopened (threads.js refuses it).
+  const actions = thread.joined_into ? header.actions.filter((a) => a.id !== "reopen") : header.actions;
+  const { note } = header;
   const opts = current(thread).steps.options;
   const press = {
     send: () => act(thread, () => sendForValidation(thread, sigState.role), "Sent for front-line validation"),
@@ -50,6 +54,14 @@ export function actionsPanel(thread, at) {
     for (const a of actions) row.append(actionButton(a.label, { primary: a.primary, onClick: press[a.id] }));
     side.append(row);
   }
+  // "Same pattern as another Thread" (or its undo), for manager permission, in the Decide step only.
+  const join = at === "end" ? joinButton(thread, at) : null;
+  if (join) {
+    const row = document.createElement("div");
+    row.className = "card-actions";
+    row.append(join);
+    side.append(row);
+  }
   if (note) side.append(text("p", "card-why-disabled", note));
   if (!actions.length && !note) side.append(text("p", "card-why-disabled", nextStep(thread)));
   if (sigState.form?.threadId === thread.id && (sigState.form.at ?? "top") === at) {
@@ -64,6 +76,7 @@ export function actionsPanel(thread, at) {
 // moves are allowed and checks each button press. "Not confirmed" is a side exit, not a step.
 const STEPS = ["Flagged", "Under review", "Validated pattern", "Decision recorded", "Outcome review due", "Closed"];
 function nextStep(thread) {
+  if (thread.joined_into) return `Joined into ${thread.joined_into.thread_id} as the same pattern. Someone with manager permission can undo the join.`;
   const due = thread.outcome_review_due ? ` (review date ${whenText(thread.outcome_review_due)})` : "";
   return {
     "Inferred": "Next: someone with manager permission sends this for front-line validation, or sets it aside.",
@@ -121,6 +134,8 @@ function renderOpenForm(thread) {
       onSubmit: (v) => act(thread, () => reopenThread(thread, sigState.role, v), "Thread reopened: back to Under review") }),
     choose: () => chooseOptionForm(thread),
     outcome: () => outcomeForm(thread),
+    join: () => joinForm(thread),
+    unjoin: () => joinForm(thread),
   };
   const box = forms[sigState.form.kind]?.();
   if (box) box.classList.add("tp-form");

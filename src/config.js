@@ -30,6 +30,11 @@ export const SIGNALS_CONFIG = {
   recurrenceEvery: 10,
   recurrenceFlagAt: 10,
 
+  // Thread lifecycle (src/lifecycle.js): an open Thread that has waited this many days or more for
+  // the role that acts next is listed as waiting too long, on the Overview and in the digest.
+  // After a decision, the wait counts from the outcome review date. It never changes a status.
+  waitingTooLongDays: 7,
+
   // "Learn more" options must be about gathering information (src/pipeline.js). OFF until the
   // founder approves the word list: an option typed "Learn more" counts as genuine when its
   // description uses one of these words (any ending: "tracking", "reviewed"…). When on, one that

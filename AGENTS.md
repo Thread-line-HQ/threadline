@@ -32,6 +32,7 @@ points here.
 | `src/records.js` | Reads record files; triggers, time windows, safety-relevant conditions |
 | `src/monitor.js` | "Check now": new files, triggers, de-duplication into open Threads |
 | `src/threads.js` | Thread lifecycle: status rules, and which role may take which action |
+| `src/lifecycle.js` | After a decision: new occasions and records nearby listed in code (the Thread is then analysed again), links to an earlier closed Thread, occasions of a joined Thread (used by "Check now") |
 | `src/roles.js` | Roles per customer, permission kinds, the setup passcode |
 | `src/recurrence.js` | Occasions seen, recurrence bands and recurrence flags |
 | `src/notify.js` | Flags, the daily flag cap, the digest |
@@ -93,6 +94,7 @@ points here.
 | `src/signals-state.js`, `src/signals-helpers.js`, `src/signals-setup.js`, `src/signals-page.js`, `src/signals-nav.js` | The Signals screen, split out of `src/signals-ui.js`: the shared screen state, small helpers, start-up and roles, the page itself, the side navigation |
 | `src/signals-view-overview.js`, `src/signals-view-activity.js`, `src/signals-view-help.js` | The three views: Overview, Activity, Help |
 | `src/signals-tour.js`, `src/signals-tips.js` | The tour and the "i" tips |
+| `src/signals-lifecycle.js`, `src/signals-lifecycle-text.js` | The Thread's life after a decision: before and after, earlier and joined Threads, waiting too long, and the join form; and their wording |
 | `src/signals-thread.js`, `src/signals-checking.js`, `src/signals-trace.js`, `src/signals-corrections.js` | The Thread page itself, the "checking" animation, the links to chat conversations, the map corrections |
 | `src/signals-step-happened.js`, `src/signals-step-real.js`, `src/signals-step-why.js`, `src/signals-step-options.js`, `src/signals-step-decide.js`, `src/signals-step-detail.js` | The six parts of the Thread page, in order: What happened, Is it real?, Why it happens, What could be done, Decide, Full detail |
 | `src/signals-parts.js`, `src/signalsOverview.js`, `src/signalsMap.js` | Parts of the Signals screen: the Overview, the Map tab |

@@ -3,6 +3,9 @@
 //  • FLAG: an in-app badge plus one local macOS notification, only when the pipeline set a
 //    Thread's status to "Flagged" (Medium+ confidence with a safety-relevant condition, or
 //    seen on enough occasions: recurrence.js), and only for its first flag.
+//  • SEEN AGAIN, SAFETY-RELEVANT: a Thread with a decision is flagged again when "Check now"
+//    finds the pattern since the decision and the new records show a safety-relevant condition
+//    (founder, 2026-11-29). At most once per Thread per day, and it counts toward the daily cap.
 //  • DAILY CAP: at most `dailyFlagCap` flags per day (config.js). Anything beyond the cap
 //    goes to the digest instead.
 //  • DIGEST (the default): everything else, shown on demand in the app, grouped by domain.
@@ -18,7 +21,8 @@ const DAY = 24 * 60 * 60 * 1000;
 /**
  * Decide flag or digest for Threads just created or updated, and record the decision in
  * `state` (saved by the caller). Returns the Threads to notify about now.
- * @param {Array<{thread, kind: "new" | "updated"}>} changes
+ * @param {Array<{thread, kind: "new" | "updated" | "seen_again", safety?: boolean}>} changes
+ *   safety: for "seen_again", the new records show a safety-relevant condition.
  * @param {object} state  { flags: [{thread_id, time}], digest: [{thread_id, time, kind, domain}] }
  * @param {number} cap    Daily flag cap.
  */
@@ -26,17 +30,24 @@ export function routeAlerts(changes, state, cap, now = new Date()) {
   state.flags ??= [];
   state.digest ??= [];
   const toNotify = [];
-  for (const { thread, kind } of changes) {
-    const alreadyFlagged = state.flags.some((f) => f.thread_id === thread.id);
-    const qualifies = thread.status === "Flagged" && !alreadyFlagged;
+  for (const { thread, kind, safety } of changes) {
+    const seenAgainFlag = kind === "seen_again" && Boolean(safety);
+    const today = now.toDateString();
+    const alreadyFlagged = seenAgainFlag
+      ? state.flags.some((f) => f.thread_id === thread.id && f.kind === "seen_again" && new Date(f.time).toDateString() === today)
+      : state.flags.some((f) => f.thread_id === thread.id && f.kind !== "seen_again");
+    const qualifies = (seenAgainFlag || thread.status === "Flagged") && !alreadyFlagged;
     if (qualifies && flagsToday(state, now) < cap) {
-      state.flags.push({ thread_id: thread.id, time: now.toISOString() });
-      thread.notification = "flag";
+      state.flags.push({ thread_id: thread.id, time: now.toISOString(), ...(seenAgainFlag ? { kind: "seen_again" } : {}) });
+      thread.notification = seenAgainFlag ? "flag_seen_again" : "flag";
       toNotify.push(thread);
+      // The status doesn't show this flag (the Thread stays decided), so the digest lists it too.
+      if (seenAgainFlag) state.digest.push({ thread_id: thread.id, time: now.toISOString(), kind, domain: thread.domain, safety: true, flagged: true });
     } else {
       state.digest.push({
         thread_id: thread.id, time: now.toISOString(), kind, domain: thread.domain,
         ...(qualifies ? { over_cap: true } : {}),
+        ...(seenAgainFlag ? { safety: true } : {}),
       });
       if (!alreadyFlagged) thread.notification = "digest";
     }
@@ -60,7 +71,7 @@ export function alertVolume(state, now = new Date()) {
 /**
  * The digest: digest items since the last time it was opened (or the last 7 days),
  * grouped by domain, newest first, one entry per Thread.
- * @returns {Array<{domain, items: Array<{thread, kinds, over_cap}>}>}
+ * @returns {Array<{domain, items: Array<{thread, kinds, over_cap, safety, flagged}>}>}
  */
 export function buildDigest(threads, state, now = new Date()) {
   const since = state.lastDigestAt ? new Date(state.lastDigestAt).getTime() : now.getTime() - 7 * DAY;
@@ -68,9 +79,11 @@ export function buildDigest(threads, state, now = new Date()) {
   for (const item of (state.digest ?? []).filter((d) => new Date(d.time).getTime() > since)) {
     const thread = threads.find((t) => t.id === item.thread_id);
     if (!thread) continue;
-    const entry = byThread.get(thread.id) ?? { thread, kinds: new Set(), over_cap: false };
+    const entry = byThread.get(thread.id) ?? { thread, kinds: new Set(), over_cap: false, safety: false, flagged: false };
     entry.kinds.add(item.kind);
     entry.over_cap ||= Boolean(item.over_cap);
+    entry.safety ||= Boolean(item.safety);
+    entry.flagged ||= Boolean(item.flagged);
     byThread.set(thread.id, entry);
   }
   const groups = new Map();
@@ -87,6 +100,9 @@ export function buildDigest(threads, state, now = new Date()) {
  * flagged (safety-relevant, or recurring). No people, no record details.
  */
 export function notificationBody(thread, every) {
+  if (thread.notification === "flag_seen_again") {
+    return `${thread.pattern_type} at ${thread.location}: seen again since the decision, with a safety-relevant condition. Review it in Signals.`;
+  }
   const flag = thread.history.findLast((h) => h.status === "Flagged" && h.by === "Threadline");
   const why = flag?.note?.startsWith("Recurring") ? "recurring" : "safety-relevant";
   return `${thread.pattern_type} at ${thread.location} (${confidenceText(thread, every)}; ${why}). Review it in Signals.`;
