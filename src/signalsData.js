@@ -152,6 +152,26 @@ export function chartData(thread, records, rules, now = new Date()) {
 }
 
 /**
+ * Whether a record carries the safety-relevant mark on the Thread page and the Map: decided by
+ * what the runs saved (meta.safety_conditions), not by the current house rules, so the screens
+ * agree with the Overview even after the rules change. The current run decides if it covered the
+ * record (the record is in its meta.source_ids, or listed in its meta.safety_conditions);
+ * otherwise the newest earlier run that covered it. No run covered it: no mark.
+ * A Thread none of whose runs saved meta.safety_conditions (made by hand, not by a run) has
+ * nothing to read, so the current house rules decide, as before.
+ */
+export function safetyMarkOf(thread, record, pack) {
+  const id = record?.source_id;
+  const runs = (thread?.runs ?? []).filter((r) => Array.isArray(r?.meta?.safety_conditions));
+  if (runs.length === 0) return record ? safetyConditionsIn([record], pack ?? {}).length > 0 : false;
+  for (const run of [...runs].reverse()) {
+    if (run.meta.safety_conditions.some((c) => (c.source_ids ?? []).includes(id))) return true;
+    if ((run.meta.source_ids ?? []).includes(id)) return false;
+  }
+  return false;
+}
+
+/**
  * Key quotes: the quotes cited from incident, complaint and near-miss records. Each is checked
  * again here, word for word against its record (verify.js); one that isn't there is left out.
  * A record that matches one of the domain's safety-relevant conditions is tagged, and comes first.
@@ -172,7 +192,7 @@ export function keyQuotes(thread, records, rules, now = new Date()) {
       when: whenText(record.timestamp, now),
       quote,
       source_id: record.source_id,
-      safety: safetyConditionsIn([record], pack).length > 0,
+      safety: safetyMarkOf(thread, record, pack),
       trust_label: e.trust_label,
       time: timeOf(record),
     });
