@@ -37,11 +37,10 @@ founder's decision after one update step error (issue 15).
 | #17 `scorecard-tools` | Scorecard history report, full saving of what the model is sent and answers, replay without the model (`docs/specs/2026-11-29-scorecard-tools.md`) | `e3a4288` |
 | #19 `i-am-m-e-agentic-code-card` | The review card built in code, behind a switch, **off** (`codeReviewCard`; `npm run eval -- --code-review-card`). Not scored yet | `4bb03ae` |
 | #18 `i-am-m-e-architecture-tidy` | `src/pipeline.js`, `src/signals-ui.js` and `src/app.js` split into one file per step or part, nothing changed: same-behaviour check identical, every moved function found word for word, 12 web screens and 22 Mac-app page states identical (`docs/specs/2026-11-29-architecture-tidy.md`). Founder's go-ahead | `a180677` |
+| #21 `vite-guard-folders` | The web build's guard now refuses files inside `src/prompts/` and `src/schemas/` (found while checking #18: the paths lost their final "/", so the guard never matched them; nothing had leaked). A planted import of each is now refused. Founder's approval | `1ab3b57` |
+| #20 `thread-lifecycle` | Thread lifecycle (`docs/specs/2026-11-29-thread-lifecycle.md`): after a decision, what's found is listed ("found since the decision"), then the Thread is analysed again, keeping the run the decision was made on; flagged when the new records show a safety-relevant condition (within the daily cap of 3); a new Thread about a closed pattern links to it; "waiting too long" (7 days); a manager can join a Thread into another as the same pattern, and undo it; "Doesn't match what I see" only in Under review; a test of every status × action × permission kind. Founder's decisions and go-ahead; not hand-tested in the Mac app | `d69353f` |
 
-624 tests pass on `main`; web and Mac builds pass. Found while checking #18, **not fixed**
-(`vite.config.js` is protected): the web build's guard has never refused files inside
-`src/prompts/` and `src/schemas/` (the paths lose their final "/"); nothing in the web build
-imports them, so nothing leaked. A one-line fix needs the founder's approval.
+663 tests pass on `main`; web and Mac builds pass; same-behaviour check: no difference.
 
 **Scorecard on `main` after these merges** (`docs/eval/2026-11-29`, code `41a79f0`, 3 runs per
 pack, review card in code off): **all 9 runs pass every hard check**; confidence Medium in all 9
@@ -54,12 +53,6 @@ more", fixed on the retry (issue 15). Energy: one finding removed as unverified 
 started before zero-energy verification" citing the good-catch record EN-INC-20260920-06), and
 that run did not name the record as not fitting (soft check); causes stated as fact 9 sentences
 in 3 of 3 energy runs (flagged, kept).
-
-**Branch `thread-lifecycle` (2026-11-29), not merged:** after a decision, new occasions are
-recorded in code with no model call (drafts unchanged); a new Thread about a closed pattern
-links to it; "waiting too long" (7 days); a manager can join a Thread into another as the same
-pattern, and undo it; a test of every status × action × permission kind. 656 tests pass.
-Decisions for the founder are listed in `docs/specs/2026-11-29-thread-lifecycle.md` on the branch.
 
 **Branch `design/update` (2026-11-27), merged 2026-11-27 (founder's go-ahead after review in the
 Mac app; merge commit `3c3a5f6`; 546 tests pass, web and Mac builds pass).** The approved concept walkthrough's design, in four commits, one per
@@ -910,7 +903,6 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    ("leading to potential…") still counts as a cause stated as fact; no change.
 6. **2026-11-29, to do:** (a) ~~a full scorecard on `main` with the new confidence wording
    (#14)~~ done (`docs/eval/2026-11-29`, 9 of 9 pass), then one with the review card in code
-   (`--code-review-card`, #19); (b) the founder's review
-   of `thread-lifecycle` and its decisions; (c) the one-line `vite.config.js` guard fix (needs
-   approval); (d) a hand click-through of the Mac app after the tidy-up (live chat, "Check
-   now", dragging a link).
+   (`--code-review-card`, #19), running; (b) ~~review of `thread-lifecycle`~~ merged (#20);
+   (c) ~~the `vite.config.js` guard fix~~ merged (#21); (d) a hand click-through of the Mac app
+   (rename, delete, dragging a link, "Check now", and the lifecycle parts on a decided Thread).
