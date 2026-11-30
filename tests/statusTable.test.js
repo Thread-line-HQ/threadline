@@ -35,8 +35,8 @@ const TABLE = [
   ["Start outcome review", (t, r) => startOutcomeReview(t, r, NOW), { manager: ["Decision recorded"] }, "Outcome review due"],
   ["Close with outcome", (t, r) => closeWithOutcome(t, r, { whatHappened: "x", helped: "Yes" }, NOW), { manager: ["Outcome review due"] }, "Closed"],
   ["Confirm pattern", (t, r) => confirmPattern(t, r, NOW), { "front-line": ["Under review"] }, "Validated pattern"],
-  // The status table allows Not confirmed from Inferred and Flagged too; the screen only offers it Under review.
-  ["Doesn't match what I see", (t, r) => doesNotMatch(t, r, "reason", NOW), { "front-line": ["Inferred", "Flagged", "Under review"] }, "Not confirmed"],
+  // Only Under review, as the screen offers it (founder, 2026-11-29; before, Inferred and Flagged were allowed too).
+  ["Doesn't match what I see", (t, r) => doesNotMatch(t, r, "reason", NOW), { "front-line": ["Under review"] }, "Not confirmed"],
   // Either kind, any status: context never changes the status.
   ["Add context", (t, r) => addContext(t, r, "note", NOW), { manager: ALL, "front-line": ALL }, null],
   ["Reopen Thread", (t, r) => reopenThread(t, r, "reason", NOW), { manager: ["Closed", "Not confirmed"] }, "Under review"],

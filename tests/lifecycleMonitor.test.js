@@ -1,11 +1,11 @@
-// "Check now" and the Thread lifecycle (src/monitor.js with src/lifecycle.js): after a decision the
-// model isn't run again; a closed pattern seen again makes a new, linked Thread; occasions of a
-// joined pattern go to the Thread it was joined into. Spec: docs/specs/2026-11-29-thread-lifecycle.md.
+// "Check now" and the Thread lifecycle (src/monitor.js with src/lifecycle.js): after a decision what's
+// found is listed in code, then the Thread is analysed again; a closed pattern seen again makes a
+// new, linked Thread; occasions of a joined pattern go to the Thread it was joined into. Spec: docs/specs/2026-11-29-thread-lifecycle.md.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkForSignals } from "../src/monitor.js";
 import { SIGNALS_CONFIG } from "../src/config.js";
-import { sendForValidation, confirmPattern, recordDecision, startOutcomeReview, closeWithOutcome, joinInto, beforeAndAfter } from "../src/threads.js";
+import { sendForValidation, confirmPattern, recordDecision, startOutcomeReview, closeWithOutcome, joinInto, beforeAndAfter, analysedSinceDecision } from "../src/threads.js";
 import { loadAnswerKey, loadEvalPack, loadRules, loadEvidenceLibrary, loadSchemas } from "../scripts/eval/packs.js";
 import { memoryIo } from "../scripts/eval/memoryIo.js";
 import { fixtureSteps, replayAsk, askByStep } from "./helpers.js";
@@ -33,7 +33,7 @@ async function change(mem, fn) {
 }
 const NOW = new Date();
 
-test("after a decision, new records are recorded on the Thread in code: no model call, drafts unchanged", async () => {
+test("after a decision, what's found is listed on the Thread, then it is analysed again; the decision's run is kept", async () => {
   const mem = await oneThread();
   await change(mem, (t) => {
     sendForValidation(t, "Manager", NOW);
@@ -42,20 +42,44 @@ test("after a decision, new records are recorded on the Thread in code: no model
   });
   const [before] = mem.threads();
   mem.put(loadEvalPack("healthcare_update", key).files);
-  const summary = await checkForSignals({ ...base, io: mem.io, ask: noModel });
+  const summary = await checkForSignals({ ...base, io: mem.io, ask: askByStep(fixtureSteps("rooming", 1)) });
   assert.deepEqual(summary.errors, []);
-  assert.deepEqual(summary.updated, [], "not re-analysed");
+  assert.deepEqual(summary.updated, [before.id], "analysed again (founder, 2026-11-29)");
   assert.deepEqual(summary.seenAgain, [before.id]);
+  assert.deepEqual(summary.seenAgainSafety, [before.id], "the update's new flow records show a safety-relevant condition");
   const [after] = mem.threads();
-  assert.equal(after.runs.length, before.runs.length, "no new pipeline run");
-  assert.deepEqual(after.runs, before.runs, "the drafts the decision was based on are unchanged");
-  assert.equal(after.status, "Decision recorded");
-  assert.deepEqual(after.windows, before.windows);
+  assert.equal(after.runs.length, before.runs.length + 1, "one new pipeline run");
+  assert.deepEqual(after.runs[0], before.runs[0], "the run the decision was made on is kept as it was");
+  assert.equal(after.decision.based_on_run, before.runs[0].time);
+  assert.equal(after.status, "Decision recorded", "the status never changes");
+  assert.deepEqual(after.decision, before.decision);
+  const again = analysedSinceDecision(after);
+  assert.equal(again.runs, 1);
   const ba = beforeAndAfter(after);
-  assert.equal(ba.before, before.windows.length);
+  assert.equal(ba.before, before.windows.length, "occasions before the decision, not counting the new ones");
   assert.ok(ba.after >= 1, "the update's occasion is counted after the decision");
   assert.ok(ba.afterDays.includes("2026-09-22"));
   assert.ok(after.history.some((h) => h.type === "seen_again" && h.by === "Threadline"));
+  assert.ok(after.history.some((h) => h.type === "update" && h.by === "Threadline"), "the re-run is in the history");
+});
+
+test("after a decision, if the analysis fails, what was found is still kept, and the file waits for the next check", async () => {
+  const mem = await oneThread();
+  await change(mem, (t) => {
+    sendForValidation(t, "Manager", NOW);
+    confirmPattern(t, "Front-line lead", NOW);
+    recordDecision(t, "Manager", "none", NOW);
+  });
+  const [before] = mem.threads();
+  mem.put(loadEvalPack("healthcare_update", key).files);
+  const summary = await checkForSignals({ ...base, io: mem.io, ask: noModel });
+  assert.equal(summary.errors.length, 1);
+  assert.deepEqual(summary.updated, []);
+  assert.deepEqual(summary.seenAgain, [before.id]);
+  assert.ok(summary.retrying.length >= 1);
+  const [after] = mem.threads();
+  assert.equal(after.runs.length, before.runs.length);
+  assert.ok(beforeAndAfter(after).after >= 1);
 });
 
 test("a Thread that is open but not decided is still re-analysed as before", async () => {
@@ -115,6 +139,7 @@ test("occasions of a pattern joined into another Thread are recorded on that Thr
   assert.deepEqual(third.errors, []);
   assert.deepEqual(third.created, [], "no new Thread for the joined pattern");
   assert.deepEqual(third.seenAgain, [a.id]);
+  assert.deepEqual(third.seenAgainSafety, [], "a joined pattern is listed only: never flagged from here");
   const after = mem.threads();
   const a2 = after.find((t) => t.id === a.id);
   const b2 = after.find((t) => t.id === b.id);

@@ -1,9 +1,10 @@
 // lifecycle.js — what happens to a Thread after people have acted on it.
 // Spec: docs/specs/2026-11-29-thread-lifecycle.md.
 //
-//  • SEEN SINCE THE DECISION: once a decision is recorded, new occasions of the same pattern are
-//    recorded on the Thread in code, with no model call, so the drafts the decision was based on
-//    stay as they were. The Thread shows how often the pattern was seen before and after.
+//  • SEEN SINCE THE DECISION: once a decision is recorded, new occasions of the same pattern (and
+//    new records nearby) are listed on the Thread in code, so it can show how often the pattern
+//    was seen before and after. "Check now" then analyses the Thread again (founder, 2026-11-29);
+//    every run is kept, and the decision says which run it was made on (threads.js).
 //  • SEEN AGAIN AFTER CLOSING: a new Thread about the same pattern as a Closed or Not confirmed
 //    one says so and links to it. Nothing is reopened automatically.
 //  • WAITING TOO LONG: how many days an open Thread has waited for the role that acts next.
@@ -23,13 +24,13 @@ export const patternKey = (t) => `${t.domain}|${t.pattern_type}|${t.location}`;
 const windowSummary = (w) => ({ start: w.start, end: w.end, source_ids: (w.flowRecords ?? []).map((r) => r.source_id) });
 
 // ---------------------------------------------------------------------------
-// Occasions recorded in code (no model call)
+// Occasions listed in code (this part never calls the model)
 // ---------------------------------------------------------------------------
 
 /**
- * Record new occasions on a Thread without re-running the model. `why` says why they weren't
- * analysed: "since_decision" (the Thread has a decision) or "joined" (they belong to a Thread
- * that was joined into this one). An occasion already recorded (same start) is skipped.
+ * List new occasions on a Thread, in code. `why` says why they're listed: "since_decision" (the
+ * Thread has a decision; it is analysed again afterwards) or "joined" (they belong to a Thread
+ * that was joined into this one, and are not analysed). An occasion already recorded (same start) is skipped.
  * @returns {number} How many occasions were added.
  */
 export function recordOccasions(thread, windows, { files = [], why, from = null, now = new Date() }) {
@@ -53,13 +54,13 @@ export function recordOccasions(thread, windows, { files = [], why, from = null,
       time, status: thread.status, by: "Threadline", type: "seen_again",
       note: why === "joined"
         ? `Seen again (${days}), as the pattern of ${from}, which was joined into this Thread. Recorded without re-running the analysis.`
-        : `Seen again since the decision (${days}). Recorded without re-running the analysis, so the drafts the decision was based on are unchanged.`,
+        : `Seen again since the decision (${days}).`,
     });
   }
   return fresh.length;
 }
 
-/** New incident or complaint records near a decided Thread: listed, not analysed. */
+/** New incident or complaint records near a decided Thread, listed in code. */
 export function recordLaterRecords(thread, records, { files = [], now = new Date() }) {
   thread.later_occasions ??= [];
   const time = now.toISOString();
@@ -70,7 +71,7 @@ export function recordLaterRecords(thread, records, { files = [], now = new Date
   thread.updated_at = time;
   thread.history.push({
     time, status: thread.status, by: "Threadline", type: "seen_again",
-    note: `New records near this pattern since the decision: ${fresh.map((r) => r.source_id).join(", ")}. Listed without re-running the analysis.`,
+    note: `New records near this pattern since the decision: ${fresh.map((r) => r.source_id).join(", ")}.`,
   });
   return fresh.length;
 }

@@ -67,11 +67,13 @@ never changes Threads already signed: they keep the role they were signed with.
 
 ### After a decision
 
-- **Found since the decision.** Once a decision is recorded, Threadline doesn't ask the AI again
-  about that Thread. New occasions of the same pattern, and new records nearby, are recorded by
-  code under **Before and after the decision** in Decide, so the drafts stay the ones the
-  decision was based on. Check it at the outcome review. It never changes the status; it shows
-  in the digest.
+- **Found since the decision.** Once a decision is recorded, new occasions of the same pattern,
+  and new records nearby, are listed under **Before and after the decision** in Decide. Then the
+  Thread is analysed again, so its confidence and map stay up to date; the part says when, and
+  what the confidence was at the decision. The analysis the decision was made on is kept with
+  the Thread. Check it at the outcome review. It never changes the status; it shows in the
+  digest, and it is flagged when the new records show a safety-relevant condition (within the
+  daily flag limit).
 - **Seen again after closing.** If the pattern comes back after a Thread was closed (or set aside
   as not confirmed), Threadline starts a new Thread that says so and links to the old one. The
   old Thread is never reopened by itself.

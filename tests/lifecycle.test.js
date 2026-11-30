@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   sendForValidation, confirmPattern, recordDecision, startOutcomeReview, closeWithOutcome, reopenThread, isOpen,
-  beforeAndAfter, waiting, waitingTooLong, inStatusSince, joinInto, undoJoin, joinCandidates,
+  beforeAndAfter, analysedSinceDecision, waiting, waitingTooLong, inStatusSince, joinInto, undoJoin, joinCandidates,
 } from "../src/threads.js";
 import { recordOccasions, recordLaterRecords, earlierThread, linkToEarlier, patternKey, threadForPattern } from "../src/lifecycle.js";
 import { readJson, clone } from "./helpers.js";
@@ -32,19 +32,40 @@ const window = (day, hour = 15) => ({
 
 // ---------- Seen since the decision ----------
 
-test("occasions after a decision are recorded in code, with no status change and the drafts kept", () => {
+test("occasions after a decision are listed in code, with no status change (the analysis runs afterwards, in monitor.js)", () => {
   const t = decidedThread();
   const runs = t.runs.length;
   const status = t.status;
   assert.equal(recordOccasions(t, [window("01"), window("03")], { files: ["Flow_Oct.csv"], why: "since_decision", now: later(30) }), 2);
   assert.equal(t.status, status, "status unchanged");
-  assert.equal(t.runs.length, runs, "no new pipeline run: the drafts the decision was based on stay");
+  assert.equal(t.runs.length, runs, "listing them adds no pipeline run");
   assert.equal(t.history.at(-1).by, "Threadline");
-  assert.match(t.history.at(-1).note, /^Seen again since the decision \(2026-10-01, 2026-10-03\)\. Recorded without re-running/);
+  assert.match(t.history.at(-1).note, /^Seen again since the decision \(2026-10-01, 2026-10-03\)\.$/);
   const ba = beforeAndAfter(t);
   assert.equal(ba.before, t.windows.length);
   assert.equal(ba.after, 2);
   assert.deepEqual(ba.afterDays, ["2026-10-01", "2026-10-03"]);
+});
+
+test("analysed again since the decision: which run the decision saw, and confidence then and now", () => {
+  const t = decidedThread();
+  assert.equal(t.decision.based_on_run, t.runs.at(-1).time, "the decision records the run it was made on");
+  assert.equal(analysedSinceDecision(t), null, "not analysed again yet");
+  const decidedOn = t.runs.at(-1);
+  t.runs.push({ ...clone(decidedOn), time: later(30).toISOString() });
+  t.runs.at(-1).steps.pattern.confidence = "High";
+  assert.deepEqual(analysedSinceDecision(t), {
+    runs: 1, decidedOnRun: decidedOn.time, latestRun: later(30).toISOString(), confidenceThen: "Medium", confidenceNow: "High",
+  });
+  // A decision saved before based_on_run existed: the last run dated on or before the decision.
+  delete t.decision.based_on_run;
+  assert.equal(analysedSinceDecision(t).decidedOnRun, decidedOn.time);
+  // Analysed again with the later occasion in its windows: "before" still counts only the earlier ones.
+  const before = t.windows.length;
+  recordOccasions(t, [window("01")], { why: "since_decision", now: later(30) });
+  t.windows.push({ start: window("01").start, end: window("01").end, source_ids: [] });
+  assert.equal(beforeAndAfter(t).before, before);
+  assert.equal(beforeAndAfter(t).after, 1);
 });
 
 test("the same occasion is never recorded twice, and nothing is added when nothing is new", () => {

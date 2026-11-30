@@ -192,6 +192,9 @@ export function recordDecision(thread, role, optionId, now = new Date()) {
     role,
     date: now.toISOString(),
     revisit_or_stop_if: option?.revisit_or_stop_if ?? "",
+    // The analysis the decision was made on: "Check now" may analyse the Thread again later,
+    // and every run is kept, so the screens can say which one the decision saw.
+    based_on_run: current(thread).time,
   };
   thread.outcome_review_due = due.toISOString().slice(0, 10);
   humanStatus(thread, "Decision recorded", role, `Decision: ${thread.decision.option_title}. Outcome review due ${thread.outcome_review_due} (${days} days)`, now);
@@ -223,6 +226,8 @@ export function confirmPattern(thread, role, now = new Date()) {
 
 export function doesNotMatch(thread, role, reason, now = new Date()) {
   requirePermission(thread, role, "front-line", "Doesn't match what I see");
+  // Only once a manager has sent it for front-line validation, as the screen offers it (founder, 2026-11-29).
+  if (thread.status !== "Under review") throw new Error(`"Doesn't match what I see" is for a Thread under review (this one is ${thread.status}).`);
   const why = requireText(reason, "a one-line reason");
   thread.rejections.push({ kind: "Doesn't match what I see", reason: why, role, time: now.toISOString(), pattern_type: thread.pattern_type });
   humanStatus(thread, "Not confirmed", role, `Doesn't match what I see: ${why}`, now);
@@ -387,12 +392,35 @@ export function beforeAndAfter(thread) {
   if (!thread.decision) return null;
   const later = (thread.later_occasions ?? []).filter((o) => o.why === "since_decision");
   const occasions = later.filter((o) => o.kind === "occasion");
+  // A Thread analysed again after its decision has the later occasions in its windows too.
+  const laterStarts = new Set(occasions.map((o) => o.start));
   return {
-    before: thread.windows.length,
+    before: thread.windows.filter((w) => !laterStarts.has(w.start)).length,
     after: occasions.length,
     afterDays: [...new Set(occasions.map((o) => o.start.slice(0, 10)))].sort(),
     laterRecords: later.filter((o) => o.kind === "records").flatMap((o) => o.source_ids),
     decidedOn: thread.decision.date.slice(0, 10),
+  };
+}
+
+/**
+ * Analysed again since the decision? Every run is kept; the decision was made on the last run
+ * before it (`based_on_run`, or for older decisions the last run dated on or before it).
+ * @returns {null | {runs: number, decidedOnRun: string, latestRun: string, confidenceThen: string, confidenceNow: string}}
+ */
+export function analysedSinceDecision(thread) {
+  if (!thread.decision || !thread.runs?.length) return null;
+  const cutoff = thread.decision.based_on_run ?? thread.decision.date;
+  const at = thread.runs.findLastIndex((r) => r.time <= cutoff);
+  if (at < 0 || at === thread.runs.length - 1) return null;
+  const then = thread.runs[at];
+  const now = thread.runs.at(-1);
+  return {
+    runs: thread.runs.length - 1 - at,
+    decidedOnRun: then.time,
+    latestRun: now.time,
+    confidenceThen: then.steps.pattern.confidence,
+    confidenceNow: now.steps.pattern.confidence,
   };
 }
 

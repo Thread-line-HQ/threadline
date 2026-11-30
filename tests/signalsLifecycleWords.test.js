@@ -26,7 +26,7 @@ function decided(id = "THR-A") {
   return t;
 }
 
-test("before and after the decision: counts, days, later records, and that the drafts are unchanged", () => {
+test("before and after the decision: counts, days, later records", () => {
   const t = decided();
   assert.deepEqual(sinceDecision(t, NOW).lines.slice(0, 2), [
     `Before the decision (Nov 4): seen on ${t.windows.length === 1 ? "1 occasion" : `${t.windows.length} occasions`}.`,
@@ -37,7 +37,7 @@ test("before and after the decision: counts, days, later records, and that the d
   const lines = sinceDecision(t, NOW).lines;
   assert.equal(lines[1], "Found since the decision: 2 more occasions (Nov 10 and Nov 12).");
   assert.equal(lines[2], "New records near this pattern found after the decision: HC-CMP-9.");
-  assert.match(lines[3], /without re-running the analysis/);
+  assert.equal(lines.length, 3, "not analysed again yet: no line about it");
   assert.equal(sinceDecision(freshThread(), NOW), null);
   // Closed: what was found stays, worded in the past; a Closed Thread with nothing found shows no part.
   t.status = "Closed";
@@ -45,6 +45,16 @@ test("before and after the decision: counts, days, later records, and that the d
   const quiet = decided("Q");
   quiet.status = "Closed";
   assert.equal(sinceDecision(quiet, NOW), null);
+});
+
+test("analysed again since the decision: the Thread page says so, with confidence then and now", () => {
+  const t = decided();
+  t.runs.push({ ...clone(t.runs.at(-1)), time: later(30).toISOString() });
+  t.runs.at(-1).steps.pattern.confidence = "High";
+  const lines = sinceDecision(t, later(30)).lines;
+  assert.equal(lines[2], "Analysed again since the decision (1 time, latest Dec 4). Confidence was Medium at the decision and is High now.");
+  assert.equal(lines[3], "The drafts above are the latest analysis. The decision was made on the analysis of Sep 28, which is kept with the Thread.");
+  for (const line of lines) assert.deepEqual(findGuardrailProblems({ text: line }), [], line);
 });
 
 test("Thread page lines: seen again after closing, joined Threads, waiting too long", () => {

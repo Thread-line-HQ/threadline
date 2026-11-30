@@ -135,13 +135,13 @@ export function renderDigest() {
   if (groups.length === 0) box.append(text("p", "brief-small", "Nothing new since the last digest."));
   for (const { domain, items } of groups) {
     box.append(text("h4", "", domain));
-    for (const { thread, kinds, over_cap } of items) {
+    for (const { thread, kinds, over_cap, safety, flagged } of items) {
       const row = document.createElement("button");
       row.type = "button";
       row.className = "digest-row";
       row.append(
         text("span", "", `${thread.pattern_type} · ${thread.location}`),
-        text("span", "brief-small", ` ${digestKinds(kinds)} · ${confidenceText(thread, SIGNALS_CONFIG.recurrenceEvery)} · ${thread.status}${over_cap ? " · over today's flag limit" : ""}`),
+        text("span", "brief-small", ` ${digestKinds(kinds)} · ${confidenceText(thread, SIGNALS_CONFIG.recurrenceEvery)} · ${thread.status}${safety ? ` · safety-relevant condition in the new records${flagged ? " (flagged)" : ""}` : ""}${over_cap ? " · over today's flag limit" : ""}`),
       );
       row.onclick = () => {
         sigState.selectedId = thread.id;

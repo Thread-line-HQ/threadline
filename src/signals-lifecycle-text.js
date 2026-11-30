@@ -3,7 +3,7 @@
 // Plain code, no drawing (signals-lifecycle.js draws these). Roles only, never names.
 // Spec: docs/specs/2026-11-29-thread-lifecycle.md.
 
-import { beforeAndAfter, waiting, waitingTooLong, isOpen, isDecided } from "./threads.js";
+import { beforeAndAfter, analysedSinceDecision, waiting, waitingTooLong, isOpen, isDecided } from "./threads.js";
 import { whenText } from "./signalsFormat.js";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -74,7 +74,11 @@ export function sinceDecision(thread, now = new Date()) {
       : `Found ${decided ? "since the decision" : "after the decision"}: ${plural(ba.after, "more occasion")} (${days(ba.afterDays, now)}).`,
   ];
   if (ba.laterRecords.length) lines.push(`New records near this pattern found after the decision: ${ba.laterRecords.join(", ")}.`);
-  if (ba.after || ba.laterRecords.length) lines.push("Recorded by code without re-running the analysis, so the drafts above are the ones the decision was based on.");
+  const again = analysedSinceDecision(thread);
+  if (again) {
+    lines.push(`Analysed again since the decision (${plural(again.runs, "time")}, latest ${whenText(again.latestRun.slice(0, 10), now)}). Confidence was ${again.confidenceThen} at the decision and is ${again.confidenceNow} now.`);
+    lines.push(`The drafts above are the latest analysis. The decision was made on the analysis of ${whenText(again.decidedOnRun.slice(0, 10), now)}, which is kept with the Thread.`);
+  }
   return { heading: "Before and after the decision", lines };
 }
 

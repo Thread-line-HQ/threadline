@@ -32,7 +32,7 @@ points here.
 | `src/records.js` | Reads record files; triggers, time windows, safety-relevant conditions |
 | `src/monitor.js` | "Check now": new files, triggers, de-duplication into open Threads |
 | `src/threads.js` | Thread lifecycle: status rules, and which role may take which action |
-| `src/lifecycle.js` | After a decision: new occasions recorded in code (no model call), links to an earlier closed Thread, occasions of a joined Thread (used by "Check now") |
+| `src/lifecycle.js` | After a decision: new occasions and records nearby listed in code (the Thread is then analysed again), links to an earlier closed Thread, occasions of a joined Thread (used by "Check now") |
 | `src/roles.js` | Roles per customer, permission kinds, the setup passcode |
 | `src/recurrence.js` | Occasions seen, recurrence bands and recurrence flags |
 | `src/notify.js` | Flags, the daily flag cap, the digest |

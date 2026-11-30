@@ -161,12 +161,15 @@ async function checkNow({ quiet = false } = {}) {
     });
     sigState.threads = await storage.listSignalThreads();
     sigState.records = await loadRecords(); // new records may have arrived
-    const changed = [...summary.created, ...summary.updated, ...(summary.seenAgain ?? [])];
+    // Seen again since a decision: listed, then analysed again, so it can be in updated too; it's told once, as seen again.
+    const seenAgain = summary.seenAgain ?? [];
+    const updated = summary.updated.filter((id) => !seenAgain.includes(id));
+    const changed = [...summary.created, ...updated, ...seenAgain];
     const changes = [
       ...summary.created.map((id) => ({ thread: sigState.threads.find((t) => t.id === id), kind: "new" })),
-      ...summary.updated.map((id) => ({ thread: sigState.threads.find((t) => t.id === id), kind: "updated" })),
-      // Seen again since a decision: recorded in code, not re-analysed. Not Flagged, so routeAlerts puts it in the digest.
-      ...(summary.seenAgain ?? []).map((id) => ({ thread: sigState.threads.find((t) => t.id === id), kind: "seen_again" })),
+      ...updated.map((id) => ({ thread: sigState.threads.find((t) => t.id === id), kind: "updated" })),
+      // Flagged when the new records show a safety-relevant condition (within the daily cap); otherwise the digest.
+      ...seenAgain.map((id) => ({ thread: sigState.threads.find((t) => t.id === id), kind: "seen_again", safety: (summary.seenAgainSafety ?? []).includes(id) })),
     ].filter((c) => c.thread);
     const toNotify = routeAlerts(changes, sigState.alertState, SIGNALS_CONFIG.dailyFlagCap);
     for (const c of changes) await storage.saveSignalThread(c.thread); // records flag/digest on the Thread
@@ -175,7 +178,7 @@ async function checkNow({ quiet = false } = {}) {
     if (changed.length) sigState.selectedId = changed[0];
     const parts = [];
     if (summary.files.length === 0 && summary.errors.length === 0) parts.push("No new files in the incoming folder");
-    else parts.push(`${plural(summary.files.length, "file")} read`, `${plural(summary.created.length, "new Thread")}`, `${summary.updated.length} updated`, ...(summary.seenAgain?.length ? [`${summary.seenAgain.length} seen again since a decision`] : []));
+    else parts.push(`${plural(summary.files.length, "file")} read`, `${plural(summary.created.length, "new Thread")}`, `${updated.length} updated`, ...(seenAgain.length ? [`${seenAgain.length} seen again since a decision`] : []));
     if (!quiet || changed.length) sigState.toast(parts.join(" · "));
     if (summary.errors.length) showProgress(`Couldn't finish everything: ${summary.errors.join("; ")}`, true);
     else showProgress(null);
