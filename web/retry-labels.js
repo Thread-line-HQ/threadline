@@ -25,6 +25,8 @@ const LABELS = [
   [/one option whose "type" is exactly "Learn more"/, "No \"Learn more\" option"],
   // The length cap on an answer (src/model.js, 2026-11-25).
   [/The answer ran on past [\d,]+ tokens without finishing/, "Answer ran on and was stopped"],
+  // The analysis step's own checks (src/pipeline/analysis.js).
+  [/Graph node ids must be unique/, "Two map boxes had the same name"],
   [/looks like a person's name/, "Possible person's name"],
   [/labels individual behaviour/, "Behaviour label"],
   [/isn't a record this can cite|doesn't exist|unknown (record|source)/, "Cited a record that doesn't exist"],
