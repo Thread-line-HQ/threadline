@@ -1,4 +1,4 @@
-# Threadline status (2026-11-28)
+# Threadline status (2026-11-29)
 
 A one-page summary for picking the work back up.
 
@@ -27,9 +27,27 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 `confidence-rule-check` was merged again on 2026-11-24 with option (a) (issue 14), by the
 founder's decision after one update step error (issue 15).
 
-**Branch `i-am-m-e-confidence-consistency` (2026-11-28), pull request open, not merged:** the
-update prompt's confidence across time windows (issue 14). Healthcare update 3 of 3 in two
-scorings; see issue 14.
+**2026-11-29: merged into `main`** (four of them were built by Copilot from briefs in
+`docs/briefs/2026-11-29/`, which are kept outside git):
+
+| Pull request | What | Merge commit |
+| --- | --- | --- |
+| #14 `i-am-m-e-confidence-consistency` | Update prompt: confidence across time windows (issue 14) | `ebcf573` |
+| #15 `i-am-m-e-agentic-design-spec` | Design study: a smaller, more dependable Signals pipeline (`docs/specs/2026-11-29-agentic-design.md`). Recommends building the review card in code first | `8ff1da9` |
+| #17 `scorecard-tools` | Scorecard history report, full saving of what the model is sent and answers, replay without the model (`docs/specs/2026-11-29-scorecard-tools.md`) | `e3a4288` |
+| #19 `i-am-m-e-agentic-code-card` | The review card built in code, behind a switch, **off** (`codeReviewCard`; `npm run eval -- --code-review-card`). Not scored yet | `4bb03ae` |
+| #18 `i-am-m-e-architecture-tidy` | `src/pipeline.js`, `src/signals-ui.js` and `src/app.js` split into one file per step or part, nothing changed: same-behaviour check identical, every moved function found word for word, 12 web screens and 22 Mac-app page states identical (`docs/specs/2026-11-29-architecture-tidy.md`). Founder's go-ahead | `a180677` |
+
+624 tests pass on `main`; web and Mac builds pass. Found while checking #18, **not fixed**
+(`vite.config.js` is protected): the web build's guard has never refused files inside
+`src/prompts/` and `src/schemas/` (the paths lose their final "/"); nothing in the web build
+imports them, so nothing leaked. A one-line fix needs the founder's approval.
+
+**Branch `thread-lifecycle` (2026-11-29), not merged:** after a decision, new occasions are
+recorded in code with no model call (drafts unchanged); a new Thread about a closed pattern
+links to it; "waiting too long" (7 days); a manager can join a Thread into another as the same
+pattern, and undo it; a test of every status × action × permission kind. 656 tests pass.
+Decisions for the founder are listed in `docs/specs/2026-11-29-thread-lifecycle.md` on the branch.
 
 **Branch `design/update` (2026-11-27), merged 2026-11-27 (founder's go-ahead after review in the
 Mac app; merge commit `3c3a5f6`; 546 tests pass, web and Mac builds pass).** The approved concept walkthrough's design, in four commits, one per
@@ -415,6 +433,9 @@ npm install && (cd desktop && npm install)   # first time only
 
 npm test                       # the saved tests (no AI); also run by GitHub Actions on every push
 npm run eval -- --pack healthcare --runs 1   # one scorecard pass (needs Ollama with command-r)
+node scripts/eval/history.js   # every saved scorecard in one report: docs/eval-history/report.md
+node scripts/eval/replay.js --all   # the code checks again on saved answers, no model
+node scripts/same-behaviour.js --compare scripts/same-behaviour/baseline.json   # prompts and results unchanged?
 
 npm run dev                    # web, sample data: http://localhost:5173
 npm run build                  # web: dist/ (the build stops if engine code gets in)
@@ -752,6 +773,10 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
     the records support. Citation agreement on the update 63% in both (100% before); update
     retries 0.3 and 1.7 per run. Slower (about 900 to 1,100 s per run), as the two scorings
     shared the model. Six update runs is still few; worth watching in the next scorecards.
+    **Merged 2026-11-29** (pull request #14, `ebcf573`). The 63%: in each scoring, 1 of 3 update
+    runs cited only one flow row per time window (4 records, against 9 in the others). Allowed
+    by the prompt ("a flow record with its values is enough"), but 0 of 6 before the change and
+    2 of 6 after. Not sure whether the new wording causes it; watch it.
 15. **Options step stops with no "Learn more" option (twice so far).** The options step asks for
     at least one option of type "Learn more"; in `2026-11-04-4` and `2026-11-24-4` (both
     healthcare update runs) the retry's answer had none, so the step stopped. Two in about 30
@@ -871,3 +896,8 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    ran on and **the issue 16 cap caught it for the first time** (stopped at 8,192 tokens, the
    fresh retry passed; slowest update run 1,412 seconds); see issue 16. Also decided (spec, decision 7): a hedge after the cause word
    ("leading to potential…") still counts as a cause stated as fact; no change.
+6. **2026-11-29, to do:** (a) a full scorecard on `main` with the new confidence wording (#14),
+   then one with the review card in code (`--code-review-card`, #19); (b) the founder's review
+   of `thread-lifecycle` and its decisions; (c) the one-line `vite.config.js` guard fix (needs
+   approval); (d) a hand click-through of the Mac app after the tidy-up (live chat, "Check
+   now", dragging a link).
