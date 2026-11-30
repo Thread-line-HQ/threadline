@@ -39,8 +39,9 @@ founder's decision after one update step error (issue 15).
 | #18 `i-am-m-e-architecture-tidy` | `src/pipeline.js`, `src/signals-ui.js` and `src/app.js` split into one file per step or part, nothing changed: same-behaviour check identical, every moved function found word for word, 12 web screens and 22 Mac-app page states identical (`docs/specs/2026-11-29-architecture-tidy.md`). Founder's go-ahead | `a180677` |
 | #21 `vite-guard-folders` | The web build's guard now refuses files inside `src/prompts/` and `src/schemas/` (found while checking #18: the paths lost their final "/", so the guard never matched them; nothing had leaked). A planted import of each is now refused. Founder's approval | `1ab3b57` |
 | #20 `thread-lifecycle` | Thread lifecycle (`docs/specs/2026-11-29-thread-lifecycle.md`): after a decision, what's found is listed ("found since the decision"), then the Thread is analysed again, keeping the run the decision was made on; flagged when the new records show a safety-relevant condition (within the daily cap of 3); a new Thread about a closed pattern links to it; "waiting too long" (7 days); a manager can join a Thread into another as the same pattern, and undo it; "Doesn't match what I see" only in Under review; a test of every status × action × permission kind. Founder's decisions and go-ahead; not hand-tested in the Mac app | `d69353f` |
+| #22 `rules-version-and-safety` | Rules versions and safety: each domain's rules have a version and each run records it; shipped rules always reach the Mac app; the Thread page and Map take the safety mark from the run; a negated sentence is no longer a safety hit, but is shown on Full detail. Founder's approval and go-ahead (described below) | `5307d47` |
 
-663 tests pass on `main`; web and Mac builds pass; same-behaviour check: no difference.
+697 tests pass on `main` (after #22); web and Mac builds pass; same-behaviour check: no difference before #22 (not run after #22; its baseline will show the two new run fields, see below).
 
 **Scorecard on `main` after these merges** (`docs/eval/2026-11-29`, code `41a79f0`, 3 runs per
 pack, review card in code off): **all 9 runs pass every hard check**; confidence Medium in all 9
@@ -72,7 +73,7 @@ aside for later: fill "What was noticed" in code from wording the checks already
 pattern's name and when it happens), then score again; worth it only if the model's card starts
 going wrong or analyses need to be faster. That would change an engine file (needs approval).
 
-**Branch `rules-version-and-safety` (2026-11-29; three fixes learned from the Haven review;
+**Branch `rules-version-and-safety` (2026-11-29, merged as pull request #22, merge commit `5307d47`; three fixes learned from the Haven review;
 founder's approval for each protected file).** One commit per part:
 (1) `e6b1de9` each domain in `data/domain_rules.json` has `"version": "2026-11-29"`; the Mac
 app now always takes the shipped fields (version, triggers, safety conditions, pattern types,
