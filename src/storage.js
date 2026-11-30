@@ -143,23 +143,47 @@ export async function loadDomainRules() {
   } catch {
     rules = structuredClone(STARTER_RULES);
   }
-  // Bring in anything new from the packaged data/domain_rules.json (triggers, safety
-  // conditions, pattern types, control actions, terms). Fields you've already got,
-  // like your house rules, are left exactly as they are.
+  // Bring in the packaged data/domain_rules.json (see mergePackagedRules).
   let seed = {};
   try {
     seed = JSON.parse(await fs.readTextFile("data/domain_rules.json", inResources));
   } catch {
     // Packaged rules not found (shouldn't happen in the built app); keep what we have.
   }
-  for (const [domain, pack] of Object.entries(seed)) {
+  rules = mergePackagedRules(rules, seed);
+  await saveDomainRules(rules);
+  return rules;
+}
+
+// The fields that ship with the app. For a domain in the packaged file these always come from
+// the packaged file, so an updated threshold or safety condition reaches every install.
+const SHIPPED_FIELDS = ["version", "triggers", "safety_relevant_conditions", "pattern_types", "stpa_control_actions"];
+
+/**
+ * The house rules after bringing in the packaged data/domain_rules.json. Plain code, no files.
+ *  - Shipped fields (SHIPPED_FIELDS): for a domain in the packaged file, taken from the packaged
+ *    file, replacing the local copy (and dropped if the packaged file no longer has them).
+ *  - The customer's own fields (acronyms, user_overrides; the House rules screen edits only
+ *    these): acronyms are merged, the local ones winning; user_overrides are left untouched.
+ *  - Any other packaged field is added only if the local copy doesn't have it.
+ *  - Domains the customer added (not in the packaged file) are left exactly as they are.
+ * @param {object} local     The app's own domain_rules.json (or the starter rules).
+ * @param {object} packaged  The packaged data/domain_rules.json.
+ */
+export function mergePackagedRules(local, packaged) {
+  const rules = structuredClone(local ?? {});
+  for (const [domain, pack] of Object.entries(packaged ?? {})) {
     rules[domain] ??= {};
+    for (const field of SHIPPED_FIELDS) {
+      if (field in pack) rules[domain][field] = structuredClone(pack[field]);
+      else delete rules[domain][field];
+    }
     for (const [field, value] of Object.entries(pack)) {
+      if (SHIPPED_FIELDS.includes(field)) continue;
       if (field === "acronyms") rules[domain].acronyms = { ...value, ...(rules[domain].acronyms ?? {}) };
-      else if (!(field in rules[domain])) rules[domain][field] = value;
+      else if (!(field in rules[domain])) rules[domain][field] = structuredClone(value);
     }
   }
-  await saveDomainRules(rules);
   return rules;
 }
 

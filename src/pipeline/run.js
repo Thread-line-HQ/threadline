@@ -45,6 +45,8 @@ export async function runPipeline({ windows, records, rules, evidenceLibrary, sc
     log,
     meta: {
       domain, pattern_type, location,
+      // Which house rules judged this run (the domain's "version" in domain_rules.json), or null.
+      rules_version: pack?.version ?? null,
       windows: windows.map((w) => ({ start: w.start, end: w.end })),
       source_ids: [...allIds],
       verification,

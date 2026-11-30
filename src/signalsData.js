@@ -306,3 +306,15 @@ export function historySummary(thread, now = new Date()) {
   const times = updates === 0 ? "not updated yet" : updates === 1 ? "updated once" : updates === 2 ? "updated twice" : `updated ${updates} times`;
   return `${first} · ${times}`;
 }
+
+/**
+ * Which house rules judged a run, for the Full detail part: "House rules version 2026-11-29".
+ * A run saved before versions were recorded has no rules_version at all; a run of a domain
+ * whose rules have no version has rules_version null.
+ */
+export function rulesVersionText(run) {
+  const version = run?.meta?.rules_version;
+  if (version === undefined) return "House rules version: not recorded (run before versions)";
+  if (version === null || version === "") return "House rules version: none (this domain's rules have no version)";
+  return `House rules version ${version}`;
+}

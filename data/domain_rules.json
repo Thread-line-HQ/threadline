@@ -1,5 +1,6 @@
 {
   "Healthcare": {
+    "version": "2026-11-29",
     "acronyms": {
       "CTAS": "Canadian Triage and Acuity Scale",
       "ED": "Emergency Department",
@@ -41,6 +42,7 @@
     ]
   },
   "Energy": {
+    "version": "2026-11-29",
     "acronyms": {
       "LOTO": "Lock-Out / Tag-Out",
       "SAGD": "Steam-Assisted Gravity Drainage",
