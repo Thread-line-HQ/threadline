@@ -43,6 +43,18 @@ founder's decision after one update step error (issue 15).
 `src/prompts/` and `src/schemas/` (the paths lose their final "/"); nothing in the web build
 imports them, so nothing leaked. A one-line fix needs the founder's approval.
 
+**Scorecard on `main` after these merges** (`docs/eval/2026-11-29`, code `41a79f0`, 3 runs per
+pack, review card in code off): **all 9 runs pass every hard check**; confidence Medium in all 9
+(no Low, issue 14); update citation agreement 85% (63% in both `2026-11-28` scorecards);
+healthcare leading-option agreement 33% (67%); retries per run 0.3 / 0.7 / 1.0 (healthcare /
+update / energy); average seconds per run 514 / 615 / 782 (`2026-11-28`: about 900–1,100 for
+healthcare; energy last scored `2026-11-27-2` at 664). The compliment HC-CMP-4475 was cited in 2
+update first answers, caught and fixed on the retry. One healthcare options answer lacked "Learn
+more", fixed on the retry (issue 15). Energy: one finding removed as unverified (it said "work
+started before zero-energy verification" citing the good-catch record EN-INC-20260920-06), and
+that run did not name the record as not fitting (soft check); causes stated as fact 9 sentences
+in 3 of 3 energy runs (flagged, kept).
+
 **Branch `thread-lifecycle` (2026-11-29), not merged:** after a decision, new occasions are
 recorded in code with no model call (drafts unchanged); a new Thread about a closed pattern
 links to it; "waiting too long" (7 days); a manager can join a Thread into another as the same
@@ -896,8 +908,9 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
    ran on and **the issue 16 cap caught it for the first time** (stopped at 8,192 tokens, the
    fresh retry passed; slowest update run 1,412 seconds); see issue 16. Also decided (spec, decision 7): a hedge after the cause word
    ("leading to potential…") still counts as a cause stated as fact; no change.
-6. **2026-11-29, to do:** (a) a full scorecard on `main` with the new confidence wording (#14),
-   then one with the review card in code (`--code-review-card`, #19); (b) the founder's review
+6. **2026-11-29, to do:** (a) ~~a full scorecard on `main` with the new confidence wording
+   (#14)~~ done (`docs/eval/2026-11-29`, 9 of 9 pass), then one with the review card in code
+   (`--code-review-card`, #19); (b) the founder's review
    of `thread-lifecycle` and its decisions; (c) the one-line `vite.config.js` guard fix (needs
    approval); (d) a hand click-through of the Mac app after the tidy-up (live chat, "Check
    now", dragging a link).
