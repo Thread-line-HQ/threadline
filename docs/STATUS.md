@@ -72,6 +72,35 @@ aside for later: fill "What was noticed" in code from wording the checks already
 pattern's name and when it happens), then score again; worth it only if the model's card starts
 going wrong or analyses need to be faster. That would change an engine file (needs approval).
 
+**Branch `rules-version-and-safety` (2026-11-29; three fixes learned from the Haven review;
+founder's approval for each protected file).** One commit per part:
+(1) `e6b1de9` each domain in `data/domain_rules.json` has `"version": "2026-11-29"`; the Mac
+app now always takes the shipped fields (version, triggers, safety conditions, pattern types,
+control actions) from the packaged file, keeping the customer's acronyms and house rules and
+any domain added with "Add domain" (`mergePackagedRules` in `src/storage.js`); each run records
+`meta.rules_version`; Full detail shows "House rules version 2026-11-29", or "not recorded (run
+before versions)" for older Threads. (2) `89f081f` key quotes on the Thread page and the Map take
+the safety mark from what the run saved (`meta.safety_conditions`, current run first, then
+earlier runs), like the Overview, so the screens agree after a rules change. (3) `64f8651` a
+negated sentence ("work was not started before zero-energy verification") is no longer a safety
+hit: conditions match within one sentence, and a negation within three words before a matched
+word counts unless it is one of the condition's own words ("no monitored"). Negated mentions are
+kept on the run (`meta.safety_conditions_negated`) and shown on Full detail ("Mentioned but
+negated in the record: ..."); they never count toward the label or a flag. The model's own
+wording still treats a negated sentence as a claim (founder's choice, keeping the 2026-11-05
+"known limit" tests), so the good-catch record EN-INC-20260920-06 stays out of support. The 5
+"switch off" hashes in `tests/codeReviewCard.test.js` were re-captured with the founder's
+approval (only the new meta fields changed them). On every record in `data/` and 1,780 saved
+findings the only change is the policy excerpt HC-POL-CTAS-ESC, whose words span two sentences
+(policies are never checked for safety conditions). 697 tests pass; web build passes.
+Scorecards (code `64f8651`, review card in code off): `docs/eval/2026-11-29-3` (1 run per pack):
+energy and update pass, healthcare failed one hard check (confidence Low; the first request to
+the model was identical to the three passing runs on `main`, so model variation, as in issue
+14); `docs/eval/2026-11-29-4` (healthcare, 3 runs): **6 of 6 pass** (healthcare and update),
+update citation agreement 58% (85% on `2026-11-29`; one run cited one flow row per window).
+Not run: the same-behaviour check (`scripts/same-behaviour.js`); its saved baseline will show the
+two new meta fields as differences until it is captured again (needs approval).
+
 **Branch `design/update` (2026-11-27), merged 2026-11-27 (founder's go-ahead after review in the
 Mac app; merge commit `3c3a5f6`; 546 tests pass, web and Mac builds pass).** The approved concept walkthrough's design, in four commits, one per
 phase (each can be reverted on its own): (1) look and feel: the walkthrough's neutrals and
