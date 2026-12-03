@@ -46,6 +46,7 @@
   </nav>
   <div id="drawer-backdrop" class="drawer-backdrop"></div>
   <div class="workspace">
+    <aside id="usage" class="usage" hidden></aside>
     <div class="workspace-row">
       <!-- The current conversation -->
       <main id="main" class="main">
@@ -54,6 +55,7 @@
           <span id="sources-pill" class="pill pill-thread" hidden></span>
           <button class="export-button icon-button" title="Export this conversation"></button>
           <button id="toggle-sources" class="icon-button" title="Show or hide sources"></button>
+          <button id="toggle-usage" class="icon-button" title="Usage: common topics and most-cited sources"></button>
         </header>
         <!-- A conversation opened from a Signals Thread says so, with a way back to it -->
         <p id="from-signal" class="from-signal" hidden></p>

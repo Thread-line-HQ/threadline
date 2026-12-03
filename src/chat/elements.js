@@ -5,7 +5,7 @@
 export const $ = (id) => document.getElementById(id);
 export const el = {
   history: $("history"), newThread: $("new-thread"), search: $("search"),
-  main: $("main"), title: $("thread-title"), sourcesPill: $("sources-pill"), toggleSources: $("toggle-sources"),
+  main: $("main"), title: $("thread-title"), sourcesPill: $("sources-pill"), toggleSources: $("toggle-sources"), toggleUsage: $("toggle-usage"), usage: $("usage"),
   scroller: $("scroller"), thread: $("thread"), messages: $("messages"),
   composer: $("composer"), composerRefs: $("composer-refs"), pending: $("pending"), input: $("message-input"),
   fileInput: $("file-input"), hint: $("composer-hint"), send: $("send"), modelSelect: $("model-select"),

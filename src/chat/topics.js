@@ -1,0 +1,83 @@
+// topics.js — Usage topics: the common themes in clients' questions and the sources each surfaces.
+// Computed on demand from every saved conversation (no separate log): each question's words and
+// each answer's citations are already stored on the messages. Part of the chat screen.
+
+import { words } from "../passages.js";
+import { documentsIn } from "../storage.js";
+import { peoplesNamesIn } from "../names.js";
+
+// Real client questions only: link and intake messages are Threadline's own prompts, not a question.
+const isQuestion = (m) => m.role === "user" && m.text && !m.kind;
+
+// Threadline works with roles, never names: words that are part of a person's name in the
+// question ("Dr. Patel" → "patel") are not counted as topics.
+function topicWords(text) {
+  const nameWords = new Set(peoplesNamesIn(text).flatMap((name) => words(name)));
+  return [...new Set(words(text))].filter((w) => !nameWords.has(w));
+}
+
+/**
+ * Aggregate usage across every conversation.
+ * @returns {{ topTopics: Array, topSources: Array }}
+ *   topTopics:  { word, count, topSourceKey, topSourceName } — a topic's count is how many
+ *               questions mention it; topSource is the passage most often cited in their answers.
+ *   topSources: { name, count } — the most-cited documents overall (citations of all their passages).
+ */
+export function usageFrom(conversations, { topN = 8 } = {}) {
+  const topics = new Map();   // word -> { count, sources: Map(key -> count) }
+  const sources = new Map();  // "docId#index" -> { count, name }
+
+  for (const convo of conversations) {
+    const docs = documentsIn(convo);
+    const nameOf = (id) => docs.find((d) => d.id === id)?.name ?? "a removed document";
+    const messages = convo.messages ?? [];
+    for (let i = 0; i < messages.length; i++) {
+      const m = messages[i];
+      if (!isQuestion(m)) continue;
+      const answer = messages[i + 1]?.role === "assistant" ? messages[i + 1] : null;
+      const cited = answer?.citations ? Object.values(answer.citations) : [];
+      const citedKeys = cited.map((c) => `${c.docId}#${c.index}`);
+      for (const c of cited) {
+        const key = `${c.docId}#${c.index}`;
+        const entry = sources.get(key) ?? { count: 0, name: nameOf(c.docId) };
+        entry.count += 1;
+        sources.set(key, entry);
+      }
+      // Each topic word counts once per question that mentions it.
+      for (const w of topicWords(m.text)) {
+        const t = topics.get(w) ?? { count: 0, sources: new Map() };
+        t.count += 1;
+        for (const key of citedKeys) t.sources.set(key, (t.sources.get(key) ?? 0) + 1);
+        topics.set(w, t);
+      }
+    }
+  }
+
+  const topTopics = [...topics.entries()]
+    .map(([word, t]) => {
+      const [bestKey] = [...t.sources.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null];
+      return {
+        word,
+        count: t.count,
+        topSourceKey: bestKey,
+        topSourceName: bestKey ? (sources.get(bestKey)?.name ?? "a removed document") : null,
+      };
+    })
+    .sort((a, b) => b.count - a.count)
+    .slice(0, topN);
+
+  // Sources are documents on this screen: add up the citations of each document's passages,
+  // so one document isn't listed once per passage under the same name.
+  const byDocument = new Map(); // docId -> { name, count }
+  for (const [key, { name, count }] of sources) {
+    const docId = key.slice(0, key.lastIndexOf("#"));
+    const entry = byDocument.get(docId) ?? { name, count: 0 };
+    entry.count += count;
+    byDocument.set(docId, entry);
+  }
+  const topSources = [...byDocument.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, topN);
+
+  return { topTopics, topSources };
+}

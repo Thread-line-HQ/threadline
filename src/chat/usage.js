@@ -1,0 +1,73 @@
+// usage.js — The Usage panel: what clients ask about most, and which sources surface.
+// A panel in the chat UI, toggled from the thread header. Computed from every saved
+// conversation, so it reflects all threads, not just the open one. Part of the chat screen.
+
+import * as storage from "../storage.js";
+import { icons } from "../icons.js";
+import { usageFrom } from "./topics.js";
+import { el } from "./elements.js";
+
+let open = false;
+let view = null; // { topTopics, topSources }
+
+el.toggleUsage.innerHTML = icons.activity(17);
+
+// Document names come from file names: escape them before they go into innerHTML.
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+export function toggleUsage() {
+  open = !open;
+  el.toggleUsage.setAttribute("aria-pressed", String(open));
+  if (!open) { el.usage.hidden = true; return; }
+  el.usage.hidden = false;
+  el.usage.innerHTML = '<p class="usage-empty">Loading…</p>';
+  storage.listConversations().then((conversations) => {
+    view = usageFrom(conversations);
+    if (open) paint();
+  });
+}
+
+// Called from render(); only toggles visibility — content is computed when the panel opens.
+export function renderUsage() {
+  if (!el.usage) return;
+  el.usage.hidden = !open;
+}
+
+function paint() {
+  const empty = !view || (view.topTopics.length === 0 && view.topSources.length === 0);
+  if (empty) {
+    el.usage.innerHTML = `
+      <div class="usage-heading"><span>Usage</span><button class="text-button usage-close" type="button">Close</button></div>
+      <p class="usage-empty">No questions answered yet. As you and your clients use the assistant, the common topics and most-cited sources appear here.</p>`;
+    wireClose();
+    return;
+  }
+  const maxTopic = Math.max(1, ...view.topTopics.map((t) => t.count));
+  const maxSource = Math.max(1, ...view.topSources.map((s) => s.count));
+  el.usage.innerHTML = `
+    <div class="usage-heading"><span>Usage</span><button class="text-button usage-close" type="button">Close</button></div>
+    <section class="usage-section">
+      <h2>Top search topics</h2>
+      ${view.topTopics.map((t) => `
+        <div class="usage-row">
+          <div class="usage-bar" style="width:${(t.count / maxTopic) * 100}%"></div>
+          <span class="usage-label">${esc(t.word)}</span>
+          <span class="usage-count">${t.count}</span>
+        </div>
+        ${t.topSourceName ? `<p class="usage-sub">most from: ${esc(t.topSourceName)}</p>` : ""}`).join("")}
+    </section>
+    <section class="usage-section">
+      <h2>Most-cited sources</h2>
+      ${view.topSources.map((s) => `
+        <div class="usage-row">
+          <div class="usage-bar" style="width:${(s.count / maxSource) * 100}%"></div>
+          <span class="usage-label usage-label-src">${esc(s.name)}</span>
+          <span class="usage-count">${s.count}</span>
+        </div>`).join("")}
+    </section>`;
+  wireClose();
+}
+
+function wireClose() {
+  el.usage.querySelector(".usage-close")?.addEventListener("click", toggleUsage);
+}
