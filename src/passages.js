@@ -17,6 +17,14 @@ const MIN_PASSAGE_CHARS = 80;     // shorter paragraphs (like headings) join the
 // each policy clause and each log entry can be cited on its own. Documents attached
 // before version 2 keep version 1, so the citations saved in old answers still line up.
 export const CURRENT_SPLIT_VERSION = 2;
+
+// Characters a document could use to reorder or hide text in the prompt (bidi
+// overrides, zero-width, BOM). Never present in normal text, so stripping them
+// changes nothing for a real document but blocks stealth prompt injection.
+const FORMAT_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u0080-\u009F\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g;
+function sanitizePassageText(text) {
+  return String(text ?? "").replace(FORMAT_CHARS, "").replace(/\s+/g, " ");
+}
 const STRUCTURE_LINE = /\n(?=\s*(?:\d+(?:\.\d+)+\s|\d{1,2}:\d{2}\s*[-–—]|#{1,6}\s))/g;
 
 /**
@@ -155,7 +163,7 @@ export function buildSourcesPrompt(documents, {
         numbers[c.n] = { docId: doc.id, index: c.passage.index };
         const place = c.passage.page ? ` (${doc.pageUnit === "sheet" ? "sheet" : "page"} ${c.passage.page})` : "";
         const label = TRUST_LABELS[doc.trustLabel] ? ` [${doc.trustLabel}]` : "";
-        return `[${c.n}]${label}${place} ${c.passage.text.replace(/\s+/g, " ")}`;
+        return `[${c.n}]${label}${place} ${sanitizePassageText(c.passage.text)}`;
       });
     const kind = TRUST_LABELS[doc.trustLabel] ? ` — ${doc.trustLabel}: ${TRUST_LABELS[doc.trustLabel]}` : "";
     if (lines.length > 0) sections.push(`Document: "${doc.name}"${kind}\n${lines.join("\n")}`);

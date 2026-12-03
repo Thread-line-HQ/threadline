@@ -14,6 +14,14 @@ import { render } from "./render.js";
 import { saveQuietly } from "./start.js";
 import { threadItems } from "./thread.js";
 
+// Text placed inside the link-review prompt's """ delimiters: strip bidi/zero-width
+// chars and neutralize any triple-quote that would break out of the delimiter.
+// Normal message text is unchanged.
+const PROMPT_FORMAT = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u0080-\u009F\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g;
+function sanitizeForPrompt(text) {
+  return String(text ?? "").replace(PROMPT_FORMAT, "").replace(/"""/g, "“””");
+}
+
 let drag = null;          // while dragging a dot: { from: linkId, to: {x, y} }
 
 // ---------- Drag a dot to link things ----------
@@ -129,7 +137,7 @@ function describeEnd(linkId) {
     return { short: names, long: `the documents ${names}`, docIds: item.attachments.map((d) => d.id), searchText: "" };
   }
   const who = item.kind === "link" ? "my link request" : item.role === "user" ? "my question" : "your earlier answer";
-  const text = item.text ?? "";
+  const text = sanitizeForPrompt(item.text ?? "");
   return {
     short: `“${text.length > 50 ? text.slice(0, 50) + "…" : text}”`,
     long: `${who}:\n"""\n${text}\n"""`,

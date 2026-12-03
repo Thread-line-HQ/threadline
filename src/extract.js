@@ -4,6 +4,8 @@
 // The libraries that read PDF/Word/Excel live in src/vendor/ and are only
 // loaded the first time a file of that kind is attached (they're large).
 
+export const MAX_FILE_BYTES = 60 * 1024 * 1024; // 60 MB
+
 /**
  * Pull the text out of a file the user picked.
  *
@@ -16,6 +18,9 @@
  * @throws {Error} If the file type isn't supported.
  */
 export async function extractText(file, onProgress) {
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error(`"${file.name}" is ${Math.round(file.size / 1024 / 1024)} MB; the limit is ${MAX_FILE_BYTES / 1024 / 1024} MB. Attach a smaller file or split it.`);
+  }
   const name = file.name.toLowerCase();
   const extension = name.includes(".") ? name.split(".").pop() : "";
 
