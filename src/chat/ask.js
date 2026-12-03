@@ -5,7 +5,7 @@ import { getModelResponse, resolveModel } from "../model.js";
 import * as storage from "../storage.js";
 import { documentsIn } from "../storage.js";
 import {
-  splitIntoPassages, buildSourcesPrompt, findCitations, stripCitations, CITE_REMINDER,
+  splitIntoPassages, buildSourcesPrompt, findCitations, stripCitations, CITE_REMINDER, madeUpCitations,
   guessTrustLabel, formatRulePack, words,
 } from "../passages.js";
 import { chatState, docs } from "./state.js";
@@ -139,6 +139,10 @@ export async function askModel(modelOverride) {
       },
     });
     const answer = { role: "assistant", text: reply, time: new Date().toISOString(), model, citations: citationsUsed(reply, numbers) };
+    // Source numbers the reply cites that weren't sent with the question: made up by the model.
+    // Saved with the reply, so the warning shows again later and in exports.
+    const madeUp = madeUpCitations(reply, numbers);
+    if (madeUp.length) answer.madeUpCitations = madeUp;
     // Gap analyses get checked (evidence, unsupported claims, house rules) whenever they're shown.
     if (chatState.conversation.messages.findLast((m) => m.role === "user")?.task === "gaps") answer.gap = true;
     chatState.conversation.messages.push(answer);

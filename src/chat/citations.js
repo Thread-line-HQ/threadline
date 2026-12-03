@@ -2,7 +2,7 @@
 // Part of the chat screen, split out of app.js (docs/specs/2026-11-29-architecture-tidy.md).
 
 import { documentsIn } from "../storage.js";
-import { findCitations } from "../passages.js";
+import { findCitations, madeUpCitations } from "../passages.js";
 import { styleFor, colorOf } from "../lines.js";
 import { chatState, docs } from "./state.js";
 
@@ -42,6 +42,11 @@ export const docById = (id) => documentsIn(chatState.conversation).find((d) => d
 // Each source's line style (color + dash pattern) comes from its position in the thread.
 export const docStyle = (docId) => styleFor(Math.max(0, documentsIn(chatState.conversation).findIndex((d) => d.id === docId)));
 export const srcColor = (docId) => colorOf(docStyle(docId));
+// Source numbers a saved reply cites that weren't sent with the question (made up by the model).
+// Replies from before this was saved: every cited number that was sent is in its citations, so
+// the rest were made up. Replies from before citations were saved: none known.
+export const madeUpOf = (msg) => msg.madeUpCitations ?? (msg.citations ? madeUpCitations(msg.text ?? "", msg.citations) : []);
+
 // A reply's citations, minus any pointing at documents that have since been deleted.
 export const existingCitations = (citations) =>
   citations && Object.fromEntries(Object.entries(citations).filter(([, ref]) => docById(ref.docId)));

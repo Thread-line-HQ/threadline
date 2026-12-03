@@ -4,7 +4,7 @@
 // reads fine in any text editor and looks formatted in apps like Notion, Obsidian
 // or GitHub. Citations become footnotes that quote the passage they point to.
 
-import { replaceCitations, passagePlace } from "./passages.js";
+import { replaceCitations, passagePlace, madeUpCitations, markMadeUpCitations, madeUpWarning } from "./passages.js";
 
 /**
  * @param {object} thread
@@ -52,11 +52,16 @@ export function threadToMarkdown({ conversation, documents, passagesOf, numberOf
       const known = Object.fromEntries(
         Object.entries(msg.citations ?? {}).filter(([, ref]) => docById(ref.docId))
       );
-      const text = replaceCitations(msg.text, known, (n) => {
+      // Source numbers the model made up stay visible, marked, with the warning above the reply.
+      const madeUp = msg.madeUpCitations ?? (msg.citations ? madeUpCitations(msg.text, msg.citations) : []);
+      const marked = markMadeUpCitations(msg.text, madeUp, (n) => `[${n}: no such source]`);
+      const text = replaceCitations(marked, known, (n) => {
         const number = numberOf.get(`${known[n].docId}#${known[n].index}`);
         return number ? `[^${number}]` : "";
       });
-      out.push(`**Threadline** · ${when(msg.time)}${model}`, "", text, "");
+      out.push(`**Threadline** · ${when(msg.time)}${model}`, "");
+      if (madeUp.length) out.push(`> ⚠️ ${madeUpWarning(madeUp.length)}`, "");
+      out.push(text, "");
     }
   }
 
