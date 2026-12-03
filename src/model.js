@@ -94,36 +94,46 @@ export async function getModelResponse(messages, {
   try {
     restartTimer();
     let response;
-    try {
-      response = await fetchImpl(OLLAMA_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: model,
-          messages: messages,
-          stream: true, // send the reply in small pieces as it's written
-          options,
-          ...(format ? { format } : {}),
-        }),
-        signal: controller.signal,
-      });
-    } catch (err) {
-      if (timedOut) throw timeoutError();
-      // fetch() itself fails when nothing is listening on that address.
-      throw new Error("Couldn't reach Ollama. Is it running? (Try opening the Ollama app.)");
-    }
-
-    if (response.status === 404) {
-      throw new Error(`The model "${model}" isn't installed in Ollama. In Terminal, run: ollama pull ${model}`);
-    }
-    if (!response.ok) {
-      let details = "";
+    const body = JSON.stringify({
+      model: model,
+      messages: messages,
+      stream: true, // send the reply in small pieces as it's written
+      options,
+      ...(format ? { format } : {}),
+    });
+    const send = () => fetchImpl(OLLAMA_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      signal: controller.signal,
+    });
+    // One retry on a transient transport error (nothing listening, or an Ollama 5xx).
+    // A missing model (404), a 4xx, an empty reply or a mid-stream break still fails at once.
+    let attempt = 0;
+    while (true) {
+      attempt += 1;
+      restartTimer();
       try {
-        details = await response.text();
-      } catch {
+        response = await send();
+      } catch (err) {
         if (timedOut) throw timeoutError();
+        if (attempt === 2) throw new Error("Couldn't reach Ollama. Is it running? (Try opening the Ollama app.)");
+        continue; // retry once
       }
-      throw new Error(`Ollama returned an error (${response.status}): ${details}`);
+      if (response.status === 404) {
+        throw new Error(`The model "${model}" isn't installed in Ollama. In Terminal, run: ollama pull ${model}`);
+      }
+      if (response.status >= 500 && attempt === 1) continue; // retry once on a transient server error
+      if (!response.ok) {
+        let details = "";
+        try {
+          details = await response.text();
+        } catch {
+          if (timedOut) throw timeoutError();
+        }
+        throw new Error(`Ollama returned an error (${response.status}): ${details}`);
+      }
+      break;
     }
 
     // Ollama streams one small JSON object per line, like:

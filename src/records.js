@@ -12,6 +12,7 @@ const FLOW_TYPES = new Set(["emr_flow", "permit_log"]);
 const QUALITATIVE_TYPES = new Set(["incident_report", "complaint", "near_miss"]);
 const TWO_HOURS = 2 * 60 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
+export const MAX_RECORD_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export const isQualitative = (r) => QUALITATIVE_TYPES.has(r.source_type);
 export const isPolicy = (r) => r.source_type === "policy";
@@ -39,11 +40,15 @@ export const SOURCE_TYPE_NAMES = {
  * the file it came from. Derived metrics (like permits per inspector) are added here.
  */
 export function parseRecordFile(fileName, text) {
+  if (text.length > MAX_RECORD_FILE_BYTES) {
+    throw new Error(`"${fileName}" is too large to read as records (limit ${MAX_RECORD_FILE_BYTES / 1024 / 1024} MB).`);
+  }
   let records;
   if (fileName.toLowerCase().endsWith(".csv")) {
     records = parseCsv(text);
   } else if (fileName.toLowerCase().endsWith(".json")) {
-    const data = JSON.parse(text);
+    let data;
+    try { data = JSON.parse(text); } catch (e) { throw new Error(`"${fileName}" isn't valid JSON: ${e.message}`); }
     records = Array.isArray(data) ? data : [data];
   } else {
     throw new Error(`"${fileName}" isn't a CSV or JSON record file.`);
@@ -62,6 +67,7 @@ export function parseRecordFile(fileName, text) {
 // Handles quoted values containing commas ("a, b").
 export function parseCsv(text) {
   const lines = text.replace(/\r/g, "").split("\n").filter((l) => l.trim());
+  if (lines.length === 0) return []; // an empty file: no header, no rows, no crash
   const split = (line) => {
     const cells = [];
     let cell = "";
