@@ -10,6 +10,7 @@ import { renderReview } from "./review.js";
 import { renderSidebar } from "./sidebar.js";
 import { renderSources } from "./sources.js";
 import { renderThread } from "./thread.js";
+import { renderUsage } from "./usage.js";
 
 // ---------- Drawing everything ----------
 export function render({ keepScroll = false } = {}) {
@@ -18,6 +19,7 @@ export function render({ keepScroll = false } = {}) {
   updateSignalsBadge();
   renderThread({ keepScroll });
   renderSources();
+  renderUsage();
   renderReview();
   renderComposer();
   if (chatState.place === "signals") renderSignals();
