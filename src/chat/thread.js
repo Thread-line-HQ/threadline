@@ -2,11 +2,11 @@
 // Part of the chat screen, split out of app.js (docs/specs/2026-11-29-architecture-tidy.md).
 
 import { documentsIn } from "../storage.js";
-import { passagePlace } from "../passages.js";
+import { passagePlace, madeUpCitations, madeUpWarning } from "../passages.js";
 import { icons } from "../icons.js";
 import { chatState, pinned } from "./state.js";
 import {
-  citationIndex, citedKeys, docIdOf, passageOf, docById, srcColor, existingCitations,
+  citationIndex, citedKeys, docIdOf, passageOf, docById, srcColor, existingCitations, madeUpOf,
 } from "./citations.js";
 import { el } from "./elements.js";
 import { textSpan, plural, clock, shortName } from "./format.js";
@@ -100,7 +100,9 @@ function messageBlock(item, numberOf) {
     body.className = "msg-body";
     if (item.role === "assistant") {
       body.classList.add("formatted");
-      showFormatted(body, item.text, existingCitations(item.citations), numberOf);
+      const madeUp = madeUpOf(item);
+      showFormatted(body, item.text, existingCitations(item.citations), numberOf, madeUp);
+      if (madeUp.length) block.append(madeUpNote(madeUp.length));
       if (item.gap) {
         block.append(body);
         showGapChecks(block, body, item);
@@ -112,6 +114,13 @@ function messageBlock(item, numberOf) {
     block.append(body);
   }
   return block;
+}
+
+// Above a reply that cites sources that don't exist.
+function madeUpNote(count) {
+  const note = textSpan(madeUpWarning(count), "msg-made-up");
+  note.setAttribute("role", "note");
+  return note;
 }
 
 // The dot on the thread line. You can drag it onto something to link them.
@@ -189,7 +198,7 @@ export function updateLiveReply() {
 
   const { numberOf } = citationIndex();
   const body = chatState.live.row.querySelector(".msg-body");
-  showFormatted(body, finished, chatState.live.numbers, numberOf);
+  showFormatted(body, finished, chatState.live.numbers, numberOf, madeUpCitations(finished, chatState.live.numbers));
   // Put the blinking caret at the end of the last paragraph or list item.
   let last = body;
   while (last.lastElementChild && !last.lastElementChild.matches("pre, table, .cite")) last = last.lastElementChild;

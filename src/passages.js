@@ -428,6 +428,55 @@ export function stripCitations(text) {
 }
 
 /**
+ * Run `fn` on the parts of a Markdown reply outside code (``` blocks and `inline` spans),
+ * so "rows[0]" in a code example is never read as a citation.
+ */
+function outsideCode(text, fn) {
+  return String(text).split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/).map((part, i) => (i % 2 ? part : fn(part))).join("");
+}
+
+/**
+ * Citation numbers in a reply that weren't among the passages sent with the question: the
+ * model made them up. In order, each once. Markers inside code are not counted.
+ * @param {string} reply
+ * @param {Record<number, unknown>} sent  The passage numbers sent (or, for a saved reply, the
+ *   citations saved with it: every cited number that was sent is saved).
+ * @returns {number[]}
+ */
+export function madeUpCitations(reply, sent) {
+  const out = [];
+  outsideCode(reply ?? "", (part) => {
+    for (const c of findCitations(part)) for (const n of c.numbers) if (!(n in sent) && !out.includes(n)) out.push(n);
+    return part;
+  });
+  return out;
+}
+
+/**
+ * Mark made-up citation numbers so they can't pass for real ones. In a marker that mixes real
+ * and made-up numbers ("[1, 7]"), the real ones stay a normal marker ("[1]") for
+ * replaceCitations, and each made-up one becomes `markMadeUp(n)`. Nothing else changes.
+ * @param {string} text
+ * @param {number[]} madeUp  From madeUpCitations.
+ * @param {(n: number) => string} markMadeUp
+ */
+export function markMadeUpCitations(text, madeUp, markMadeUp) {
+  if (!madeUp?.length) return text;
+  const fake = new Set(madeUp);
+  return outsideCode(text, (part) => part.replace(CITATION_PATTERN, (whole, list) => {
+    const numbers = list.split(/[,;]/).map((x) => Number(x.trim()));
+    if (!numbers.some((n) => fake.has(n))) return whole;
+    const real = numbers.filter((n) => !fake.has(n));
+    return (real.length ? `[${real.join(", ")}]` : "") + numbers.filter((n) => fake.has(n)).map(markMadeUp).join("");
+  }));
+}
+
+/** The warning shown with a reply that cites sources that don't exist. */
+export function madeUpWarning(count) {
+  return `This answer cites ${count === 1 ? "1 source that doesn't" : `${count} sources that don't`} exist (marked \u201cno such source\u201d). Check those sentences before relying on them.`;
+}
+
+/**
  * Replace citation markers with the output of `makeMarker(number)`, in one pass.
  * Numbers the AI made up (not in `known`) are left as plain text.
  */

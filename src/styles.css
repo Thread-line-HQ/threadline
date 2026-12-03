@@ -595,6 +595,24 @@ body[data-place="signals"] .app-sidebar-toggle { visibility: hidden; }
 button.cite:hover,
 .cite.is-pinned { background: var(--accent); color: var(--on-accent); }
 .cite-static { margin-left: 0; flex: none; }
+/* A source number the AI made up: plain text, clearly not a citation button */
+.cite-made-up {
+  padding: 0 4px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+  color: var(--error);
+  font: 500 13px var(--mono);
+}
+.msg-made-up {
+  display: block;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--error);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--error) 8%, transparent);
+  color: var(--ink);
+  font: 400 14px var(--sans);
+}
 
 /* ---------- Formatted AI replies (Markdown turned into HTML) ---------- */
 .formatted { white-space: normal; }
