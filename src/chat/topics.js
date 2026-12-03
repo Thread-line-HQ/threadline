@@ -9,11 +9,20 @@ import { peoplesNamesIn } from "../names.js";
 // Real client questions only: link and intake messages are Threadline's own prompts, not a question.
 const isQuestion = (m) => m.role === "user" && m.text && !m.kind;
 
+// Words that are how a question is asked, not what it is about. words() already drops the
+// search's stop words; these are dropped from topics only, so search ranking is unchanged.
+// (Written as words() leaves them: a plural's last "s" is already gone, "ones" → "one".)
+const FILLER = new Set((
+  "list one thing anything something everything nothing other another each every many much only " +
+  "here now really actually ask want look see go going mean okay ok yes way lot still even again " +
+  "well able sure kind sort"
+).split(" "));
+
 // Threadline works with roles, never names: words that are part of a person's name in the
-// question ("Dr. Patel" → "patel") are not counted as topics.
+// question ("Dr. Patel" → "patel") are not counted as topics. Nor are bare numbers or filler.
 function topicWords(text) {
   const nameWords = new Set(peoplesNamesIn(text).flatMap((name) => words(name)));
-  return [...new Set(words(text))].filter((w) => !nameWords.has(w));
+  return [...new Set(words(text))].filter((w) => !nameWords.has(w) && !FILLER.has(w) && !/^\d+$/.test(w));
 }
 
 /**

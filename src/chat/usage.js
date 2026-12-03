@@ -5,6 +5,7 @@
 import * as storage from "../storage.js";
 import { icons } from "../icons.js";
 import { usageFrom } from "./topics.js";
+import { chatState } from "./state.js";
 import { el } from "./elements.js";
 
 let open = false;
@@ -19,6 +20,9 @@ export function toggleUsage() {
   open = !open;
   el.toggleUsage.setAttribute("aria-pressed", String(open));
   if (!open) { el.usage.hidden = true; return; }
+  // Start just below the conversation header, so the header and this toggle stay visible.
+  const header = el.toggleUsage.closest("header");
+  if (header) el.usage.style.top = `${Math.round(header.getBoundingClientRect().bottom)}px`;
   el.usage.hidden = false;
   el.usage.innerHTML = '<p class="usage-empty">Loading…</p>';
   storage.listConversations().then((conversations) => {
@@ -28,9 +32,10 @@ export function toggleUsage() {
 }
 
 // Called from render(); only toggles visibility — content is computed when the panel opens.
+// The panel belongs to the chat screen: it is hidden while Signals is showing.
 export function renderUsage() {
   if (!el.usage) return;
-  el.usage.hidden = !open;
+  el.usage.hidden = !open || chatState.place !== "chat";
 }
 
 function paint() {
