@@ -67,6 +67,7 @@ export function parseRecordFile(fileName, text) {
 // Handles quoted values containing commas ("a, b").
 export function parseCsv(text) {
   const lines = text.replace(/\r/g, "").split("\n").filter((l) => l.trim());
+  if (lines.length === 0) return []; // an empty file: no header, no rows, no crash
   const split = (line) => {
     const cells = [];
     let cell = "";
