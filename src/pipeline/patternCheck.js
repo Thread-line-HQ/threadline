@@ -53,6 +53,11 @@ const norm = (text) => String(text ?? "").toLowerCase()
 /** A record as one piece of text: "field: value" for each field the model sees. */
 const recordText = (record) => norm(Object.entries(forModel([record])[0])
   .map(([field, value]) => `${field}: ${typeof value === "object" ? JSON.stringify(value) : value}`).join("\n"));
+/** The code check on a concern's words: at least 3 words, found in the record (also used by the judge exam). */
+export const recordWordsFound = (record, words) => {
+  const w = String(words ?? "").trim();
+  return w.split(/\s+/).length >= 3 && recordText(record).includes(norm(w));
+};
 
 /**
  * @param {object} ctx  The run's context (context.js).
@@ -77,8 +82,7 @@ export function makePatternCheck(ctx) {
       prompt: buildPatternCheckPrompt({ findings, records: forModel(ids.map((id) => byId.get(id))) }),
       sourceIds: new Set(ids),
       verify: (o) => o.concerns.flatMap((c) => {
-        const words = c.record_words.trim();
-        if (words.split(/\s+/).length >= 3 && recordText(byId.get(c.source_id)).includes(norm(words))) return [];
+        if (recordWordsFound(byId.get(c.source_id), c.record_words)) return [];
         return [{
           problem: `concerns, ${c.source_id}: the record_words "${c.record_words}" aren't in that record. ` +
             "Copy at least 3 words exactly from that record, or leave the concern out.",
