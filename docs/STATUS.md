@@ -101,6 +101,14 @@ energy and update pass, healthcare failed one hard check (confidence Low; the fi
 the model was identical to the three passing runs on `main`, so model variation, as in issue
 14); `docs/eval/2026-11-29-4` (healthcare, 3 runs): **6 of 6 pass** (healthcare and update),
 update citation agreement 58% (85% on `2026-11-29`; one run cited one flow row per window).
+`docs/eval/2026-11-29-5` (code `b409305`, the same engine as `5307d47` plus a comment; 3 runs per
+pack; run on 2026-11-29 but only merged into `main` on 2026-12-03, from the local branch
+`scorecard-and-comment`): **7 of 9 runs pass**. Healthcare run 3: confidence Low (the records
+support Medium; issue 14 again, the fourth Low first answer in 96 saved stages). Energy run 2 cited
+the decoy EN-NM-20260920-02 (a hard "must not cite anywhere" record in the answer key); **the first
+time in the saved scorecards that this record was cited**. Update 3 of 3; citation agreement
+100% in all three; average seconds per run 563 / 569 / 681. Not re-run since; the next full
+scorecard on `main` will show whether either recurs.
 Same-behaviour check (`scripts/same-behaviour.js`): its baseline was captured again after the merge
 (founder's approval, 2026-11-29). The only differences were the two new meta fields
 (`rules_version`, `safety_conditions_negated`) in each of the 16 cases; with them taken out,

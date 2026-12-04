@@ -12,8 +12,10 @@
 //   node scripts/same-behaviour.js --compare <file>   run every case and report any difference
 //                                                      from a saved snapshot (exit code 1 if any)
 //
-// scripts/same-behaviour/baseline.json is the snapshot taken before the code was split up. After
-// each step of the tidy, --compare must say "No difference".
+// scripts/same-behaviour/baseline.json is the saved snapshot. It was first taken before the code was
+// split up (2026-11-29), and captured again after pull request #22 added two fields to each run.
+// A change meant to leave behaviour alone must compare with "No difference"; a change made on
+// purpose saves a new baseline, with the founder's approval.
 //
 // Read-only: it only reads data/ and docs/eval/, and only writes the file given to --out. It is
 // not part of `npm test`: whoever changes a prompt or a check on purpose should save a new baseline.
