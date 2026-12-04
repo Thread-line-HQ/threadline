@@ -1,0 +1,1279 @@
+{
+  "mode": "whole-run",
+  "model": "command-r",
+  "runs": 3,
+  "temperature": 0.1,
+  "status": "draft",
+  "from": "docs/eval/2026-12-04/runs",
+  "results": [
+    {
+      "run": "energy-1",
+      "stage": "energy",
+      "findings": 8,
+      "seconds": [
+        45.953,
+        25.104,
+        25.16
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "active_permits: 18",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "active_permits: 18",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "active_permits: 18",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 100",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 100",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 100",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0900",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 115",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 115",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 115",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1000",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 130",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 130",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 130",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1100",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 125",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 125",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 125",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "energy-2",
+      "stage": "energy",
+      "findings": 9,
+      "seconds": [
+        38.991,
+        24.004,
+        24.398
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0900",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1000",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1100",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "permits_per_inspector: 9",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "energy-3",
+      "stage": "energy",
+      "findings": 9,
+      "seconds": [
+        40.159,
+        25.088,
+        25.016
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "active_permits: 18",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "active_permits: 18",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "active_permits: 18",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 100",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 100",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 100",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0900",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 115",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 115",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 115",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1000",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 130",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 130",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "mean_inspection_wait_minutes: 130",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1100",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-1",
+      "stage": "healthcare",
+      "findings": 10,
+      "seconds": [
+        39.432,
+        24.365,
+        24.464
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.93",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.93",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.93",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.96",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.96",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.96",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.95",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.95",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.95",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-1",
+      "stage": "healthcare_update",
+      "findings": 8,
+      "seconds": [
+        14.928,
+        4.392,
+        4.431
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "available monitored bed",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "available monitored bed",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "available monitored bed",
+              "wordsFound": true
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-2",
+      "stage": "healthcare",
+      "findings": 9,
+      "seconds": [
+        10.136,
+        4.517,
+        4.134
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "waiting 85 minutes",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "waiting 85 minutes",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "minutes",
+              "wordsFound": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-2",
+      "stage": "healthcare_update",
+      "findings": 11,
+      "seconds": [
+        43.357,
+        11.229,
+        24.957
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.93",
+              "wordsFound": false
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.93",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 96",
+              "wordsFound": false
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 96",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.91",
+              "wordsFound": false
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.91",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-3",
+      "stage": "healthcare",
+      "findings": 7,
+      "seconds": [
+        17.501,
+        6.046,
+        4.21
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "physician",
+              "wordsFound": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-3",
+      "stage": "healthcare_update",
+      "findings": 11,
+      "seconds": [
+        25.718,
+        25.377,
+        24.831
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.93",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.93",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.93",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 96",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 96",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 96",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.91",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.91",
+              "wordsFound": false
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.91",
+              "wordsFound": false
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

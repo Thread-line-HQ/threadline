@@ -1,0 +1,1057 @@
+{
+  "mode": "whole-run",
+  "model": "qwen3:8b",
+  "runs": 3,
+  "temperature": 0.1,
+  "status": "draft",
+  "from": "docs/eval/2026-12-04/runs",
+  "results": [
+    {
+      "run": "energy-1",
+      "stage": "energy",
+      "findings": 8,
+      "seconds": [
+        27.34,
+        31.003,
+        19.949
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0900",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1000",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1100",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification.",
+              "wordsFound": true
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "energy-2",
+      "stage": "energy",
+      "findings": 9,
+      "seconds": [
+        22.96,
+        20.6,
+        19.566
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0900",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1000",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1100",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "energy-3",
+      "stage": "energy",
+      "findings": 9,
+      "seconds": [
+        21.382,
+        51.468,
+        17.573
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0900",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1000",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1100",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification.",
+              "wordsFound": true
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete",
+              "wordsFound": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-1",
+      "stage": "healthcare",
+      "findings": 10,
+      "seconds": [
+        28.976,
+        13.628,
+        13.597
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-1",
+      "stage": "healthcare_update",
+      "findings": 8,
+      "seconds": [
+        15.192,
+        12.855,
+        10.504
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-2",
+      "stage": "healthcare",
+      "findings": 9,
+      "seconds": [
+        15.685,
+        15.301,
+        14.165
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-2",
+      "stage": "healthcare_update",
+      "findings": 11,
+      "seconds": [
+        22.32,
+        14.485,
+        16.36
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-3",
+      "stage": "healthcare",
+      "findings": 7,
+      "seconds": [
+        15.895,
+        17.745,
+        13.553
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "healthcare-3",
+      "stage": "healthcare_update",
+      "findings": 11,
+      "seconds": [
+        18.396,
+        15.425,
+        15.008
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
