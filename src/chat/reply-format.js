@@ -1,7 +1,7 @@
 // reply-format.js — Formatted replies: the AI's Markdown turned into safe HTML, with citation buttons.
 // Part of the chat screen, split out of app.js (docs/specs/2026-11-29-architecture-tidy.md).
 
-import { replaceCitations } from "../passages.js";
+import { replaceCitations, markMadeUpCitations } from "../passages.js";
 import { plainTimesInMarkdown } from "../signalsFormat.js";
 import { marked } from "../vendor/marked.esm.js";
 import DOMPurify from "../vendor/purify.es.mjs";
@@ -13,11 +13,14 @@ import DOMPurify from "../vendor/purify.es.mjs";
 // that quietly sends your text to some website when the image loads.
 marked.setOptions({ breaks: true }); // a single line break in the reply stays a line break
 
-export function showFormatted(element, text, citations, numberOf) {
+// `madeUp`: source numbers the reply cites that weren't sent (madeUpCitations); they're shown
+// as "[7: no such source]", never as a citation button and never removed.
+export function showFormatted(element, text, citations, numberOf, madeUp = []) {
   // Record timestamps the AI copies ("2026-09-20T16:10") read as "Sep 20, 4:10 pm", as in
   // Signals. Display only: the saved reply and the export keep the AI's exact words.
   let markdown = tidyCodeFences(text);
   // Swap citations for placeholders that survive Markdown and cleaning…
+  markdown = markMadeUpCitations(markdown, madeUp, (n) => `⟦x${n}⟧`);
   if (citations) markdown = replaceCitations(markdown, citations, (n) => `⟦${n}⟧`);
   markdown = plainTimesInMarkdown(markdown);
   let html = DOMPurify.sanitize(marked.parse(markdown), { FORBID_TAGS: ["img", "style", "form", "input"] });
@@ -26,6 +29,8 @@ export function showFormatted(element, text, citations, numberOf) {
     const key = `${citations[n].docId}#${citations[n].index}`;
     return `<button type="button" class="cite" data-key="${key}">${numberOf.get(key) ?? "?"}</button>`;
   });
+  html = html.replace(/⟦x(\d+)⟧/g, (_, n) =>
+    `<span class="cite-made-up" title="The AI cited a source number it wasn't given">[${n}: no such source]</span>`);
   element.innerHTML = html;
 }
 
