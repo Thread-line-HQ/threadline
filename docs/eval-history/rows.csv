@@ -69,3 +69,6 @@ folder,date,stage,code_version,runs,runs_passing_all_hard_checks,hard_checks_pas
 2026-12-04,2026-12-04,healthcare first run,38d7816,3,1 of 3,28 of 30,0,Medium 3,Medium 3,Medium 3,Medium 3,100%,89%,67%,1.7,576,687,
 2026-12-04,2026-12-04,healthcare update,38d7816,3,3 of 3,15 of 15,0,Medium 3,Medium 3,Medium 3,Medium 3,100%,56%,100%,1.7,626,759,
 2026-12-04,2026-12-04,energy,38d7816,3,3 of 3,30 of 30,0,Medium 3,Medium 3,Medium 3,Medium 3,100%,100%,100%,2.0,688,729,
+2026-12-04-2,2026-12-04,healthcare first run,bcb19ec,3,3 of 3,30 of 30,0,Medium 2; High 1,Medium 2; High 1,Medium 3,Medium 3,100%,87%,67%,0.3,189,210,
+2026-12-04-2,2026-12-04,healthcare update,bcb19ec,3,2 of 3,10 of 11,1,Medium 2 (2 of 3 runs),Medium 2 (2 of 3 runs),Medium 2 (2 of 3 runs),Medium 2 (2 of 3 runs),100%,100%,100%,0.0,192,225,
+2026-12-04-2,2026-12-04,energy,bcb19ec,3,2 of 3,29 of 30,0,Medium 2; High 1,Medium 2; High 1,Medium 3,Medium 3,100%,67%,100%,1.0,214,280,
