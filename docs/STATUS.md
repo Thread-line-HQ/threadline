@@ -110,6 +110,15 @@ the decoy EN-NM-20260920-02 (a hard "must not cite anywhere" record in the answe
 time in the saved scorecards that this record was cited**. Update 3 of 3; citation agreement
 100% in all three; average seconds per run 563 / 569 / 681. Not re-run since; the next full
 scorecard on `main` will show whether either recurs.
+`docs/eval/2026-12-04` (code `542c573`, **model `qwen3:8b`**, the first full scorecard on a model
+other than Command R; founder's request, 2026-12-04): **6 of 9 runs pass**. Healthcare 3 of 3 and
+update 3 of 3, no step errors, no "states a cause" flags on healthcare; energy **0 of 3**: every run
+cited the good-catch record EN-INC-20260920-06 as support (hard "must not cite as support"), and no
+run acknowledged a counter-evidence record (soft). About 3 times faster than Command R (average
+seconds per run 193 / 202 / 199) and about half as many findings (healthcare 13, against 25).
+Before it, a judge exam on the branch `judge-exam` (24 cases plus the 9 real pattern-check prompts
+of the pattern-check scorecard): as a judge, Qwen3 8B caught EN-INC-20260920-06 9 times of 9, Command
+R 0 of 9. Next: Qwen3 8B with the pattern check on (branch `pattern-checker`, off by default).
 Same-behaviour check (`scripts/same-behaviour.js`): its baseline was captured again after the merge
 (founder's approval, 2026-11-29). The only differences were the two new meta fields
 (`rules_version`, `safety_conditions_negated`) in each of the 16 cases; with them taken out,
