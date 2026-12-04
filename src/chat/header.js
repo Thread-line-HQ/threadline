@@ -12,6 +12,7 @@ import { saveSetting } from "./settings.js";
 import { closeDrawer } from "./sidebar.js";
 import { pushTraces, renderFromSignal } from "./signals-link.js";
 import { toggleSources } from "./sources.js";
+import { toggleUsage } from "./usage.js";
 
 // ---------- Header and modes ----------
 export function renderHeader() {
@@ -54,3 +55,4 @@ export function setPlace(newPlace) {
 }
 
 el.toggleSources.addEventListener("click", toggleSources);
+el.toggleUsage.addEventListener("click", toggleUsage);
