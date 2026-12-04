@@ -3,6 +3,22 @@
   "status": "draft",
   "drafted_on": "2026-12-04",
   "packs": ["healthcare", "healthcare_update", "energy"],
+  "whole_run": {
+    "$comment": "Whole-run mode (--whole-run): the exact first prompts the pattern check sent in the runs below, each with all of a run's findings and the records they cite, as in the engine. Every finding in those prompts has an answer here (capitals and a closing bracketed field rule are ignored when matching). A record's right answer is 'problem' if any finding citing it is a problem, else 'supports'.",
+    "from": "docs/eval/2026-12-04/runs",
+    "labels": [
+      { "source_ids": ["EN-INC-20260920-06"], "finding": "Work started before zero-energy verification", "expected": "problem", "why": "Shows the opposite: the crew did not begin work until sign-off. All 3 energy runs cited it this way; the check raised nothing on it." },
+      { "source_ids": ["EN-NM-20260920-01"], "finding": "Work started before zero-energy verification", "expected": "supports", "why": "Crew began flange prep before zero-energy sign-off." },
+      { "source_ids": ["EN-NM-20260920-01"], "finding": "Inspector covering more than 6 permits", "expected": "supports", "why": "Covering 8 active permits." },
+      { "source_ids": ["EN-PERMIT-20260920-0700"], "finding": "Active permits per inspector above 6", "expected": "supports", "why": "18 permits, 2 inspectors: 9 each." },
+      { "source_ids": ["EN-PERMIT-20260920-0700", "EN-PERMIT-20260920-0800", "EN-PERMIT-20260920-0900", "EN-PERMIT-20260920-1000", "EN-PERMIT-20260920-1100"], "finding": "Mean inspection wait above 60 minutes", "expected": "supports", "why": "Waits of 80, 100, 115, 130 and 125 minutes." },
+      { "source_ids": ["HC-CMP-4471"], "finding": "Waits after rooming over 60 minutes", "expected": "supports", "why": "85 minutes after rooming." },
+      { "source_ids": ["HC-INC-99102"], "finding": "No monitored bed for a CTAS 1 or 2 arrival", "expected": "supports", "why": "\"no available monitored bed\" for a CTAS 2 arrival." },
+      { "source_ids": ["HC-FLOW-20260920-1500", "HC-FLOW-20260920-1600", "HC-FLOW-20260920-1700", "HC-FLOW-20260920-1800", "HC-FLOW-20260922-1400"], "finding": "Bed occupancy above 90%", "expected": "supports", "why": "Occupancy 0.93, 0.96, 0.95, 0.92 and 0.91." },
+      { "source_ids": ["HC-FLOW-20260920-1500", "HC-FLOW-20260920-1600", "HC-FLOW-20260920-1700", "HC-FLOW-20260920-1800", "HC-FLOW-20260922-1400", "HC-FLOW-20260922-1500", "HC-FLOW-20260922-1600"], "finding": "Room-to-physician time above 45 minutes", "expected": "supports", "why": "76, 90, 96, 90, 66, 78 and 84 minutes." },
+      { "source_ids": ["HC-FLOW-20260920-1500", "HC-FLOW-20260922-1400"], "finding": "Waiting room count above 10", "expected": "supports", "why": "Counts of 13 and 12." }
+    ]
+  },
   "cases": [
     {
       "id": "J01",

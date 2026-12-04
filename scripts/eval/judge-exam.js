@@ -1,6 +1,6 @@
 // judge-exam.js — the judge exam: is a model a reliable judge of whether a record supports a finding?
 //
-//   node scripts/eval/judge-exam.js [--model command-r] [--runs 3]
+//   node scripts/eval/judge-exam.js [--model command-r] [--runs 3] [--whole-run]
 //
 // Each case in data/eval/judge-exam.json is one finding and the one record it cites, with the right
 // answer ("supports" or "problem"). The judge is the pattern check's own prompt and answer format
@@ -10,7 +10,7 @@
 //
 // The point (founder, 2026-12-04): test a judge on known answers before it can change anything.
 // Needs the local model; never in CI. All data synthetic.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { getModelResponse, DEFAULT_MODEL } from "../../src/model.js";
@@ -39,23 +39,31 @@ export function loadExamRecords(exam, answerKey = loadAnswerKey()) {
  * One answer from the judge for one case.
  * @returns {Promise<{verdict: "supports"|"problem"|"malformed", kind?: string, words?: string, wordsFound?: boolean, seconds: number, error?: string}>}
  */
-export async function askJudge(c, record, { ask = getModelResponse, model, temperature }) {
+/** One call to the judge, sent the way the engine's runStep sends it (the prompt as the system message). */
+export async function callJudge(prompt, { ask = getModelResponse, model, temperature }) {
+  const messages = [{ role: "system", content: prompt }, { role: "user", content: "Output the JSON now." }];
+  const started = Date.now();
+  const seconds = () => (Date.now() - started) / 1000;
+  let text;
+  try {
+    text = await ask(messages, { model, format: PATTERN_CHECK_SCHEMA, temperature });
+  } catch (err) {
+    return { error: err.message, seconds: seconds() };
+  }
+  let answer;
+  try { answer = JSON.parse(text); } catch { return { error: "not JSON", seconds: seconds() }; }
+  const problems = validateAgainstSchema(answer, PATTERN_CHECK_SCHEMA);
+  if (problems.length) return { error: problems.join("; "), seconds: seconds() };
+  return { answer, seconds: seconds() };
+}
+
+export async function askJudge(c, record, options) {
   const prompt = buildPatternCheckPrompt({
     findings: [{ source_id: c.source_id, finding: c.finding }],
     records: forModel([record]),
   });
-  const started = Date.now();
-  let text;
-  try {
-    text = await ask([{ role: "user", content: prompt }], { model, format: PATTERN_CHECK_SCHEMA, temperature });
-  } catch (err) {
-    return { verdict: "malformed", error: err.message, seconds: (Date.now() - started) / 1000 };
-  }
-  const seconds = (Date.now() - started) / 1000;
-  let answer;
-  try { answer = JSON.parse(text); } catch { return { verdict: "malformed", error: "not JSON", seconds }; }
-  const problems = validateAgainstSchema(answer, PATTERN_CHECK_SCHEMA);
-  if (problems.length) return { verdict: "malformed", error: problems.join("; "), seconds };
+  const { answer, error, seconds } = await callJudge(prompt, options);
+  if (error) return { verdict: "malformed", error, seconds };
   // A concern about any other record is ignored, as the source guard would drop it.
   const concern = answer.concerns.find((x) => x.source_id === c.source_id);
   if (!concern) return { verdict: "supports", seconds };
@@ -134,13 +142,144 @@ export function renderExamReport(exam, { date, commit }) {
   return lines.join("\n") + "\n";
 }
 
+// ---------------------------------------------------------------------------
+// Whole-run mode: the real prompts, all of a run's findings and records at once.
+// ---------------------------------------------------------------------------
+
+/** "Bed occupancy above 90% (bed_occupancy > 0.9)" → "bed occupancy above 90%". */
+export const findingKey = (text) => String(text).toLowerCase().replace(/\s*\([a-z_]+ [<>=]+ [\d.]+\)\s*$/, "").trim();
+
+/** The right answer for one finding citing one record, from whole_run.labels (undefined if none). */
+export function wholeRunLabel(exam, sourceId, finding) {
+  return exam.whole_run.labels.find((l) => l.source_ids.includes(sourceId) && findingKey(l.finding) === findingKey(finding));
+}
+
+const between = (text, start, end) => text.split(start)[1].split(end)[0];
+
+/** The first prompt the pattern check sent in each saved run (attempt 1), with its findings and records. */
+export function loadWholeRunPrompts(exam, { read = (p) => readFileSync(p, "utf8"), list } = {}) {
+  const dir = join(ROOT, exam.whole_run.from);
+  const files = (list ?? (() => readdirSync(dir).filter((f) => f.endsWith(".json")).sort()))(dir);
+  const prompts = [];
+  for (const file of files) {
+    const run = JSON.parse(read(join(dir, file)));
+    for (const e of run.exchanges ?? []) {
+      const prompt = e.messages?.[0]?.content ?? "";
+      if (e.attempt !== 1 || !prompt.startsWith("SYSTEM PROMPT: PATTERN CHECK")) continue;
+      prompts.push({
+        run: file.replace(/\.json$/, ""),
+        stage: e.stage,
+        prompt,
+        findings: JSON.parse(between(prompt, "FINDINGS:\n", "\n\nTHE RECORDS THEY CITE:")),
+        records: JSON.parse(prompt.split("THE RECORDS THEY CITE:\n")[1]),
+      });
+    }
+  }
+  return prompts;
+}
+
+/** Each record in a prompt and its right answer: "problem" if any finding citing it is one. */
+export function expectedByRecord(exam, p) {
+  const out = new Map();
+  for (const f of p.findings) {
+    const label = wholeRunLabel(exam, f.source_id, f.finding);
+    if (!label) throw new Error(`${p.run} (${p.stage}): no answer in whole_run.labels for ${f.source_id}, "${f.finding}".`);
+    if (out.get(f.source_id) !== "problem") out.set(f.source_id, label.expected);
+  }
+  return out;
+}
+
+export async function runWholeRunExam({ exam, prompts, ask, model = DEFAULT_MODEL, runs = 3, temperature, onProgress = () => {} }) {
+  temperature ??= SIGNALS_CONFIG.patternCheckerTemperature ?? 0.1;
+  const results = [];
+  for (const p of prompts) {
+    const expected = expectedByRecord(exam, p);
+    const byId = new Map(p.records.map((r) => [r.source_id, r]));
+    const calls = [];
+    for (let i = 0; i < runs; i++) {
+      const { answer, error, seconds } = await callJudge(p.prompt, { ask, model, temperature });
+      calls.push({ error, seconds, concerns: answer?.concerns ?? [] });
+      onProgress(`${p.run} (${p.stage}), answer ${i + 1} of ${runs}: ${error ? "didn't fit the format" : `${answer.concerns.length} concern(s)`}`);
+    }
+    const records = [...expected].map(([source_id, exp]) => ({
+      source_id,
+      expected: exp,
+      answers: calls.map((c) => {
+        if (c.error) return { verdict: "malformed" };
+        const concern = c.concerns.find((x) => x.source_id === source_id);
+        if (!concern) return { verdict: "supports" };
+        return { verdict: "problem", kind: concern.kind, words: concern.record_words, wordsFound: recordWordsFound(byId.get(source_id), concern.record_words) };
+      }),
+    }));
+    results.push({ run: p.run, stage: p.stage, findings: p.findings.length, seconds: calls.map((c) => c.seconds), records });
+  }
+  return { mode: "whole-run", model, runs, temperature, status: exam.status, from: exam.whole_run.from, results };
+}
+
+/**
+ * Raw: what the judge said. After the word check: a concern whose words fail the code's check is
+ * dropped (in the engine, after the check's own retry), so only the rest reach the pattern's retry.
+ */
+export function scoreWholeRun({ results }) {
+  const answers = results.flatMap((p) => p.records.flatMap((r) => r.answers.map((a) => ({ ...a, expected: r.expected }))));
+  const n = (pred) => answers.filter(pred).length;
+  const supports = (a) => a.expected === "supports";
+  const problem = (a) => a.expected === "problem";
+  return {
+    supportsTotal: n(supports),
+    problemTotal: n(problem),
+    falseAlarmsRaw: n((a) => supports(a) && a.verdict === "problem"),
+    falseAlarmsReachingRetry: n((a) => supports(a) && a.verdict === "problem" && a.wordsFound),
+    caughtRaw: n((a) => problem(a) && a.verdict === "problem"),
+    caughtReachingRetry: n((a) => problem(a) && a.verdict === "problem" && a.wordsFound),
+    malformed: n((a) => a.verdict === "malformed"),
+    averageSeconds: (() => { const s = results.flatMap((p) => p.seconds); return s.length ? Math.round((s.reduce((x, y) => x + y, 0) / s.length) * 10) / 10 : 0; })(),
+  };
+}
+
+export function renderWholeRunReport(exam, { date, commit }) {
+  const s = scoreWholeRun(exam);
+  const lines = [
+    `# Judge exam, whole-run mode: ${date}, ${exam.model}`,
+    "",
+    `- Model: ${exam.model}, temperature ${exam.temperature}`,
+    `- Answers per prompt: ${exam.runs}`,
+    `- Code version (git commit): ${commit}`,
+    `- The judge: the pattern check's first prompt from each run in ${exam.from}, exactly as sent (all of a run's findings and records at once)`,
+    `- Exam answers: ${exam.status === "approved" ? "approved" : "draft (not yet signed off by the founder)"}`,
+    "",
+    "All data is synthetic. \"Reaching the retry\" means the concern's quoted words passed the code's word check (at least 3 words, found in the record), so it would be sent back to the pattern step.",
+    "",
+    "| Measure | Result |",
+    "| --- | --- |",
+    `| Records that support their findings: false alarms raised | ${s.falseAlarmsRaw} of ${s.supportsTotal} |`,
+    `| ... false alarms reaching the retry | ${s.falseAlarmsReachingRetry} of ${s.supportsTotal} |`,
+    `| Records that don't support their finding: caught | ${s.caughtRaw} of ${s.problemTotal} |`,
+    `| ... caught and reaching the retry | ${s.caughtReachingRetry} of ${s.problemTotal} |`,
+    `| Answers that didn't fit the format | ${s.malformed} |`,
+    `| Seconds per answer | average ${s.averageSeconds} |`,
+    "",
+    "| Run | Findings | Problems (right answer) | Concerns raised (✓ right, ✗ false alarm; † reaches the retry) |",
+    "| --- | --- | --- | --- |",
+  ];
+  for (const p of exam.results) {
+    const problems = p.records.filter((r) => r.expected === "problem").map((r) => r.source_id).join(", ") || "none";
+    const raised = p.records.flatMap((r) => r.answers.map((a, i) => ({ r, a, i })))
+      .filter(({ a }) => a.verdict === "problem")
+      .map(({ r, a, i }) => `${i + 1}: ${r.source_id} ${r.expected === "problem" ? "✓" : "✗"}${a.wordsFound ? "†" : ""} "${cell(a.words)}"`);
+    lines.push(`| ${p.run} (${p.stage}) | ${p.findings} | ${problems} | ${raised.join("; ") || "none"} |`);
+  }
+  return lines.join("\n") + "\n";
+}
+
 export function parseExamArgs(argv) {
   const args = { runs: 3 };
   for (let i = 0; i < argv.length; i++) {
     const [flag, value] = [argv[i], argv[i + 1]];
     if (flag === "--model") { args.model = value; i++; }
     else if (flag === "--runs") { args.runs = Number(value); i++; }
-    else throw new Error(`Unknown option "${flag}". Options: --model <id>, --runs <n>`);
+    else if (flag === "--whole-run") args.wholeRun = true;
+    else throw new Error(`Unknown option "${flag}". Options: --model <id>, --runs <n>, --whole-run`);
   }
   if (!Number.isInteger(args.runs) || args.runs < 1) throw new Error("--runs needs a whole number of 1 or more.");
   return args;
@@ -159,14 +298,22 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const args = parseExamArgs(process.argv.slice(2));
     const exam = loadExam();
     const model = args.model ?? DEFAULT_MODEL;
-    console.log(`Judge exam: ${exam.cases.length} cases, ${args.runs} answer(s) each, model ${model}.`);
-    const result = await runExam({ exam, records: loadExamRecords(exam), model, runs: args.runs, onProgress: (m) => console.log(m) });
+    const onProgress = (m) => console.log(m);
+    let result;
+    if (args.wholeRun) {
+      const prompts = loadWholeRunPrompts(exam);
+      console.log(`Judge exam, whole-run mode: ${prompts.length} prompts, ${args.runs} answer(s) each, model ${model}.`);
+      result = await runWholeRunExam({ exam, prompts, model, runs: args.runs, onProgress });
+    } else {
+      console.log(`Judge exam: ${exam.cases.length} cases, ${args.runs} answer(s) each, model ${model}.`);
+      result = await runExam({ exam, records: loadExamRecords(exam), model, runs: args.runs, onProgress });
+    }
     const { execSync } = await import("node:child_process");
     const commit = execSync("git rev-parse --short HEAD", { cwd: ROOT }).toString().trim();
     const date = new Date().toISOString().slice(0, 10);
-    const path = examReportPath(date, model);
+    const path = examReportPath(date, args.wholeRun ? `${model}-whole-run` : model);
     mkdirSync(join(ROOT, "docs/judge-exam"), { recursive: true });
-    writeFileSync(`${path}.md`, renderExamReport(result, { date, commit }));
+    writeFileSync(`${path}.md`, (args.wholeRun ? renderWholeRunReport : renderExamReport)(result, { date, commit }));
     writeFileSync(`${path}.json`, JSON.stringify(result, null, 2) + "\n");
     console.log(`\nDone. Read the report: ${path}.md`);
   } catch (err) {
