@@ -1,6 +1,7 @@
 // topics.js — Usage topics: the common themes in clients' questions and the sources each surfaces.
 // Computed on demand from every saved conversation (no separate log): each question's words and
-// each answer's citations are already stored on the messages. Part of the chat screen.
+// each answer's citations are already stored on the messages; the cited passages' text is passed
+// in (usage.js reads it). Part of the chat screen.
 
 import { words } from "../passages.js";
 import { documentsIn } from "../storage.js";
@@ -30,22 +31,32 @@ function capitalisedMidSentence(text) {
   return found;
 }
 
-// Threadline works with roles, never names: words that are part of a person's name in the
-// question ("Dr. Patel" → "patel", "ask Bob" → "bob") are not counted as topics. Nor are bare
-// numbers or filler.
-function topicWords(text) {
+// Courtesy titles are never topics: "mrs smith" must not put "mrs" on screen.
+const TITLES = new Set("mr mrs ms miss mx dr prof sir madam dame".split(" "));
+
+// Threadline works with roles, never names. A word counts as a topic only if the passages its
+// answer cited use it too: policies and procedures say "falls" and "checks", not a patient's
+// name, so a name typed into a question (in any case, anywhere in the sentence) stays off the
+// panel. On top of that, words that look like part of a name ("Dr. Patel", "ask Bob"), courtesy
+// titles, bare numbers and filler are never topics.
+function topicWords(text, citedWords) {
   const nameWords = new Set([...peoplesNamesIn(text), ...capitalisedMidSentence(text)].flatMap((name) => words(name)));
-  return [...new Set(words(text))].filter((w) => !nameWords.has(w) && !FILLER.has(w) && !/^\d+$/.test(w));
+  return [...new Set(words(text))].filter((w) =>
+    citedWords.has(w) && !nameWords.has(w) && !TITLES.has(w) && !FILLER.has(w) && !/^\d+$/.test(w));
 }
 
 /**
  * Aggregate usage across every conversation.
+ * @param {Array} conversations  Saved conversations (storage.listConversations()).
+ * @param {{ topN?: number, passageTextOf?: (docId: string, index: number) => string }} [options]
+ *   passageTextOf gives a cited passage's text. A question's words count as topics only where
+ *   its answer's cited passages use them; without passageTextOf there are no topics.
  * @returns {{ topTopics: Array, topSources: Array }}
  *   topTopics:  { word, count, topSourceKey, topSourceName } — a topic's count is how many
  *               questions mention it; topSource is the passage most often cited in their answers.
  *   topSources: { name, count } — the most-cited documents overall (citations of all their passages).
  */
-export function usageFrom(conversations, { topN = 8 } = {}) {
+export function usageFrom(conversations, { topN = 8, passageTextOf = () => "" } = {}) {
   const topics = new Map();   // word -> { count, sources: Map(key -> count) }
   const sources = new Map();  // "docId#index" -> { count, name }
 
@@ -66,7 +77,8 @@ export function usageFrom(conversations, { topN = 8 } = {}) {
         sources.set(key, entry);
       }
       // Each topic word counts once per question that mentions it.
-      for (const w of topicWords(m.text)) {
+      const citedWords = new Set(cited.flatMap((c) => words(passageTextOf(c.docId, c.index) ?? "")));
+      for (const w of topicWords(m.text, citedWords)) {
         const t = topics.get(w) ?? { count: 0, sources: new Map() };
         t.count += 1;
         for (const key of citedKeys) t.sources.set(key, (t.sources.get(key) ?? 0) + 1);

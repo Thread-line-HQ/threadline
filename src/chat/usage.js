@@ -3,6 +3,8 @@
 // conversation, so it reflects all threads, not just the open one. Part of the chat screen.
 
 import * as storage from "../storage.js";
+import { documentsIn } from "../storage.js";
+import { splitIntoPassages } from "../passages.js";
 import { icons } from "../icons.js";
 import { usageFrom } from "./topics.js";
 import { chatState } from "./state.js";
@@ -25,10 +27,27 @@ export function toggleUsage() {
   if (header) el.usage.style.top = `${Math.round(header.getBoundingClientRect().bottom)}px`;
   el.usage.hidden = false;
   el.usage.innerHTML = '<p class="usage-empty">Loading…</p>';
-  storage.listConversations().then((conversations) => {
-    view = usageFrom(conversations);
+  storage.listConversations().then(async (conversations) => {
+    const passageTextOf = await citedPassages(conversations);
+    view = usageFrom(conversations, { passageTextOf });
     if (open) paint();
-  });
+  }).catch(() => { view = null; if (open) paint(); }); // can't read the conversations: show the empty state
+}
+
+// Read and split each cited document once, the way the chat screen does (start.js), and give
+// usageFrom a lookup for one passage's text. A missing file just has no passages.
+async function citedPassages(conversations) {
+  const passages = new Map(); // docId -> passages
+  for (const convo of conversations) {
+    const cited = new Set((convo.messages ?? []).flatMap((m) => Object.values(m.citations ?? {}).map((c) => c.docId)));
+    for (const doc of documentsIn(convo)) {
+      if (!cited.has(doc.id) || passages.has(doc.id)) continue;
+      let text = "";
+      try { text = await storage.loadDocumentText(doc.id); } catch { /* removed: no passages */ }
+      passages.set(doc.id, splitIntoPassages(text, doc.splitVersion ?? 1));
+    }
+  }
+  return (docId, index) => passages.get(docId)?.find((p) => p.index === index)?.text ?? "";
 }
 
 // Called from render(); only toggles visibility — content is computed when the panel opens.
