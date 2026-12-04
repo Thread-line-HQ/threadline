@@ -18,10 +18,23 @@ const FILLER = new Set((
   "well able sure kind sort"
 ).split(" "));
 
+// A word written with a capital letter in the middle of a sentence ("ask Bob about it") is
+// most likely a name. All-capitals terms ("EHR", "CTAS") and a sentence's first word still count.
+// The cost: a capitalised place or product name mid-sentence is skipped too.
+function capitalisedMidSentence(text) {
+  const found = [];
+  for (const m of text.matchAll(/\b[A-Z][a-z]+\b/g)) {
+    const before = text.slice(0, m.index).trimEnd();
+    if (before !== "" && !/[.!?:]["')\]]?$/.test(before)) found.push(m[0]);
+  }
+  return found;
+}
+
 // Threadline works with roles, never names: words that are part of a person's name in the
-// question ("Dr. Patel" → "patel") are not counted as topics. Nor are bare numbers or filler.
+// question ("Dr. Patel" → "patel", "ask Bob" → "bob") are not counted as topics. Nor are bare
+// numbers or filler.
 function topicWords(text) {
-  const nameWords = new Set(peoplesNamesIn(text).flatMap((name) => words(name)));
+  const nameWords = new Set([...peoplesNamesIn(text), ...capitalisedMidSentence(text)].flatMap((name) => words(name)));
   return [...new Set(words(text))].filter((w) => !nameWords.has(w) && !FILLER.has(w) && !/^\d+$/.test(w));
 }
 
