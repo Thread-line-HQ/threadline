@@ -29,6 +29,25 @@ function verificationLines(scored) {
     analysisLine(tallies),
     ...mapAndCardLines(tallies, scored),
     ...meaningLines(scored),
+    ...patternCheckLines(tallies),
+  ];
+}
+
+/**
+ * The pattern check (src/pipeline/patternCheck.js), only in runs that had it: concerns from the
+ * second reading, sent in the pattern step's retry, and how many records were still cited after it.
+ */
+function patternCheckLines(tallies) {
+  const checks = tallies.map((t) => t.pattern_check).filter(Boolean);
+  if (checks.length === 0) return [];
+  const ran = checks.filter((c) => c.ran);
+  const concerns = ran.flatMap((c) => c.concerns);
+  const ids = (list) => [...new Set(list.map((c) => c.source_id))].join(", ");
+  const still = concerns.filter((c) => c.still_cited);
+  return [
+    `| Pattern check: runs where it ran | ${ran.length} of ${checks.length} |`,
+    `| Pattern check: concerns sent in the retry | ${concerns.length ? `${concerns.length} in ${ran.filter((c) => c.concerns.length).length} runs (${ids(concerns)})` : "none"} |`,
+    `| Pattern check: record still cited after the retry (noted, kept) | ${still.length ? `${still.length} (${ids(still)})` : "none"} |`,
   ];
 }
 
@@ -192,6 +211,8 @@ export function renderScorecard(summary) {
     `- Code version (git commit): ${summary.gitCommit}`,
     `- Numbers by reference: ${summary.numbersByReference ? "on" : "off"}`,
     `- Code-built review card: ${summary.codeReviewCard ? "on" : "off"}`,
+    // Only from the pattern check's first scorecard on, so earlier scorecards read as they did.
+    ...(summary.patternChecker ? ["- Pattern check (second reading of the cited records): on"] : []),
     `- Answer key: ${summary.answerKeyStatus}`,
     "",
     "All data is synthetic. \"Hard\" checks decide whether a run passed; \"soft\" checks are reported only.",

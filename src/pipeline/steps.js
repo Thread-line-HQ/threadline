@@ -1,7 +1,8 @@
 // steps.js — the pipeline as a list: the steps, in the order they run. The loop that runs them
 // is in run.js; each step is described in its own file.
 //
-//   pattern.js     Prompt 1: the pattern and the vignette          (asks the model)
+//   pattern.js     Prompt 1: the pattern and the vignette          (asks the model; with
+//                  config.patternChecker on, also the pattern check, patternCheck.js)
 //   analysis.js    Prompt 2: the system analysis                   (asks the model)
 //   evidence.js    evidence selection                              (code only)
 //   options.js     Prompt 3: options and a recommendation          (asks the model)

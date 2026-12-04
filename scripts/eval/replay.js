@@ -46,6 +46,7 @@ function configFor(settings) {
     model: settings.model ?? SIGNALS_CONFIG.model,
     numbersByReference: settings.numbers_by_reference ?? SIGNALS_CONFIG.numbersByReference,
     codeReviewCard: settings.code_review_card ?? SIGNALS_CONFIG.codeReviewCard,
+    patternChecker: settings.pattern_checker ?? SIGNALS_CONFIG.patternChecker,
   };
 }
 

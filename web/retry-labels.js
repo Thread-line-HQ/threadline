@@ -23,6 +23,9 @@ const LABELS = [
   [/uses a time of day \([^)]*\) as a length of time/, "Time of day used as a length of time"],
   [/has \d+ sentences; rule \d+ allows/, "Rationale too long"],
   [/one option whose "type" is exactly "Learn more"/, "No \"Learn more\" option"],
+  // The pattern check (src/pipeline/patternCheck.js; off by default).
+  [/A second reading of the records found a problem/, "Second reading: a cited record didn't show its finding"],
+  [/the record_words "[^"]*" aren't in that record/, "Second reading quoted words not in the record"],
   // The length cap on an answer (src/model.js, 2026-11-25).
   [/The answer ran on past [\d,]+ tokens without finishing/, "Answer ran on and was stopped"],
   // The analysis step's own checks (src/pipeline/analysis.js).

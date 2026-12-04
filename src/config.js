@@ -50,6 +50,12 @@ export const SIGNALS_CONFIG = {
   // Build the review card in code, using the same checks. Compare on the scorecard
   // before changing the default (npm run eval -- --code-review-card).
   codeReviewCard: false,
+  // The pattern check (src/pipeline/patternCheck.js): a second, short reading of the records the
+  // pattern's first answer cites; its concerns join the pattern step's one retry. OFF by default,
+  // to compare on the scorecard first (npm run eval -- --pattern-checker). One extra model call
+  // per pattern step (two if its own answer needs its retry).
+  patternChecker: false,
+  patternCheckerTemperature: 0.1,
   learnMoreWords: [
     "track", "review", "observe", "watch", "ask", "huddle", "debrief", "gather", "collect", "measure",
     "count", "map", "walk through", "shadow", "survey", "interview", "listen", "check in", "look into",

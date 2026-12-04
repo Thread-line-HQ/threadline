@@ -6,6 +6,9 @@
 //   checked against the records
 //                 every finding, time window, safety-relevant record and line of wording
 //                 (retry, then removed, replaced or accepted, and logged)
+//   second reading  with config.patternChecker on (off by default), the first answer's findings
+//                 are read again beside the records they cite (patternCheck.js); concerns that
+//                 pass code's checks join the one retry, and any still cited afterwards is noted
 //   hands on      the pattern as kept (with its fixes), and the set of record ids it cites
 //
 // Moved here unchanged from the old runPipeline.
@@ -17,6 +20,7 @@ import { evidenceProblems, fittingTrustLabel } from "../verify.js";
 import { negationProblem, figureProblem, clockAsWaitProblem } from "../wording.js";
 import { forModel } from "./helpers.js";
 import { VIGNETTE_PARTS, PLAIN } from "./textChecks.js";
+import { makePatternCheck } from "./patternCheck.js";
 
 // What each confidence level needs from the cited records (Prompt 1 rule 5; see maxConfidence).
 const SUPPORTS = {
@@ -54,6 +58,8 @@ export function patternStep(ctx) {
   };
 
   const patternInputs = [...flowRecords, ...qualitativeRecords];
+  // The pattern check (off by default): a second reading of the first answer's cited records.
+  const patternCheck = ctx.config.patternChecker ? makePatternCheck(ctx) : null;
 
   // A finding that claims one of the domain's word-based safety-relevant conditions must cite a
   // record that describes that same condition (issue 11: the good-catch report EN-INC-20260920-06,
@@ -210,8 +216,11 @@ export function patternStep(ctx) {
     retry: "One retry, with the problems listed. After it: a finding that still doesn't match its record is removed; " +
       "wording with figures that aren't in the records is replaced by a plain line (or the list item removed); " +
       "a time window nobody cites, or a safety-relevant record left out or listed as not fitting, is accepted as written and noted; " +
-      'a statement that does not begin "Records suggest" stops the run.',
+      'a statement that does not begin "Records suggest" stops the run.' +
+      (patternCheck ? " With the pattern check on, concerns from a second reading of the first answer's records join that retry; one still cited afterwards is noted." : ""),
+    review: patternCheck?.review,
     after: (pattern) => {
+      patternCheck?.settle(pattern);
       verification.findings_verified = pattern.supporting_evidence.length;
       {
         const cited = new Set(pattern.supporting_evidence.map((e) => e.source_id)); // after removals

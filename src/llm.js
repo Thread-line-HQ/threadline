@@ -10,6 +10,8 @@
 //   5. runs the step's own extra checks (e.g. "must begin with 'Threadline noticed'");
 //   6. runs the step's VERIFY checks, if it has any: does each cited record really say what
 //      the model claims? (src/verify.js; wired up in pipeline.js)
+//   7. on the FIRST answer only, if the step has a REVIEW (the pattern check, when
+//      SIGNALS_CONFIG.patternChecker is on): its concerns join that answer's problems.
 // If anything in 2, 4, 5 or 6 fails, the model gets ONE retry, told exactly what was wrong.
 // A second failure stops with a clear error the interface can show, with one exception:
 // if the only problems left are from 6, the unverified items are removed and logged as
@@ -52,10 +54,13 @@ export class StepError extends Error {
  * @param {(output) => Array<{problem: string, remove: () => string}>} [step.verify]
  *        Checks against the source records. Each issue has a problem (for the retry) and a
  *        remove() that takes the unverified item out of `output` and describes what it removed.
+ * @param {(output) => Promise<string[]>} [step.review]  A second reading of the first answer (only
+ *        when it has the right shape); its concerns join that answer's problems, so they're sent
+ *        in the one retry. Never called on the retry. Off unless given.
  * @param {Function} [step.ask]      Stand-in for getModelResponse (used by tests).
  * @returns {Promise<{ output: object, log: Array }>}
  */
-export async function runStep({ name, prompt, schema, model, temperature, sourceIds, evidenceIds, checks, verify, ask = getModelResponse }) {
+export async function runStep({ name, prompt, schema, model, temperature, sourceIds, evidenceIds, checks, verify, review, ask = getModelResponse }) {
   const log = [];
   const messages = [
     { role: "system", content: prompt },
@@ -78,7 +83,8 @@ export async function runStep({ name, prompt, schema, model, temperature, source
       if (attempt === 2) throw new StepError(name, problems, attempts, prompt);
       continue;
     }
-    const { output, problems, issues } = checkAnswer(raw, { name, schema, sourceIds, evidenceIds, checks, verify, log });
+    const { output, problems, issues, shapeOk } = checkAnswer(raw, { name, schema, sourceIds, evidenceIds, checks, verify, log });
+    if (review && attempt === 1 && shapeOk) problems.push(...(await review(output)));
     if (problems.length === 0) return { output, log };
     attempts.push({ attempt, problems, answer: output ?? raw });
 
@@ -134,7 +140,7 @@ function checkAnswer(raw, { name, schema, sourceIds, evidenceIds, checks, verify
   }
   const issues = verify ? verify(output) : [];
   const problems = [...findGuardrailProblems(output), ...(checks ? checks(output) : []), ...issues.map((i) => i.problem)];
-  return { output, problems, issues };
+  return { output, problems, issues, shapeOk: true };
 }
 
 const entry = (step, type, detail, attempt) => ({ step, type, detail, ...(attempt ? { attempt } : {}), time: new Date().toISOString() });

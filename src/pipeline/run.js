@@ -12,6 +12,8 @@
 //                 one still there after the retry stops the run
 //   verify(answer)  the checks against the records: a problem sends the answer back once; one
 //                 still there after the retry is removed, replaced or accepted, and logged
+//   review(answer)  a second reading of the first answer (the pattern check, patternCheck.js;
+//                 only when config.patternChecker is on): its concerns join the one retry
 //   retry         the retry rule, in plain words
 //   run()         a step that doesn't ask the model does its work here instead (the review card
 //                 has one only when it is built in code: config.codeReviewCard)
@@ -77,6 +79,7 @@ export async function runSteps(ctx, list) {
       evidenceIds: step.evidenceIds?.(),
       checks: step.checks,
       verify: step.verify,
+      ...(step.review ? { review: step.review } : {}), // only when the pattern check is on
     });
     Object.assign(ctx, step.after?.(answer));
   }
