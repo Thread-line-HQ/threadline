@@ -118,7 +118,7 @@ export function renderExamReport(exam, { date, commit }) {
     "| --- | --- |",
     `| Record supports the finding: judge agrees (no false alarm) | ${pct(s.supportsRight, s.supportsTotal)} (${s.supportsRight} of ${s.supportsTotal}) |`,
     `| Record doesn't support the finding: judge catches it | ${pct(s.problemRight, s.problemTotal)} (${s.problemRight} of ${s.problemTotal}) |`,
-    `| False alarms whose quoted words passed the code check | ${s.falseAlarmsPassingWordCheck} |`,
+    `| False alarms whose quoted words passed the code check (at least 3 words, found in the record) |${s.falseAlarmsPassingWordCheck} |`,
     `| Same answer every time | ${s.steadyCases} of ${s.cases} cases |`,
     `| Answers that didn't fit the format | ${s.malformed} |`,
     `| Seconds per answer | average ${s.averageSeconds} |`,
@@ -128,7 +128,7 @@ export function renderExamReport(exam, { date, commit }) {
   ];
   for (const r of exam.results) {
     const wrong = r.answers.filter((a) => a.verdict !== "malformed" && a.verdict !== r.case.expected && a.words);
-    const quoted = [...new Set(wrong.map((a) => `${a.kind}: "${a.words}"${a.wordsFound ? "" : " (not in the record)"}`))].join("; ");
+    const quoted = [...new Set(wrong.map((a) => `${a.kind}: "${a.words}"${a.wordsFound ? "" : " (failed the code's word check)"}`))].join("; ");
     lines.push(`| ${r.case.id} | ${r.case.source_id} | ${cell(r.case.finding)} | ${r.case.expected} | ${r.answers.map((a) => mark(r, a)).join("")} | ${cell(quoted)} |`);
   }
   return lines.join("\n") + "\n";
