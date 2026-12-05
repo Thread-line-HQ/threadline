@@ -23,7 +23,7 @@ import { pathToFileURL } from "node:url";
 import { checkForSignals } from "../../src/monitor.js";
 import { SIGNALS_CONFIG } from "../../src/config.js";
 import { ReplyTooLongError } from "../../src/model.js";
-import { ROOT, loadAnswerKey, loadEvalPack, loadRules, loadEvidenceLibrary, loadSchemas } from "./packs.js";
+import { ROOT, loadAnswerKey, loadEvalPack, loadRules, loadEvidenceLibrary, loadSchemas, rulesForEvalPack } from "./packs.js";
 import { memoryIo } from "./memoryIo.js";
 import { scoreRun } from "./score.js";
 import { listScorecardFolders, readScorecardFolder } from "./scorecardFiles.js";
@@ -129,7 +129,9 @@ export async function replayRun(run, settings, inputs) {
     let error;
     mem.put(loadEvalPack(stage, inputs.answerKey).files);
     try {
-      const summary = await checkForSignals({ ...inputs.base, config, io: mem.io, ask });
+      // The pack's own rules: the "imported" pack adds its customer-style trigger (packs.js).
+      const rules = rulesForEvalPack(stage, inputs.answerKey, inputs.base.rules);
+      const summary = await checkForSignals({ ...inputs.base, rules, config, io: mem.io, ask });
       if (summary.errors.length) error = summary.errors.join("; ");
     } catch (err) {
       error = err.message;

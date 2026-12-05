@@ -1,0 +1,298 @@
+{
+  "$comment": "Stand-in model answers for the \"imported\" evaluation pack (data/benchmarks/imported, brought in through src/import.js): written by hand for its records, so every finding passes the checks. All data synthetic.",
+  "runs": [
+    {
+      "pattern": {
+        "vignette_id": "VIG-2026-10-14-001",
+        "domain": "Healthcare",
+        "pattern_type": "ER waits above 240 minutes",
+        "location": "Synthetic ED North",
+        "time_window": "2026-10-14 16:00 to 18:00",
+        "pattern_statement": "Records suggest that waits above 240 minutes at Synthetic ED North from 16:00 to 18:00 came with an overfull waiting room and overdue triage reassessment.",
+        "supporting_evidence": [
+          {
+            "source_id": "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101416",
+            "trust_label": "Observed",
+            "finding": "Highest wait in the 16:00 hour above 240 minutes",
+            "quote": "",
+            "record_values": [
+              {
+                "field": "wait_min",
+                "value": 265
+              }
+            ]
+          },
+          {
+            "source_id": "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101417",
+            "trust_label": "Observed",
+            "finding": "Highest wait in the 17:00 hour above 240 minutes",
+            "quote": "",
+            "record_values": [
+              {
+                "field": "wait_min",
+                "value": 295
+              }
+            ]
+          },
+          {
+            "source_id": "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101418",
+            "trust_label": "Observed",
+            "finding": "Highest wait in the 18:00 hour above 240 minutes",
+            "quote": "",
+            "record_values": [
+              {
+                "field": "wait_min",
+                "value": 275
+              }
+            ]
+          },
+          {
+            "source_id": "ER-WAITS-OCT-R51",
+            "trust_label": "Observed",
+            "finding": "Triage reassessment was overdue while the waiting room was over capacity",
+            "quote": "Waiting room over capacity; triage reassessment overdue for two waiting patients.",
+            "record_values": []
+          },
+          {
+            "source_id": "ER-WAITS-OCT-R58",
+            "trust_label": "Observed",
+            "finding": "A hallway stretcher was used while the waiting room was full",
+            "quote": "Hallway stretcher used for a waiting patient while the waiting room was full.",
+            "record_values": []
+          }
+        ],
+        "possible_vignette": {
+          "situation": "On the afternoon of October 14, waits at Synthetic ED North rose above 240 minutes for three hours in a row.",
+          "what_appears_to_happen": "As waits grew, the waiting room filled past capacity and reassessment of waiting patients fell behind.",
+          "observed_effects": "An incident record notes reassessment overdue for two waiting patients, and another notes a hallway stretcher in use while the waiting room was full."
+        },
+        "evidence_that_does_not_fit": [],
+        "confidence": "Medium",
+        "confidence_reason": "Two source types, the hourly wait records and the incident records, agree in one window."
+      },
+      "analysis": {
+        "vignette_id": "VIG-2026-10-14-001",
+        "policy_practice_gap": {
+          "policy_source_id": "HC-POL-ED-REASSESS",
+          "what_policy_expects": "Patients waiting more than 240 minutes after triage are reassessed at least every 60 minutes.",
+          "what_records_suggest": "Reassessment was overdue for two waiting patients while waits were above 240 minutes.",
+          "confidence": "Medium",
+          "policy_quote": "Patients still waiting more than 240 minutes after triage are reassessed by a triage nurse at least every 60 minutes."
+        },
+        "contributing_conditions": [
+          {
+            "condition": "Waits above 240 minutes for three hours",
+            "source_ids": [
+              "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101416",
+              "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101417",
+              "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101418"
+            ],
+            "trust_label": "Observed"
+          },
+          {
+            "condition": "Waiting room over capacity",
+            "source_ids": [
+              "ER-WAITS-OCT-R51",
+              "ER-WAITS-OCT-R58"
+            ],
+            "trust_label": "Observed"
+          }
+        ],
+        "compounding_factors": [
+          "A full waiting room leaves less space to see waiting patients"
+        ],
+        "pressure_map": [
+          {
+            "role": "Triage Nurse",
+            "pressure_carried": "Reassessing patients still waiting after 240 minutes",
+            "shifting_to": "Charge Nurse",
+            "source_ids": [
+              "HC-POL-ED-REASSESS"
+            ],
+            "trust_label": "Authoritative"
+          },
+          {
+            "role": "Charge Nurse",
+            "pressure_carried": "Telling the physician lead when the waiting room is over capacity",
+            "shifting_to": "Physician Lead",
+            "source_ids": [
+              "HC-POL-ED-REASSESS"
+            ],
+            "trust_label": "Authoritative"
+          }
+        ],
+        "alternative_explanations": [
+          "A surge of arrivals in the afternoon could explain the long waits on its own."
+        ],
+        "open_questions": [
+          "Was the overflow area opened when the waiting room was over capacity?"
+        ],
+        "graph": {
+          "nodes": [
+            {
+              "id": "HC-POL-ED-REASSESS",
+              "label": "Reassessment during long waits policy",
+              "node_type": "policy",
+              "trust_label": "Authoritative",
+              "source_ids": [
+                "HC-POL-ED-REASSESS"
+              ]
+            },
+            {
+              "id": "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101416",
+              "label": "Long waits at 16:00",
+              "node_type": "evidence",
+              "trust_label": "Observed",
+              "source_ids": [
+                "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101416"
+              ]
+            },
+            {
+              "id": "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101417",
+              "label": "Long waits at 17:00",
+              "node_type": "evidence",
+              "trust_label": "Observed",
+              "source_ids": [
+                "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101417"
+              ]
+            },
+            {
+              "id": "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101418",
+              "label": "Long waits at 18:00",
+              "node_type": "evidence",
+              "trust_label": "Observed",
+              "source_ids": [
+                "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101418"
+              ]
+            },
+            {
+              "id": "ER-WAITS-OCT-R51",
+              "label": "Reassessment overdue",
+              "node_type": "evidence",
+              "trust_label": "Observed",
+              "source_ids": [
+                "ER-WAITS-OCT-R51"
+              ]
+            },
+            {
+              "id": "TriageNurse",
+              "label": "Triage Nurse",
+              "node_type": "role",
+              "trust_label": "Inferred",
+              "source_ids": [
+                "HC-POL-ED-REASSESS"
+              ]
+            }
+          ],
+          "edges": [
+            {
+              "source": "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101416",
+              "target": "ER-WAITS-OCT-R51",
+              "relationship": "contributes to",
+              "weight": 1,
+              "inferred": false
+            },
+            {
+              "source": "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101417",
+              "target": "ER-WAITS-OCT-R51",
+              "relationship": "contributes to",
+              "weight": 1,
+              "inferred": false
+            },
+            {
+              "source": "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101418",
+              "target": "ER-WAITS-OCT-R51",
+              "relationship": "contributes to",
+              "weight": 1,
+              "inferred": false
+            },
+            {
+              "source": "ER-WAITS-OCT-R51",
+              "target": "HC-POL-ED-REASSESS",
+              "relationship": "conflicts with",
+              "weight": 1,
+              "inferred": false
+            },
+            {
+              "source": "HC-POL-ED-REASSESS",
+              "target": "TriageNurse",
+              "relationship": "supported by",
+              "weight": 1,
+              "inferred": false
+            }
+          ]
+        }
+      },
+      "options": {
+        "vignette_id": "VIG-2026-10-14-001",
+        "options": [
+          {
+            "option_id": "O1",
+            "title": "Learn more about afternoon waits",
+            "type": "Learn more",
+            "description": "Look at more afternoons to see whether waits above 240 minutes recur and how reassessment keeps up.",
+            "evidence_ids": [
+              "EV-HC-001"
+            ],
+            "evidence_strength": "Low",
+            "local_fit": "The records cover one afternoon, so more days would show whether this recurs.",
+            "possible_pressure_transfer": "Gathering records adds a small task for the charge nurse.",
+            "roles_to_involve": [
+              "Charge Nurse",
+              "Triage Nurse"
+            ],
+            "how_we_would_know": "Records from more afternoons show whether waits above 240 minutes recur.",
+            "revisit_or_stop_if": "Stop if waits stay below 240 minutes on other afternoons.",
+            "revisit_after_days": 14,
+            "trust_label": "Suggested"
+          },
+          {
+            "option_id": "O2",
+            "title": "Hold a huddle when waits pass 240 minutes",
+            "type": "Process adjustment",
+            "description": "When waits pass 240 minutes, the charge nurse and the physician lead meet briefly to plan reassessment and the overflow area.",
+            "evidence_ids": [
+              "EV-HC-001"
+            ],
+            "evidence_strength": "Low",
+            "local_fit": "The policy already asks the charge nurse to tell the physician lead when the waiting room is over capacity.",
+            "possible_pressure_transfer": "A huddle takes a few minutes from the charge nurse and the physician lead at a busy time.",
+            "roles_to_involve": [
+              "Charge Nurse",
+              "Physician Lead"
+            ],
+            "how_we_would_know": "Fewer records of overdue reassessment on afternoons with long waits.",
+            "revisit_or_stop_if": "Revisit if huddles happen but reassessment is still overdue.",
+            "revisit_after_days": 21,
+            "trust_label": "Suggested"
+          }
+        ],
+        "recommendation": {
+          "leading_option_id": "O1",
+          "rationale": "The records cover one afternoon, so learning more comes first.",
+          "would_change_if": "Records from more afternoons show the same pattern.",
+          "confidence": "Medium",
+          "trust_label": "Suggested"
+        },
+        "suggested_reviewers": [
+          {
+            "role": "Charge Nurse",
+            "why": "Knows how reassessment works when the waiting room is full."
+          }
+        ]
+      },
+      "card": {
+        "card_title": "Possible pattern: ER waits above 240 minutes",
+        "noticed": "Threadline noticed waits above 240 minutes at Synthetic ED North from 16:00 to 18:00.",
+        "why_it_may_matter": "Reassessment of waiting patients may fall behind when the waiting room is full.",
+        "possible_options": [
+          "Learn more about afternoon waits",
+          "Hold a huddle when waits pass 240 minutes"
+        ],
+        "evidence_badge": "Based on 5 records: rows from ER_Waits_Oct.csv, incident report",
+        "confidence": "Medium",
+        "question": "Does this match what you see on shift?"
+      }
+    }
+  ]
+}

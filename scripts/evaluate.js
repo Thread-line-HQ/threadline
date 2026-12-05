@@ -1,7 +1,7 @@
 // evaluate.js — the Signals scorecard.
 //
-//   npm run eval                          both packs, 3 runs each, the model in src/config.js
-//   npm run eval -- --pack healthcare     one pack (healthcare | energy | imported | all; all is healthcare and energy)
+//   npm run eval                          every pack, 3 runs each, the model in src/config.js
+//   npm run eval -- --pack healthcare     one pack (healthcare | energy | imported | all)
 //   npm run eval -- --runs 1              a quick check
 //   npm run eval -- --model qwen3:8b      try another Ollama model
 //   npm run eval -- --by-reference        numbers by reference on (src/config.js numbersByReference)
@@ -34,10 +34,8 @@ export const OLLAMA_MESSAGE = "Couldn't reach Ollama. Is it running? (Try openin
 // "imported": a spreadsheet brought in as "Watch in Signals" does, with a customer-style trigger
 // (founder's decision 3, 2026-12-05; scripts/eval/packs.js importedSheet).
 const STAGES = { healthcare: ["healthcare", "healthcare_update"], energy: ["energy"], imported: ["imported"] };
-// What "all" runs. The imported pack runs with --pack imported: the saved tests pin "all" as the
-// healthcare and energy packs (tests/codeReviewCardEval.test.js), so adding it there is the
-// founder's decision.
-const ALL = ["healthcare", "energy"];
+// What "all" runs: every pack (the imported pack added to it by the founder, 2026-12-05).
+const ALL = Object.keys(STAGES);
 
 async function defaultCheckOllama() {
   const res = await fetch("http://localhost:11434/api/tags");
