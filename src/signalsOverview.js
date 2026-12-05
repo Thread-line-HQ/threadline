@@ -67,6 +67,75 @@ function hoursSince(first, iso) {
   return daysBetween(first, dayOf(time)) * 24 + Number(time.slice(11, 13) || 0) + Number(time.slice(14, 16) || 0) / 60;
 }
 
+// ---------- The date filter (pure: no screen, no clock) ----------
+// "Last 7 days" and "Last 30 days" count back from the latest occasion in the records, not from
+// today, so the sample data (September 2026) still shows something.
+export const DATE_MODES = ["all", "7", "30", "custom"];
+const isDay = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+
+/** Every calendar day a Thread's occasions start on, oldest first. */
+export const occasionDays = (threads) => threads.flatMap((t) => (t.windows ?? []).map((w) => dayOf(w.start))).sort();
+
+/**
+ * The days the filter covers, as { from, to } (both "YYYY-MM-DD", inclusive), or null for "All dates".
+ * @param {{mode?: string, from?: string, to?: string}} filter  What the person chose.
+ * @param {string[]} days  occasionDays() of the open Threads: where "latest" and "earliest" come from.
+ * A custom range with one end left empty runs to the earliest or latest occasion; with both
+ * empty it is the same as "All dates". Ends given the wrong way round are swapped.
+ */
+export function dateRange(filter, days) {
+  const mode = filter?.mode;
+  if ((mode === "7" || mode === "30") && days.length) {
+    const to = days.at(-1);
+    return { from: addDays(to, 1 - Number(mode)), to };
+  }
+  if (mode === "custom") {
+    const from = isDay(filter.from) ? filter.from : "";
+    const to = isDay(filter.to) ? filter.to : "";
+    if (!from && !to) return null;
+    const a = from || days[0] || to;
+    const b = to || days.at(-1) || from;
+    return a <= b ? { from: a, to: b } : { from: b, to: a };
+  }
+  return null;
+}
+
+/** Does any occasion of this Thread overlap the range (by calendar day, edges included)? No range: yes. */
+export function threadInRange(thread, range) {
+  if (!range) return true;
+  return (thread.windows ?? []).some((w) => dayOf(w.start) <= range.to && dayOf(w.end ?? w.start) >= range.from);
+}
+
+/**
+ * What a range leaves out, so the screen can say so. Counts only open Threads; the count tiles
+ * always cover all of them. `flagged` and `safety` are the hidden ones that need a person's eyes.
+ */
+export function rangeReport(openThreads, range) {
+  const hidden = openThreads.filter((t) => !threadInRange(t, range));
+  return {
+    total: openThreads.length,
+    shown: openThreads.length - hidden.length,
+    hidden: hidden.length,
+    flagged: hidden.filter((t) => t.status === "Flagged").length,
+    safety: hidden.filter(hasSafety).length,
+    // Hidden Threads that are flagged, safety-relevant or both, each counted once.
+    needsEyes: hidden.filter((t) => t.status === "Flagged" || hasSafety(t)).length,
+  };
+}
+
+/**
+ * The sentence for hidden Threads that are flagged or safety-relevant ("" when none).
+ * Each Thread is counted once: one that is both reads "1 Thread … is flagged and safety-relevant".
+ */
+export function hiddenWarning({ safety = 0, flagged = 0, needsEyes = Math.max(safety, flagged) } = {}) {
+  if (!needsEyes) return "";
+  const verb = needsEyes === 1 ? "is" : "are";
+  if (!flagged) return `${plural(safety, "safety-relevant Thread")} ${verb} outside these dates.`;
+  if (!safety) return `${plural(flagged, "flagged Thread")} ${verb} outside these dates.`;
+  if (safety === needsEyes && flagged === needsEyes) return `${plural(needsEyes, "Thread")} outside these dates ${verb} flagged and safety-relevant.`;
+  return `${plural(needsEyes, "Thread")} outside these dates ${verb} flagged or safety-relevant (${flagged} flagged, ${safety} safety-relevant).`;
+}
+
 /**
  * Everything the Overview shows.
  * @param {Array} threads      All Signals Threads.
@@ -74,8 +143,11 @@ function hoursSince(first, iso) {
  * @param {object} rules       domain_rules.json.
  * @param {object} alertState  signals/state.json (flags raised, for "flags today").
  * @param {{dailyFlagCap: number, recurrenceEvery: number}} settings  From SIGNALS_CONFIG.
+ * @param {Date} now
+ * @param {{mode?: string, from?: string, to?: string}} dates  The Overview's date filter (default: all dates).
+ *   It narrows the Thread list and the occasion strip only; the counts above always cover every open Thread.
  */
-export function overviewData(threads, records, rules, alertState, settings, now = new Date()) {
+export function overviewData(threads, records, rules, alertState, settings, now = new Date(), dates = { mode: "all" }) {
   const open = threads.filter(isOpen);
   const flagged = open.filter((t) => t.status === "Flagged");
   const safety = open.filter(hasSafety);
@@ -95,7 +167,10 @@ export function overviewData(threads, records, rules, alertState, settings, now 
     : flagged.length === 0 ? "Nothing needs your review right now"
     : `${WORDS[flagged.length] ?? flagged.length} pattern${flagged.length === 1 ? " needs" : "s need"} your review`;
 
-  const ordered = byPriority(open, settings.recurrenceEvery);
+  const allDays = occasionDays(open);
+  const range = dateRange(dates, allDays);
+  const inRange = open.filter((t) => threadInRange(t, range));
+  const ordered = byPriority(inRange, settings.recurrenceEvery);
   const attention = [...ordered.filter((t) => t.status === "Flagged"), ...ordered.filter((t) => t.status !== "Flagged")].map((t) => ({
     id: t.id,
     domain: t.domain,
@@ -110,31 +185,35 @@ export function overviewData(threads, records, rules, alertState, settings, now 
     action: t.status === "Flagged" ? "Review pattern" : "Open Thread",
   }));
 
-  // When patterns occurred: a week ending on the latest occasion, or the Threads' own range (up to a month).
-  const allDays = open.flatMap((t) => t.windows.map((w) => dayOf(w.start))).sort();
+  // When patterns occurred: with no date range, a week ending on the latest occasion or the
+  // Threads' own range (up to a month); with one, the range itself (its last 31 days if longer).
   let strip = { range: "", days: [], rows: [], note: "" };
   if (allDays.length) {
-    const last = allDays.at(-1);
-    const span = daysBetween(allDays[0], last) + 1;
-    const length = span <= STRIP_DAYS ? STRIP_DAYS : Math.min(span, STRIP_MAX);
+    const last = range ? range.to : allDays.at(-1);
+    const span = daysBetween(range ? range.from : allDays[0], last) + 1;
+    const length = range ? Math.min(span, STRIP_MAX) : span <= STRIP_DAYS ? STRIP_DAYS : Math.min(span, STRIP_MAX);
     const first = addDays(last, -(length - 1));
     const dayKeys = Array.from({ length }, (_, i) => addDays(first, i));
-    const hidden = allDays.filter((d) => d < first).length;
+    // Left off the strip: earlier than its first day, but (with a range) still inside the range, so only by the 31-day cap.
+    const hidden = occasionDays(inRange).filter((d) => d < first && (!range || d >= range.from)).length;
+    // On the strip: an occasion that starts on its days; with a range, one that overlaps them (cut at the edges).
+    const onStrip = (w) => (range ? dayOf(w.start) <= last && dayOf(w.end ?? w.start) >= first : dayOf(w.start) >= first);
     strip = {
       range: dayRange(first, last, now),
       days: dayKeys.map((d) => whenText(d, now)),
       dayKeys,
       hours: length * 24, // the timeline's length, from the first day's midnight
-      rows: open.filter((t) => t.windows.length).map((t) => ({
+      rows: inRange.filter((t) => t.windows.length).map((t) => ({
         id: t.id, title: t.pattern_type, location: t.location, status: t.status,
         dots: dayKeys.map((d) => t.windows.filter((w) => dayOf(w.start) === d).length),
         // Each occasion where it falls on the timeline, as long as it lasted (at least an hour).
-        occasions: t.windows.filter((w) => dayOf(w.start) >= first).map((w) => {
-          const from = hoursSince(first, w.start);
-          return { from, hours: Math.max(1, hoursSince(first, w.end ?? w.start) - from), when: whenText(w, now) };
+        occasions: t.windows.filter(onStrip).map((w) => {
+          const from = Math.max(0, hoursSince(first, w.start));
+          const to = Math.min(length * 24, hoursSince(first, w.end ?? w.start));
+          return { from, hours: Math.max(1, to - from), when: whenText(w, now) };
         }),
       })),
-      note: hidden ? `${plural(hidden, "earlier occasion")} ${hidden === 1 ? "isn't" : "aren't"} shown.` : "",
+      note: hidden ? `${plural(hidden, "earlier occasion")} ${hidden === 1 ? "isn't" : "aren't"} shown${range ? " (a range shows up to 31 days, ending on its last day)" : ""}.` : "",
     };
   }
 
@@ -147,5 +226,8 @@ export function overviewData(threads, records, rules, alertState, settings, now 
     { label: "Closed, with outcome recorded", value: threads.filter((t) => t.status === "Closed" && t.outcome).length },
   ];
 
-  return { headline, counts, attention, strip, followUps, footnote: "Every number on this page is counted by code from the records." };
+  // What the date range leaves out (the counts above ignore it, so the screen says what is not listed).
+  const dateInfo = { range, report: rangeReport(open, range), latest: allDays.at(-1) ?? "", label: range ? dayRange(range.from, range.to, now) : "" };
+
+  return { headline, counts, attention, strip, followUps, dates: dateInfo, footnote: "Every number on this page is counted by code from the records." };
 }

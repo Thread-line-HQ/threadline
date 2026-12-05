@@ -31,6 +31,7 @@ export function renderSignals() {
   $("signals-volume").textContent = `This week: ${plural(volume.flags, "flag")} · ${plural(volume.digest, "digest item")}`;
   $("signals-volume").title = "Alert volume: flags raised and digest items in the last 7 days";
   $("signals-digest").classList.toggle("is-active", sigState.showingDigest);
+  $("signals-digest").setAttribute("aria-pressed", String(sigState.showingDigest));
   renderViewSwitch();
   renderSideNav();
   // Overview, Activity and Help fill the page; Threads is the list beside the Thread page.
