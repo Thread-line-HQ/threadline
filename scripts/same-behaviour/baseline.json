@@ -430,7 +430,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -446,7 +446,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -470,7 +470,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -486,7 +486,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -502,7 +502,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -1684,7 +1684,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -1700,7 +1700,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -1724,7 +1724,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -1740,7 +1740,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -1756,7 +1756,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -3027,7 +3027,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -3043,7 +3043,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -3067,7 +3067,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -3083,7 +3083,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -3099,7 +3099,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -4381,7 +4381,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -4397,7 +4397,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -4421,7 +4421,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -4437,7 +4437,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -4453,7 +4453,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -5509,7 +5509,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -5525,7 +5525,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -5549,7 +5549,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -5565,7 +5565,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -5581,7 +5581,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -5597,7 +5597,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -6813,7 +6813,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -6829,7 +6829,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -6853,7 +6853,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -6869,7 +6869,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -6885,7 +6885,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -6909,7 +6909,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -8057,7 +8057,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -8073,7 +8073,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -8097,7 +8097,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -8113,7 +8113,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -8129,7 +8129,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -8145,7 +8145,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -8736,7 +8736,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -8752,7 +8752,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -8776,7 +8776,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -8792,7 +8792,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -8808,7 +8808,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -9916,7 +9916,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -9932,7 +9932,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -9956,7 +9956,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -9972,7 +9972,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -9988,7 +9988,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -10925,7 +10925,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -10941,7 +10941,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -10965,7 +10965,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -10981,7 +10981,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -10997,7 +10997,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -12007,7 +12007,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -12023,7 +12023,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -12047,7 +12047,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -12063,7 +12063,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -12079,7 +12079,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -13199,7 +13199,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -13215,7 +13215,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -13239,7 +13239,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -13255,7 +13255,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -13271,7 +13271,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -14372,7 +14372,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -14388,7 +14388,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -14412,7 +14412,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -14428,7 +14428,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -14452,7 +14452,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -14468,7 +14468,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -15607,7 +15607,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -15623,7 +15623,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -15647,7 +15647,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -15663,7 +15663,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -15679,7 +15679,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -15703,7 +15703,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -16809,7 +16809,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -16825,7 +16825,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -16849,7 +16849,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -16865,7 +16865,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -16881,7 +16881,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -17649,7 +17649,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -17665,7 +17665,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -17689,7 +17689,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -17705,7 +17705,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -17721,7 +17721,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -18972,7 +18972,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -18988,7 +18988,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -19012,7 +19012,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -19028,7 +19028,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -19044,7 +19044,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -20187,7 +20187,7 @@
       "conversations": [
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -20203,7 +20203,7 @@
         },
         {
           "step": "pattern",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "pattern",
           "messages": [
@@ -20227,7 +20227,7 @@
         },
         {
           "step": "analysis",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "analysis",
           "messages": [
@@ -20243,7 +20243,7 @@
         },
         {
           "step": "options",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.5,
           "schema": "options",
           "messages": [
@@ -20259,7 +20259,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [
@@ -20275,7 +20275,7 @@
         },
         {
           "step": "card",
-          "model": "command-r",
+          "model": "qwen3:8b",
           "temperature": 0.2,
           "schema": "reviewCard",
           "messages": [

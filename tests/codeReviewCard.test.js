@@ -173,13 +173,16 @@ async function trace(scenario, config, change) {
 
 // SHA-256 of the complete requests (including schemas/settings), progress, result or
 // StepError at ebcf573, captured BEFORE changing the engine. Only the clock is fixed.
+// Captured again on 2026-12-04 when the default model became qwen3:8b (founder's approval): with
+// the model set back to "command-r" every scenario still gave the earlier hash, so the model's
+// name in each request is the only change.
 const baseline = {
-  healthcare: "0f5dfc2d56f7c559594fb7c38d7a4b41dcf4b4a24c86144dfcb0ce605028d83a",
-  energy: "222c34c8002f31556520dabe47bf82d6a064135413226da031f27fdedcbc2310",
-  update: "b36895751738a460c8e856962fb8956927d790eb742934943d4ecb2a1a46acd1",
-  retry: "c62b0b41288ff9e21bfc2dd248c53f646a97e39829fa77f43215adefab6372b4",
-  removal: "86c88e75674821f341a3c7c9c7a496ae9feb626677f49a0e4ca94585668e9e94",
-  error: "e7efa5247f71e7be86623f5d62f3837388eee62ca53c9a5cdbdf86b07861992c",
+  healthcare: "8b4057011cef39419103b526f16341521c4f2f47a4139dee95028a1fe8f47952",
+  energy: "2be6022e1e6f441e0d037f9d992493f9496583e1f587ade006c87ec302b91055",
+  update: "ce135b3a8af62adec58e65a4ba5569758d52384e470531f4ed22401d58485d12",
+  retry: "f193aabdfa5bc3796437c1508f77221b6e967583dd7b4cdf53a9f9415f23213c",
+  removal: "0583eab8511f5aa9fe7b6eb7da4e0c4e1ff13562fa5162c9a6d82feac12450bc",
+  error: "7ad50a2f0ff97bed8889fe3445080cc994821cf1cbba4ecee2bfc89f22cbdba8",
 };
 
 for (const scenario of cases) {
