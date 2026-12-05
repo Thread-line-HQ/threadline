@@ -227,7 +227,30 @@
         </label>
         <button id="rules-add-rule" class="gaps-button" type="button">Add rule</button>
       </div>
+
+      <h3>What Signals watches</h3>
+      <p class="roles-note">
+        The triggers Signals checks in code on every record. Shipped ones can't be changed here.
+        Ones added with "Watch in Signals" (on a spreadsheet's source card) can be renamed, changed
+        or removed by a role with manager permission.
+      </p>
+      <div id="rules-triggers" class="rules-list"></div>
     </div>
+  </dialog>
+
+  <!-- Watch in Signals: a spreadsheet's rows, checked by Signals in code (chat/watch.js) -->
+  <dialog id="watch-dialog" class="file-viewer rules-dialog watch-dialog" aria-labelledby="watch-title">
+    <header>
+      <div>
+        <h2 id="watch-title">Watch in Signals</h2>
+        <p class="file-viewer-note">
+          Bring this spreadsheet's rows into Signals and choose what to watch for. Signals opens a
+          Thread where rows cross it, and analyses and checks it as for any other Thread.
+        </p>
+      </div>
+      <button id="watch-close" class="icon-button" title="Close" aria-label="Close"></button>
+    </header>
+    <div id="watch-body" class="rules-body"></div>
   </dialog>
 
   <!-- Roles setup: the roles for this site, behind the setup passcode (roles-setup-ui.js) -->

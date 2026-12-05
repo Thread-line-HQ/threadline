@@ -10,7 +10,7 @@
 // can't write to your disk, which is why this only works inside the app window).
 
 import { CURRENT_SPLIT_VERSION } from "./passages.js";
-import { parseRecordFile } from "./records.js";
+import { parseRecordFile, withCustomerTriggers, withoutCustomerTriggers } from "./records.js";
 import { mergeRoleSetups } from "./roles.js";
 
 const fs = window.__TAURI__.fs;
@@ -152,7 +152,8 @@ export async function loadDomainRules() {
   }
   rules = mergePackagedRules(rules, seed);
   await saveDomainRules(rules);
-  return rules;
+  // Triggers the customer added (user_triggers) join the shipped ones in memory (records.js).
+  return withCustomerTriggers(rules);
 }
 
 // The fields that ship with the app. For a domain in the packaged file these always come from
@@ -188,7 +189,8 @@ export function mergePackagedRules(local, packaged) {
 }
 
 export async function saveDomainRules(rules) {
-  await fs.writeTextFile("domain_rules.json", JSON.stringify(rules, null, 2), inAppData);
+  // The file keeps customer triggers only in user_triggers; triggers holds the shipped ones.
+  await fs.writeTextFile("domain_rules.json", JSON.stringify(withoutCustomerTriggers(rules), null, 2), inAppData);
 }
 
 // ---------- Roles (roles.json): docs/specs/2026-11-23-roles-per-customer.md ----------
@@ -313,6 +315,27 @@ export async function copyPackagedToIncoming(folder) {
     copied.push(entry.name);
   }
   return copied;
+}
+
+/**
+ * The original file of an attached document, as bytes ("Watch in Signals" reads the spreadsheet
+ * itself, not its extracted text).
+ */
+export async function readDocumentBytes(ref) {
+  const folder = `documents/${ref.id}`;
+  try {
+    return await fs.readFile(`${folder}/${ref.name.replace(/[\/\\:]/g, "_")}`, inAppData);
+  } catch {
+    const entry = (await fs.readDir(folder, inAppData)).find((e) => e.isFile && e.name !== "text.txt");
+    if (!entry) throw new Error(`The original of "${ref.name}" isn't saved any more. Attach it again.`);
+    return fs.readFile(`${folder}/${entry.name}`, inAppData);
+  }
+}
+
+/** Write a record file into the incoming folder, for the next "Check now" ("Watch in Signals"). */
+export async function writeIncoming(name, text) {
+  await fs.mkdir("data/incoming", { ...inAppData, recursive: true });
+  await fs.writeTextFile(`data/incoming/${name}`, text, inAppData);
 }
 
 /** Permanently delete one document's folder (the original file and its text). */

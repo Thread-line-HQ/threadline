@@ -1,7 +1,11 @@
 # From a conversation to Signals: bringing data in and watching a pattern
 
 **Status (2026-12-05):** direction and the four decisions agreed by the founder (see "Decisions",
-below). Nothing here is built. It follows the review of 2026-12-05 (a test with public
+below). Phase 1 is built (branch `signals-import`); phase 2 is not. Two differences from the plan
+below: records are rolled up to one per location per hour (the hour's highest value), and a value
+that would give one location more than 48 crossing hours can't be saved (one analysis reads every
+crossing hour). The "imported" scorecard pack is part of `all` (founder, 2026-12-05), with
+stand-in answers for the saved tests in `tests/fixtures/step2/imported-steps.json`. It follows the review of 2026-12-05 (a test with public
 spreadsheets): a conversation found patterns, but there was no way to take them to Signals, and
 Signals could not have read the files anyway.
 

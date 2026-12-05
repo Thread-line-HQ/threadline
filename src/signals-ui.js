@@ -22,8 +22,8 @@
 //  • signals-trace.js is the link with Trace; signals-state.js is what the screen remembers
 // Everything the rest of the app uses from the Signals screen is exported from here.
 
-export { initSignals } from "./signals-setup.js";
+export { initSignals, checkNow as checkSignalsNow } from "./signals-setup.js";
 export { renderSignals, updateBadge } from "./signals-page.js";
 export { showSignalThread } from "./signals-thread.js";
-export { setTraces, relatedThreads, signalsRole, addTraceFinding } from "./signals-trace.js";
+export { setTraces, relatedThreads, signalsRole, addTraceFinding, threadsWatching } from "./signals-trace.js";
 import "./signals-tour.js"; // its resize and scroll listeners must be in place once the screen loads

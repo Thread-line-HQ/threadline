@@ -10,6 +10,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sheetsOf, describeColumns, buildRecords, recordFileText, conditionLabel } from "../../src/import.js";
+import { withCustomerTriggers } from "../../src/records.js";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const readJson = (relPath) => JSON.parse(readFileSync(join(ROOT, relPath), "utf8"));
@@ -46,7 +48,7 @@ export function loadEvalPack(name, answerKey) {
   const pack = answerKey.packs[name];
   if (!pack) throw new Error(`There's no evaluation pack "${name}".`);
   const roles = new Map();
-  const files = pack.files.flatMap(expand).map((path) => {
+  const files = (pack.files ?? []).flatMap(expand).map((path) => {
     let text = readFileSync(join(ROOT, path), "utf8");
     if (path.endsWith(".json")) {
       const data = JSON.parse(text);
@@ -61,5 +63,53 @@ export function loadEvalPack(name, answerKey) {
     }
     return { name: basename(path), text };
   });
+  if (pack.import) files.push(importedSheet(pack.import).file);
   return { files, roles };
+}
+
+// ---------- A spreadsheet brought in as "Watch in Signals" does (the "imported" pack) ----------
+// Founder's decision 3 (2026-12-05): one synthetic pack scores a customer-style trigger. Its
+// spreadsheet has the customer's own column names; src/import.js turns it into records exactly as
+// the form does, and the trigger is added as a customer trigger (user_triggers). Customers' own
+// triggers never come into the scorecards.
+
+const columnIndex = (columns, name) => {
+  if (name === null || name === undefined) return null;
+  const column = columns.find((c) => c.name === name);
+  if (!column) throw new Error(`The sheet has no column "${name}".`);
+  return column.index;
+};
+
+/**
+ * The record file the import makes from the pack's sheet, and the metric it watches.
+ * @param {object} spec  The pack's "import": { sheet, domain, columns: {date, time, location, watch, text}, text_kind, trigger }
+ */
+export function importedSheet(spec) {
+  const fileName = basename(spec.sheet);
+  const [sheet] = sheetsOf(fileName, readFileSync(join(ROOT, spec.sheet), "utf8"));
+  const columns = describeColumns(sheet.rows);
+  const pick = Object.fromEntries(["date", "time", "location", "watch", "text"].map((k) => [k, columnIndex(columns, spec.columns[k])]));
+  const built = buildRecords(sheet.rows, {
+    ...pick, domain: spec.domain, sourceType: spec.trigger.source_type, textKind: spec.text_kind, fileName,
+  });
+  const name = fileName.replace(/\.[^.]+$/, "_watch.json");
+  return { file: { name, text: recordFileText([...built.flow, ...built.text]) }, built, column: columns[pick.watch].name };
+}
+
+/**
+ * The house rules for one pack: the shipped rules, plus the pack's customer-style trigger if it
+ * has one (as user_triggers, merged as the app merges them at load). Never changes `rules`.
+ */
+export function rulesForEvalPack(name, answerKey, rules) {
+  const spec = answerKey.packs[name]?.import;
+  if (!spec) return rules;
+  const copy = structuredClone(rules);
+  const { built, column } = importedSheet(spec);
+  const { pattern_type, source_type, op, value } = spec.trigger;
+  (copy[spec.domain].user_triggers ??= []).push({
+    id: "watch-benchmark", pattern_type, source_type, source_name: `rows from ${basename(spec.sheet)}`,
+    all: [{ metric: built.metric, op, value, label: conditionLabel(column, op, value), column }],
+    file: basename(spec.sheet), added_by_customer: true,
+  });
+  return withCustomerTriggers(copy);
 }

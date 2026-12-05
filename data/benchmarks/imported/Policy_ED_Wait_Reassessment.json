@@ -1,0 +1,10 @@
+{
+  "source_id": "HC-POL-ED-REASSESS",
+  "source_type": "policy",
+  "domain": "Healthcare",
+  "location": "Synthetic ED North",
+  "timestamp": "2026-01-15T09:00",
+  "title": "Synthetic policy: reassessment during long waits",
+  "text": "Synthetic policy excerpt. Patients still waiting more than 240 minutes after triage are reassessed by a triage nurse at least every 60 minutes. When the waiting room is over capacity, the charge nurse tells the physician lead and opens the overflow area.",
+  "synthetic": true
+}

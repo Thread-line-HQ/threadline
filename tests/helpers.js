@@ -14,7 +14,7 @@ export const clone = (x) => structuredClone(x);
  * The four steps' JSON from a run recorded on 2026-09-28, with the step 2 fields added
  * (a quote or record values per finding, and the policy quote): tests/fixtures/step2/.
  * The original recordings in docs/test-results/2026-09-28/ are left unchanged.
- * @param {"rooming" | "energy"} name
+ * @param {"rooming" | "energy" | "imported"} name
  */
 export function fixtureSteps(name, run = 0) {
   return clone(readJson(`tests/fixtures/step2/${name}-steps.json`).runs[run]);

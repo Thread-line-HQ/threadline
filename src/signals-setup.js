@@ -145,7 +145,7 @@ async function loadRecords() {
 }
 
 // ---------- Check now ----------
-async function checkNow({ quiet = false } = {}) {
+export async function checkNow({ quiet = false } = {}) {
   if (sigState.busy) return;
   sigState.busy = true;
   showProgress("Checking the incoming folder…");

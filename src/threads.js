@@ -14,6 +14,8 @@
 // Thread into another as the same pattern (open → Closed, undone back to the status it had).
 
 import { readRoleSetup, permissionIn, DEFAULT_ROLES } from "./roles.js";
+import { triggerProblems, withCustomerTriggers } from "./records.js";
+import { peoplesNamesIn } from "./names.js";
 
 export const STATUSES = [
   "Inferred", "Flagged", "Under review", "Validated pattern", "Not confirmed",
@@ -371,6 +373,94 @@ export function reopenThread(thread, role, reason, now = new Date()) {
   thread.status = "Under review";
   thread.updated_at = time;
   thread.history.push({ time, status: "Under review", by: role, note: `Reopened: ${why}` });
+}
+
+// ---------------------------------------------------------------------------
+// Triggers the customer adds ("Watch in Signals", docs/specs/2026-12-05-chat-to-signals.md).
+// Manager permission only, in the domain the trigger watches (founder, 2026-12-05). They change
+// what Signals looks for, not a Thread, so they act on the domain's rules: each is kept in
+// user_triggers with who changed it (a role) and when, and is never deleted (a removed trigger
+// stops firing; its Threads keep their link back). The rules are changed in place; the caller
+// saves them.
+// ---------------------------------------------------------------------------
+
+/** May this role add, change or remove triggers in this domain? */
+export const canChangeTriggers = (role, domain) => permissionOf(role, domain) === "manager";
+
+function requireTriggerRole(role, domain, action) {
+  const kind = permissionOf(role, domain);
+  if (!kind) throw new Error(`Choose your role before changing what Signals watches${String(role ?? "").trim() ? ` ("${role}" isn't set up for ${domain})` : ""}.`);
+  if (kind !== "manager") throw new Error(`"${action}" needs manager permission.`);
+}
+
+function checkTrigger(trigger, pack) {
+  const problems = triggerProblems(trigger, pack);
+  if (peoplesNamesIn(trigger.pattern_type).length) problems.push("The name looks like it has a person's name in it. Name the pattern, not a person.");
+  if (problems.length) throw new Error(problems.join(" "));
+}
+
+/**
+ * Add a trigger. `trigger`: { pattern_type, source_type, source_name, all: [{metric, op, value, label}],
+ * file, from_conversation: {id, title} }. Returns the saved trigger (with its id and history).
+ */
+export function addTrigger(rules, domain, trigger, role, now = new Date()) {
+  requireTriggerRole(role, domain, "Add a trigger");
+  const pack = rules?.[domain];
+  if (!pack) throw new Error(`There's no ${domain} domain in the house rules.`);
+  const time = now.toISOString();
+  const saved = {
+    ...structuredClone(trigger),
+    pattern_type: String(trigger.pattern_type ?? "").trim(),
+    id: trigger.id ?? `watch-${now.getTime().toString(36)}`,
+    added_by_customer: true,
+    history: [{ time, by: role, note: "Added" }],
+  };
+  checkTrigger(saved, pack);
+  (pack.user_triggers ??= []).push(saved);
+  withCustomerTriggers(rules);
+  return saved;
+}
+
+/**
+ * Change a trigger's name, comparison or value. A new name keeps the old one in earlier_names, so
+ * Threads it already produced still link back to it. Returns the trigger.
+ */
+export function changeTrigger(rules, domain, id, { pattern_type, op, value }, role, now = new Date()) {
+  requireTriggerRole(role, domain, "Change a trigger");
+  const trigger = (rules?.[domain]?.user_triggers ?? []).find((t) => t.id === id && !t.removed);
+  if (!trigger) throw new Error("That trigger isn't in the house rules any more.");
+  const next = structuredClone(trigger);
+  const notes = [];
+  const name = pattern_type === undefined ? trigger.pattern_type : String(pattern_type).trim();
+  if (name !== trigger.pattern_type) {
+    next.pattern_type = name;
+    next.earlier_names = [...new Set([...(trigger.earlier_names ?? []), trigger.pattern_type])];
+    notes.push(`renamed from "${trigger.pattern_type}"`);
+  }
+  const c = next.all[0];
+  if (op !== undefined && op !== c.op) { notes.push(`comparison ${c.op} → ${op}`); c.op = op; }
+  if (value !== undefined && value !== c.value) { notes.push(`value ${c.value} → ${value}`); c.value = value; }
+  if (!notes.length) return trigger;
+  // The label says the condition in words, from the column's own name ("Wait (Min) above 240").
+  if (c.column) c.label = `${c.column} ${{ ">": "above", ">=": "at or above", "<": "below", "<=": "at or below" }[c.op] ?? c.op} ${c.value}`;
+  checkTrigger(next, rules[domain]);
+  next.history = [...(trigger.history ?? []), { time: now.toISOString(), by: role, note: `Changed: ${notes.join("; ")}` }];
+  Object.assign(trigger, next);
+  withCustomerTriggers(rules);
+  return trigger;
+}
+
+/** Stop a trigger firing. It stays in user_triggers, marked removed, with the role and reason. */
+export function removeTrigger(rules, domain, id, role, reason, now = new Date()) {
+  requireTriggerRole(role, domain, "Remove a trigger");
+  const trigger = (rules?.[domain]?.user_triggers ?? []).find((t) => t.id === id && !t.removed);
+  if (!trigger) throw new Error("That trigger isn't in the house rules any more.");
+  const why = String(reason ?? "").trim().slice(0, 1000);
+  const time = now.toISOString();
+  trigger.removed = { time, by: role, reason: why || null };
+  (trigger.history ??= []).push({ time, by: role, note: why ? `Removed: ${why}` : "Removed" });
+  withCustomerTriggers(rules);
+  return trigger;
 }
 
 // ---------------------------------------------------------------------------

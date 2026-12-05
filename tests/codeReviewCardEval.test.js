@@ -8,13 +8,15 @@ import { replayRun, loadInputs } from "../scripts/eval/replay.js";
 import { fixtureSteps, askByStep } from "./helpers.js";
 
 for (const mode of ["default", "off", "on"]) {
-  test(`scorecard ${mode} records the switch and uses it in initial, update and energy runs`, async (t) => {
+  // The imported pack joined "all" on 2026-12-05 (founder's decision), with its own stand-in answers.
+  test(`scorecard ${mode} records the switch and uses it in initial, update, energy and imported runs`, async (t) => {
     const dir = mkdtempSync(join(tmpdir(), "threadline-code-card-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const standIns = {
       healthcare: askByStep(fixtureSteps("rooming")),
       healthcare_update: askByStep(fixtureSteps("rooming", 1)),
       energy: askByStep(fixtureSteps("energy")),
+      imported: askByStep(fixtureSteps("imported")),
     };
     let stage;
     let availabilityChecks = 0;
@@ -49,7 +51,7 @@ for (const mode of ["default", "off", "on"]) {
     assert.equal(run.threads[0].runs.length, 2);
     assert.ok(["Inferred", "Flagged"].includes(run.threads[0].status));
     if (mode === "default") delete settings.code_review_card; // older settings files
-    for (const pack of ["healthcare", "energy"]) {
+    for (const pack of ["healthcare", "energy", "imported"]) {
       const saved = JSON.parse(readFileSync(join(dir, "runs", `${pack}-1.json`), "utf8"));
       const replayed = await replayRun(saved, settings, loadInputs());
       assert.equal(replayed.mode, "exact");
