@@ -732,6 +732,12 @@ button.cite:hover,
 /* Files waiting to be sent */
 .pending { display: flex; gap: 8px; flex-wrap: wrap; }
 .pending:empty { display: none; }
+/* Many files: the list scrolls inside the box, so the message field and Send stay in view */
+.pending, .composer-refs {
+  max-height: min(232px, 30vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .pending-chip {
   position: relative;
   overflow: hidden;
@@ -788,9 +794,11 @@ button.cite:hover,
 .main.is-empty .scroller { display: none; }
 .main.is-empty .composer-area {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto; /* a short window can still reach the message box */
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   padding-bottom: 12vh;
 }
 .main.is-empty .empty-hero {
