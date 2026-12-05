@@ -116,6 +116,7 @@ test("findings that match their records pass, and the tally says so", async () =
     safety_not_fit: { asked: 0, left: [] },
     safety_left_out: { asked: 0, left: [] },
     good_catch: { asked: 0, removed: [] },
+    not_fit_cited: { dropped: [], removed: [] },
     confidence: { first: "Medium", model: "Medium", supported: "Medium" },
   });
 });
@@ -305,6 +306,80 @@ test("good catch: isGoodCatch reads the words 'good catch' in a record's title o
   assert.ok(!isGoodCatch({ text: "A good catchment area." }));
   assert.ok(!isGoodCatch({ text: "Work began before zero-energy verification." }));
   assert.ok(!isGoodCatch(undefined));
+});
+
+// ---------- A record listed as not fitting isn't cited by the analysis (founder, 2026-12-05) ----------
+// In docs/eval/2026-12-05-2 run 3 the pattern step listed the eyewash record EN-INC-20260920-05 as
+// not fitting, then the analysis cited it for two Thread map nodes ("Worker role", "Near-miss
+// events"); in 2026-11-29-5 run 2 the same happened with the forklift alarm EN-NM-20260920-02.
+// Code takes the ID off, with no retry, and removes an item left with no record.
+
+const EYEWASH = "EN-INC-20260920-05";
+const FORKLIFT = "EN-NM-20260920-02";
+/** Energy run with the given pattern and analysis answers. */
+async function runEnergyWith(pattern, analysis) {
+  const s = fixtureSteps("energy");
+  const replay = replayAsk([pattern(s), analysis(s), s.options, s.options, s.card]);
+  const result = await runPipeline({ windows: energyWindows, records: energyRecords, rules,
+    evidenceLibrary: loadEvidenceLibrary(), schemas: loadSchemas(), config: SIGNALS_CONFIG, ask: replay.ask });
+  return { result, replay };
+}
+const withWorkerNode = (analysis, sourceIds) => ({
+  ...analysis,
+  graph: {
+    nodes: [...analysis.graph.nodes, { id: "Worker", label: "Worker role", node_type: "role", trust_label: "Observed", source_ids: sourceIds }],
+    edges: [...analysis.graph.edges, { source: "Inspectors", target: "Worker", relationship: "shifts pressure to", weight: 2, inferred: true }],
+  },
+});
+
+test("not fitting: a map node citing only a record the pattern listed as not fitting is removed, with its lines; logged and tallied", async () => {
+  const { result, replay } = await runEnergyWith(
+    (s) => withNotFit(s.pattern, `${EYEWASH}: eyewash station flow test, unrelated to permit processing`),
+    (s) => withWorkerNode(s.analysis, [EYEWASH]));
+  assert.equal(replay.calls.length, 5, "no retry for this");
+  const { nodes, edges } = result.steps.analysis.graph;
+  assert.ok(!nodes.some((n) => n.id === "Worker"));
+  assert.ok(!edges.some((e) => e.target === "Worker"), "its line goes too");
+  assert.deepEqual(result.meta.verification.not_fit_cited, { dropped: [], removed: [{ list: "graph.nodes", text: "Worker role", source_ids: [EYEWASH] }] });
+  assert.match(logText(result, "analysis"), /graph\.nodes: "Worker role": cites only EN-INC-20260920-05, listed as not fitting the pattern; removed/);
+});
+
+test("not fitting: an item that cites other records keeps them; only the not-fitting ID is taken off (pressure map, map node)", async () => {
+  const withForklift = (s) => ({
+    ...s.analysis,
+    pressure_map: s.analysis.pressure_map.map((p) => (p.role === "Contractor Crews" ? { ...p, source_ids: [...p.source_ids, FORKLIFT] } : p)),
+    graph: { ...s.analysis.graph, nodes: s.analysis.graph.nodes.map((n) => (n.id === "ContractorCrews" ? { ...n, source_ids: [...n.source_ids, FORKLIFT] } : n)) },
+  });
+  const { result } = await runEnergyWith((s) => withNotFit(s.pattern, `${FORKLIFT}: forklift alarm in the laydown yard`), withForklift);
+  const { analysis } = result.steps;
+  assert.deepEqual(analysis.pressure_map.find((p) => p.role === "Contractor Crews").source_ids, ["EN-NM-20260920-01"]);
+  assert.deepEqual(analysis.graph.nodes.find((n) => n.id === "ContractorCrews").source_ids, ["EN-NM-20260920-01"]);
+  assert.deepEqual(result.meta.verification.not_fit_cited, { removed: [], dropped: [
+    { list: "pressure_map", text: "Contractor Crews", source_ids: [FORKLIFT] },
+    { list: "graph.nodes", text: "Contractor Crews", source_ids: [FORKLIFT] },
+  ] });
+  assert.match(logText(result, "analysis"), /pressure_map: "Contractor Crews": EN-NM-20260920-02 taken off \(listed as not fitting the pattern\)/);
+});
+
+test("not fitting: a record not listed as not fitting is left alone", async () => {
+  const { result } = await runEnergyWith((s) => s.pattern, (s) => withWorkerNode(s.analysis, [EYEWASH]));
+  assert.deepEqual(result.meta.verification.not_fit_cited, { dropped: [], removed: [] });
+  assert.ok(result.steps.analysis.graph.nodes.some((n) => n.id === "Worker"), "EYEWASH isn't listed as not fitting here");
+});
+
+test("not fitting: a record also cited as support is left alone (HC-CMP-4471 named in an entry too)", async () => {
+  const { result, replay } = await run({ answers: (s) => [withNotFit(s.pattern, "HC-CMP-4471: one complaint is about parking"), s.analysis, s.options, s.card] });
+  assert.equal(replay.calls.length, 4, "no retry");
+  assert.deepEqual(result.steps.analysis.graph.nodes.find((n) => n.id === "HC-CMP-4471")?.source_ids, ["HC-CMP-4471"]);
+  assert.deepEqual(result.meta.verification.not_fit_cited, { dropped: [], removed: [] });
+});
+
+test("not fitting: a safety-relevant record kept as not fitting after the retry stays on the map (HC-INC-99102)", async () => {
+  const wrong = (s) => listedNotFit(s.pattern, "HC-INC-99102");
+  const { result } = await run({ answers: (s) => [wrong(s), wrong(s), s.analysis, s.options, s.card] });
+  const node = result.steps.analysis.graph.nodes.find((n) => n.label === "No monitored bed for CTAS 2");
+  assert.deepEqual(node?.source_ids, ["HC-INC-99102"]);
+  assert.deepEqual(result.meta.verification.not_fit_cited, { dropped: [], removed: [] });
 });
 
 test("safety condition (known limit): matching is on words, so a negative finding is treated as a claim too", async () => {

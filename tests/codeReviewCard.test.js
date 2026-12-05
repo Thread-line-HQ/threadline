@@ -180,12 +180,15 @@ async function trace(scenario, config, change) {
 // Captured again on 2026-12-05 when the default model became qwen3:8b (founder's approval): with
 // the model set back to "command-r" every scenario gave the hash above, so the model's name in
 // each request is the only change.
+// Captured again on 2026-12-05 for the not-fitting rule in the analysis step (founder's
+// approval): with meta.verification.not_fit_cited taken out, every scenario gave the hash above,
+// so the new (empty) tally is the only change.
 const baseline = {
-  healthcare: "fbd91bd14f95be854f0a1fe5406292fd1e4f5ed8245c5b586a5485485702de5f",
-  energy: "db0d550aeefdc3dc258e9f7eaf6b5206baac9feb63a1feceb5769fce78c83e0d",
-  update: "8a11731d4a39121198bb65a68a3969614b46df8ef2e4e75f3e897b2472c3de5d",
-  retry: "9be91826245e7c937f93364f415ba636c32a9f9d872886b78e98b1fce0cb1410",
-  removal: "5d11353bbdb8437b1816954a7ef0f9f6a91a62de51b2d477e9c710899bc958b4",
+  healthcare: "a7540588917ba3bef2cf58a8c32c2ff99583e1401ada85282d1212ad2da59ffc",
+  energy: "8ea20011675bfb30f6da964bbb4f2f3fd0b8a2038217d112d3f1b44106cc220e",
+  update: "e104d5c3e1908c9e67ed68c1a970f9f0051003e1443e3c172f33d033d4959aba",
+  retry: "92f8eb9b9832a837406878019511d95ae53ac097c8b7198f734c6c0705e60838",
+  removal: "777258f496c4bce677b4b718386ff325c4512694feabcee35f8dc55116503387",
   error: "7ad50a2f0ff97bed8889fe3445080cc994821cf1cbba4ecee2bfc89f22cbdba8",
 };
 
