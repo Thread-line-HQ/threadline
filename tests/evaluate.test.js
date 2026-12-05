@@ -6,6 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runEvaluation, OLLAMA_MESSAGE } from "../scripts/evaluate.js";
 import { fixtureSteps, replayAsk } from "./helpers.js";
+import { SIGNALS_CONFIG } from "../src/config.js";
+// These tests were recorded before the review card was built in code by default (2026-12-05), so they
+// keep the model-written card. The code-built card has its own tests: tests/codeReviewCard.test.js.
+SIGNALS_CONFIG.codeReviewCard = false;
 
 const four = (run) => {
   const s = fixtureSteps("rooming", run);

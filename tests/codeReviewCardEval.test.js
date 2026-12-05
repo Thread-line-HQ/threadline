@@ -18,8 +18,9 @@ for (const mode of ["default", "off", "on"]) {
     };
     let stage;
     let availabilityChecks = 0;
-    const args = parseArgs(["--runs", "1", ...(mode === "on" ? ["--code-review-card"] : [])]);
-    if (mode === "off") args.codeReviewCard = false;
+    // On by default since 2026-12-05; --no-code-review-card turns it off.
+    const on = mode !== "off";
+    const args = parseArgs(["--runs", "1", ...(mode === "on" ? ["--code-review-card"] : mode === "off" ? ["--no-code-review-card"] : [])]);
     const { summary } = await runEvaluation({
       ...args, outDir: dir, gitCommit: "test-only", now: new Date("2026-11-29T12:00:00Z"),
       checkOllama: async () => { availabilityChecks++; },
@@ -34,12 +35,12 @@ for (const mode of ["default", "off", "on"]) {
     });
     assert.equal(availabilityChecks, 1);
     const settings = JSON.parse(readFileSync(join(dir, "settings.json"), "utf8"));
-    assert.equal(settings.code_review_card, mode === "on");
-    assert.equal(summary.codeReviewCard, mode === "on");
+    assert.equal(settings.code_review_card, on);
+    assert.equal(summary.codeReviewCard, on);
     assert.match(readFileSync(join(dir, "scorecard.md"), "utf8"),
-      new RegExp(`Code-built review card: ${mode === "on" ? "on" : "off"}`));
+      new RegExp(`Code-built review card: ${on ? "on" : "off"}`));
     for (const [name, ask] of Object.entries(standIns)) {
-      assert.equal(ask.calls.filter((s) => s === "card").length, mode === "on" ? 0 : 1, name);
+      assert.equal(ask.calls.filter((s) => s === "card").length, on ? 0 : 1, name);
       assert.ok(ask.calls.includes("options"), name);
       assert.equal(summary.stages[name].scored[0].error, undefined, name);
     }

@@ -5,7 +5,9 @@
 //   npm run eval -- --runs 1              a quick check
 //   npm run eval -- --model qwen3:8b      try another Ollama model
 //   npm run eval -- --by-reference        numbers by reference on (src/config.js numbersByReference)
-//   npm run eval -- --code-review-card    build and check the review card without a model call
+//   npm run eval -- --code-review-card    build and check the review card without a model call (on by
+//                                         default since 2026-12-05)
+//   npm run eval -- --no-code-review-card the review card written by the model, to compare
 //
 // Each run uses the app's real "Check now" logic (src/monitor.js) and real prompts, against
 // local Ollama, on the evaluation packs in data/eval/. The healthcare pack is followed by the
@@ -151,7 +153,8 @@ export function parseArgs(argv) {
     else if (flag === "--model") { args.model = value; i++; }
     else if (flag === "--by-reference") args.byReference = true;
     else if (flag === "--code-review-card") args.codeReviewCard = true;
-    else throw new Error(`Unknown option "${flag}". Options: --pack healthcare|energy|all, --runs <n>, --model <id>, --by-reference, --code-review-card`);
+    else if (flag === "--no-code-review-card") args.codeReviewCard = false;
+    else throw new Error(`Unknown option "${flag}". Options: --pack healthcare|energy|all, --runs <n>, --model <id>, --by-reference, --code-review-card, --no-code-review-card`);
   }
   if (!Number.isInteger(args.runs) || args.runs < 1) throw new Error("--runs needs a whole number of 1 or more.");
   return args;

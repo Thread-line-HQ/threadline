@@ -189,12 +189,16 @@ const baseline = {
   error: "7ad50a2f0ff97bed8889fe3445080cc994821cf1cbba4ecee2bfc89f22cbdba8",
 };
 
+test("the review card is built in code by default (src/config.js, since 2026-12-05)", () => {
+  assert.equal(SIGNALS_CONFIG.codeReviewCard, true);
+});
+
 for (const scenario of cases) {
   test(`switch off preserves the pre-change ${scenario} requests and outcome`, async (t) => {
     t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-29T12:00:00Z") });
     const omitted = { ...SIGNALS_CONFIG };
     delete omitted.codeReviewCard;
-    for (const config of [SIGNALS_CONFIG, { ...SIGNALS_CONFIG, codeReviewCard: false }, omitted]) {
+    for (const config of [{ ...SIGNALS_CONFIG, codeReviewCard: false }, omitted]) {
       const captured = await trace(scenario, config);
       if (scenario === "error") assert.equal(captured.error.step, "options");
       else assert.ok(captured.result, JSON.stringify(captured.error));

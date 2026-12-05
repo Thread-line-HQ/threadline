@@ -10,6 +10,10 @@ import { exchangeRecorder, stepOfMessages } from "../scripts/eval/exchanges.js";
 import { ReplyTooLongError } from "../src/model.js";
 import { labelThread } from "../web/retry-labels.js";
 import { ROOT, fixtureSteps, replayAsk } from "./helpers.js";
+import { SIGNALS_CONFIG } from "../src/config.js";
+// These tests were recorded before the review card was built in code by default (2026-12-05), so they
+// keep the model-written card. The code-built card has its own tests: tests/codeReviewCard.test.js.
+SIGNALS_CONFIG.codeReviewCard = false;
 
 // The same answers tests/evaluate.test.js uses: the pack (four steps), then the update file (six).
 const pack = () => { const s = fixtureSteps("rooming", 0); return [s.pattern, s.analysis, s.options, s.card]; };

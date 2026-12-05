@@ -51,9 +51,12 @@ export const SIGNALS_CONFIG = {
   // that code checks and then fills in. OFF by default, to compare on the scorecard first
   // (npm run eval -- --by-reference).
   numbersByReference: false,
-  // Build the review card in code, using the same checks. Compare on the scorecard
-  // before changing the default (npm run eval -- --code-review-card).
-  codeReviewCard: false,
+  // Build the review card in code, using the same checks. ON by default since 2026-12-05 (founder's
+  // approval): with Qwen3 8B, the model-written card went over 80 words in 4 of 10 healthcare
+  // stages (docs/eval/2026-12-05); built in code, 14 of 15 runs passed (docs/eval/2026-12-05-2).
+  // The card is plainer ("Threadline noticed a possible pattern at …"); the Thread page keeps the
+  // detail. To compare with the model-written card: npm run eval -- --no-code-review-card.
+  codeReviewCard: true,
   learnMoreWords: [
     "track", "review", "observe", "watch", "ask", "huddle", "debrief", "gather", "collect", "measure",
     "count", "map", "walk through", "shadow", "survey", "interview", "listen", "check in", "look into",
