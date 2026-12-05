@@ -1,8 +1,9 @@
 # From a conversation to Signals: bringing data in and watching a pattern
 
-**Status (2026-12-05):** proposed, for the founder's review. Nothing here is built. It follows the
-review of 2026-12-05 (a test with public spreadsheets): a conversation found patterns, but there
-was no way to take them to Signals, and Signals could not have read the files anyway.
+**Status (2026-12-05):** direction and the four decisions agreed by the founder (see "Decisions",
+below). Nothing here is built. It follows the review of 2026-12-05 (a test with public
+spreadsheets): a conversation found patterns, but there was no way to take them to Signals, and
+Signals could not have read the files anyway.
 
 ## The problem, in short
 
@@ -34,7 +35,16 @@ only from rows that cross it, through the usual analysis and checks.
    - *What to watch:* a number column (e.g. "Wait (Min)"), a comparison and a value, and a name for
      the pattern ("ER waits above 240 minutes"). The value starts at the column's 90th percentile,
      worked out in code, with the column's range shown so the number means something.
+   - *What happened, in words (optional):* a text column (e.g. "Description" in an incident
+     sheet) and what kind of record it is: incident report, complaint or near-miss. These become
+     the text records a Thread cites beside the numbers.
    - A preview: the first rows as Signals will read them, and "N of M rows cross this today".
+   - *People's names in the text:* every text cell is checked with the people's-names check
+     (`src/names.js`) before anything is written. Rows where it finds a name are listed in the
+     preview and left out unless the person removes the name in the file and brings it in again.
+     Threadline works with roles, never names, and the records are no exception.
+   Only a manager can confirm the form (decision 2); other roles see it read-only with
+   "A manager can start watching this".
    Confirming writes a record file into the incoming folder and saves the trigger, then runs
    Check now. The conversation shows "Watching in Signals: ER waits above 240 minutes · 3 Threads ›".
 2. **"Watch this in Signals" under a pattern in an answer.** When an answer's claim cites rows of
@@ -57,27 +67,34 @@ only from rows that cross it, through the usual analysis and checks.
 
 | Part | Where | Notes |
 | --- | --- | --- |
-| Column mapping and the record file | New `src/import.js` (engine, so protected) | Pure functions: guess the columns, build records (`source_id` from file and row, `source_type` = a per-domain `"<domain> flow"` kind, ISO timestamps from the spreadsheet dates fixed in this branch), percentile suggestion. Tested with synthetic spreadsheets |
+| Column mapping and the record file | New `src/import.js` (engine, so protected) | Pure functions: guess the columns, build records (`source_id` from file and row, `source_type` = a per-domain `"<domain> flow"` kind for numbers, `incident_report` / `complaint` / `near_miss` for text, ISO timestamps from the spreadsheet dates fixed in this branch), percentile suggestion, the names check on text cells. Tested with synthetic spreadsheets |
+| Text records | `import.js`, `src/records.js` | Text rows become the same qualitative records Signals already reads, so `qualitativeNear` finds them within ±2 hours of an occasion and the safety-relevant conditions are checked on them in code, as for incident files today |
+| Permission | `src/roles.js`, `src/threads.js` | A new action, "add or change a trigger", for manager permission only, in the same table the status × action × permission test covers |
+| Scorecard | `data/benchmarks/`, `data/eval/answer-key.json`, `scripts/eval/` | One synthetic benchmark pack: a spreadsheet brought in through `import.js` with a customer-style trigger, and its expected Threads in the answer key (decision 3) |
 | Size | `import.js` | Only the mapped columns are written, which keeps a 7 MB sheet well under the 10 MB record-file limit. Over the limit: split by month, said in the form |
 | Customer triggers | `src/storage.js` | A new customer field, `user_triggers`, kept by `mergePackagedRules` (like `user_overrides`); `findTriggeredWindows` reads shipped triggers plus `user_triggers`. Each run records which trigger fired (shipped or the customer's) |
 | The form | `src/chat/` (new `watch.js`), the Sources card, the answer claim | Uses the existing source card and claim badges |
 | Thread ↔ conversation links | `src/chat/signals-link.js`, `src/signals-trace.js` | The conversation id is saved with the customer trigger, so Threads it produces link back |
 | Analysis | unchanged | Once records cross a trigger, the four Signals steps and their checks run as they do for the shipped triggers |
 
-## Decisions for the founder
+## Decisions (founder, 2026-12-05)
 
-1. **The suggested value:** the column's 90th percentile (recommended), or a value the person
-   always types?
-2. **Who may add a trigger:** any role, or manager permission only (recommended: manager, like
-   joining Threads)?
-3. **Customer triggers and the eval:** they're per install, so they never enter the scorecards.
-   Is that right, or should a benchmark pack cover one customer trigger?
-4. **Text records:** v1 brings in number columns only. Incident or complaint text from spreadsheets
-   (the qualitative side of a Thread) would come in a second step.
+1. **The suggested value:** the column's 90th percentile, worked out in code; the person can
+   change it before saving.
+2. **Who may add, change or remove a trigger:** manager permission only, like joining Threads.
+3. **Scorecards:** a customer's own triggers stay out (they're per install), and one synthetic
+   benchmark pack covers a customer-style trigger, so that path is scored.
+4. **Text records:** in version 1, with the people's-names check on every text cell (above).
 
 ## Phases
 
-1. **Bring data in and add triggers** (the form from a source card, `user_triggers`, links back).
-   Usable on its own.
+1. **Bring data in, numbers and text, and add triggers:** the form from a source card,
+   `user_triggers` kept across starts, manager permission, the names check, links back both
+   ways, and the synthetic benchmark pack. Usable on its own.
 2. **"Watch this in Signals" from an answer** (prefilled from the cited rows).
-3. **Text records**, if decision 4 says so.
+
+Protected files phase 1 would change, for the founder's approval before it starts: `src/import.js`
+(new), `src/records.js`, `src/storage.js`, `src/roles.js`, `src/threads.js`, `src/chat/` (a new
+`watch.js`, `sources.js`, `signals-link.js`, and `rules.js` for the House rules window),
+`data/benchmarks/`, `data/eval/answer-key.json`, `scripts/eval/`, and new files in `tests/`.
+Screen files: `src/signals-trace.js` and `src/styles.css`.
