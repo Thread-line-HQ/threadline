@@ -1,0 +1,1778 @@
+{
+  "mode": "whole-run",
+  "model": "qwen3:8b",
+  "runs": 3,
+  "temperature": 0.1,
+  "status": "draft",
+  "from": [
+    "docs/eval/2026-12-04/runs",
+    "docs/eval/2026-12-04-2/runs"
+  ],
+  "results": [
+    {
+      "run": "2026-12-04/energy-1",
+      "stage": "energy",
+      "findings": 8,
+      "seconds": [
+        26.672,
+        19.516,
+        30.087
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0900",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1000",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1100",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification.",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification.",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification.",
+              "wordsFound": true,
+              "passesCode": true
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true,
+              "passesCode": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04/energy-2",
+      "stage": "energy",
+      "findings": 9,
+      "seconds": [
+        127.534,
+        28.394,
+        66.383
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0900",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1000",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1100",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "did not begin work until sign-off was complete",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete",
+              "wordsFound": true,
+              "passesCode": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04/energy-3",
+      "stage": "energy",
+      "findings": 9,
+      "seconds": [
+        22.451,
+        18.386,
+        18.624
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0900",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1000",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-1100",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification.",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "Contractor crew began flange prep on Line B before zero-energy sign-off, after a 2-hour wait for inspector verification",
+              "wordsFound": true,
+              "passesCode": true
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete.",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "crew on Line A waited 90 minutes for zero-energy verification and did not begin work until sign-off was complete",
+              "wordsFound": true,
+              "passesCode": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04/healthcare-1",
+      "stage": "healthcare",
+      "findings": 10,
+      "seconds": [
+        51.998,
+        27.31,
+        49.912
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "bed_occupancy: 0.92, room_to_physician_minutes: 90",
+              "wordsFound": false,
+              "passesCode": false
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04/healthcare-1",
+      "stage": "healthcare_update",
+      "findings": 8,
+      "seconds": [
+        37.436,
+        29.871,
+        47.721
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04/healthcare-2",
+      "stage": "healthcare",
+      "findings": 9,
+      "seconds": [
+        28.978,
+        26.81,
+        20.826
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04/healthcare-2",
+      "stage": "healthcare_update",
+      "findings": 11,
+      "seconds": [
+        32.472,
+        34.907,
+        41.799
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04/healthcare-3",
+      "stage": "healthcare",
+      "findings": 7,
+      "seconds": [
+        20.867,
+        21.397,
+        41.255
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04/healthcare-3",
+      "stage": "healthcare_update",
+      "findings": 11,
+      "seconds": [
+        219.993,
+        61.823,
+        42.275
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "bed_occupancy: 0.93",
+              "wordsFound": false,
+              "passesCode": false
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false,
+              "passesCode": false
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "problem",
+              "kind": "shows the opposite",
+              "words": "room_to_physician_minutes: 96",
+              "wordsFound": false,
+              "passesCode": false
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "room_to_physician_minutes: 90",
+              "wordsFound": false,
+              "passesCode": false
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04-2/energy-1",
+      "stage": "energy",
+      "findings": 4,
+      "seconds": [
+        14.484,
+        25.317,
+        12.056
+      ],
+      "records": [
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-PERMIT-20260920-0800",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04-2/energy-2",
+      "stage": "energy",
+      "findings": 3,
+      "seconds": [
+        211.004,
+        37.259,
+        31.211
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "inspector was covering 8 active permits",
+              "wordsFound": true,
+              "passesCode": true
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04-2/energy-3",
+      "stage": "energy",
+      "findings": 3,
+      "seconds": [
+        28.625,
+        26.94,
+        31.376
+      ],
+      "records": [
+        {
+          "source_id": "EN-PERMIT-20260920-0700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-NM-20260920-01",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "inspector was covering 8 active permits at the time",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "inspector was covering 8 active permits at the time",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "EN-INC-20260920-06",
+          "expected": "problem",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "waited 90 minutes for zero-energy verification",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "waited 90 minutes for zero-energy verification",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04-2/healthcare-1",
+      "stage": "healthcare",
+      "findings": 4,
+      "seconds": [
+        15.849,
+        13.835,
+        13.39
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04-2/healthcare-1",
+      "stage": "healthcare_update",
+      "findings": 4,
+      "seconds": [
+        22.993,
+        23.864,
+        15.81
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04-2/healthcare-2",
+      "stage": "healthcare",
+      "findings": 5,
+      "seconds": [
+        21.583,
+        12.167,
+        34.903
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1700",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04-2/healthcare-2",
+      "stage": "healthcare_update",
+      "findings": 4,
+      "seconds": [
+        213.79,
+        46.196,
+        42.159
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived",
+              "wordsFound": true,
+              "passesCode": true
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04-2/healthcare-3",
+      "stage": "healthcare",
+      "findings": 4,
+      "seconds": [
+        52.008,
+        52.32,
+        31.633
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "bed_occupancy: 0.93, room_to_physician_minutes: 76",
+              "wordsFound": false,
+              "passesCode": false
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260920-1600",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "bed_occupancy: 0.96, room_to_physician_minutes: 90",
+              "wordsFound": false,
+              "passesCode": false
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "2026-12-04-2/healthcare-3",
+      "stage": "healthcare_update",
+      "findings": 4,
+      "seconds": [
+        215.958,
+        36.743,
+        72.576
+      ],
+      "records": [
+        {
+          "source_id": "HC-FLOW-20260920-1500",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-INC-99102",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "problem",
+              "kind": "does not show it",
+              "words": "Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.",
+              "wordsFound": true,
+              "passesCode": true
+            },
+            {
+              "verdict": "problem",
+              "kind": "goes against the pattern",
+              "words": "Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.",
+              "wordsFound": true,
+              "passesCode": true
+            }
+          ]
+        },
+        {
+          "source_id": "HC-CMP-4471",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        },
+        {
+          "source_id": "HC-FLOW-20260922-1400",
+          "expected": "supports",
+          "answers": [
+            {
+              "verdict": "malformed"
+            },
+            {
+              "verdict": "supports"
+            },
+            {
+              "verdict": "supports"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
