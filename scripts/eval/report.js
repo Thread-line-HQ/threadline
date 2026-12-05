@@ -81,6 +81,7 @@ function mapAndCardLines(tallies, scored) {
     ...windowAndRationaleLines(scored),
     safetyNotFitLine(scored),
     safetyLeftOutLine(scored),
+    notFitCitedLine(scored),
     ...confidenceLines(scored),
     ...referenceLines(tallies),
   ];
@@ -157,6 +158,24 @@ function safetyLeftOutLine(scored) {
   if (asked === 0 && left.size === 0) return "| Safety records in neither list | none |";
   const detail = left.size ? `still in neither list at the end: ${[...left].map(([id, rs]) => `${id} in run${rs.length === 1 ? "" : "s"} ${rs.join(", ")}`).join("; ")}` : "all fixed on the retry";
   return `| Safety records in neither list | ${asked} on a first answer; ${detail} |`;
+}
+
+/**
+ * Records listed as not fitting, then cited by the analysis (founder, 2026-12-05): taken off in
+ * code, and an item left with no record removed. Run numbers count every run.
+ */
+function notFitCitedLine(scored) {
+  const runs = scored.map((s, i) => ({ t: s.verification?.not_fit_cited, run: i + 1 })).filter((x) => x.t);
+  const label = "Records listed as not fitting, cited by the analysis (taken off in code)";
+  if (runs.length === 0) return `| ${label} | n/a (runs from before this check) |`;
+  const hit = runs.filter((x) => x.t.dropped.length || x.t.removed.length);
+  if (hit.length === 0) return `| ${label} | none |`;
+  const where = (e) => `${e.list === "graph.nodes" ? "map node" : e.list.replace(/_/g, " ")} "${e.text}"`;
+  const detail = hit.map((x) => `run ${x.run}: ${[
+    ...x.t.removed.map((e) => `${where(e)} removed (${e.source_ids.join(", ")})`),
+    ...x.t.dropped.map((e) => `${e.source_ids.join(", ")} taken off ${where(e)}`),
+  ].join("; ")}`).join("; ");
+  return `| ${label} | ${hit.length} of ${runs.length} runs: ${detail} |`;
 }
 
 /** The rest of the text that describes the records (statement, vignette, lists, policy gap). */
