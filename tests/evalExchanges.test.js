@@ -10,6 +10,10 @@ import { exchangeRecorder, stepOfMessages } from "../scripts/eval/exchanges.js";
 import { ReplyTooLongError } from "../src/model.js";
 import { labelThread } from "../web/retry-labels.js";
 import { ROOT, fixtureSteps, replayAsk } from "./helpers.js";
+import { SIGNALS_CONFIG } from "../src/config.js";
+// These tests were recorded before the review card was built in code by default (2026-12-05), so they
+// keep the model-written card. The code-built card has its own tests: tests/codeReviewCard.test.js.
+SIGNALS_CONFIG.codeReviewCard = false;
 
 // The same answers tests/evaluate.test.js uses: the pack (four steps), then the update file (six).
 const pack = () => { const s = fixtureSteps("rooming", 0); return [s.pattern, s.analysis, s.options, s.card]; };
@@ -38,7 +42,7 @@ test("a run file has a top-level exchanges list: step, attempt, messages sent, r
   ]);
   for (const e of record.exchanges) {
     assert.deepEqual(Object.keys(e).sort(), ["answer", "attempt", "messages", "settings", "stage", "step"]);
-    assert.equal(e.settings.model, "command-r");
+    assert.equal(e.settings.model, "qwen3:8b"); // the default model (src/config.js) since 2026-12-04
     assert.equal(typeof e.settings.temperature, "number");
     assert.equal(typeof e.settings.format, "object");
   }

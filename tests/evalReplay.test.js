@@ -10,6 +10,10 @@ import { compareWithEarlier, renderComparison, renderFolder, replayFolder, repla
 import { listScorecardFolders, readScorecardFolder } from "../scripts/eval/scorecardFiles.js";
 import { compareStage } from "../scripts/eval/replayDiff.js";
 import { ROOT, fixtureSteps, replayAsk } from "./helpers.js";
+import { SIGNALS_CONFIG } from "../src/config.js";
+// These tests were recorded before the review card was built in code by default (2026-12-05), so they
+// keep the model-written card. The code-built card has its own tests: tests/codeReviewCard.test.js.
+SIGNALS_CONFIG.codeReviewCard = false;
 
 const pack = () => { const s = fixtureSteps("rooming", 0); return [s.pattern, s.analysis, s.options, s.card]; };
 const update = () => { const s = fixtureSteps("rooming", 1); return [s.pattern, s.pattern, s.analysis, s.options, s.options, s.card]; };

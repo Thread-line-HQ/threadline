@@ -349,7 +349,9 @@ async function runCase(def, shared) {
     },
     answers,
   };
-  const config = { ...SIGNALS_CONFIG, ...def.config };
+  // The saved answers include a model-written review card, so the card stays model-written here
+  // (it has been built in code by default since 2026-12-05; tests/codeReviewCard.test.js covers that).
+  const config = { ...SIGNALS_CONFIG, codeReviewCard: false, ...def.config };
   const ask = standIn(answers, schemas, trace, conversations);
   try {
     const result = await runPipeline({ windows, records, rules, evidenceLibrary, schemas, config, ask, onStep: (name) => trace.push(`step ${name}`) });

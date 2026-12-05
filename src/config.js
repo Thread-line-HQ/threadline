@@ -3,9 +3,13 @@
 // (Trigger thresholds are NOT here: they live in domain_rules.json, per domain.)
 
 export const SIGNALS_CONFIG = {
-  // Which Ollama model runs the four Signals prompts. Command R kept to the
-  // confidence rules in testing (Qwen3 rated a single afternoon "High").
-  model: "command-r",
+  // Which Ollama model runs the four Signals prompts. Qwen3 8B since 2026-12-04 (founder's
+  // approval): about 3 times faster than Command R, every run at the right confidence, and as
+  // the pattern check's judge it caught what Command R missed (docs/eval/2026-12-04 and the
+  // judge exam on the branch judge-exam). An earlier test had Qwen3 rate a single afternoon
+  // "High"; the confidence rules and checks added since hold it to Medium. Command R is still
+  // offered (npm run eval -- --model command-r). The chat screen's model is set in src/model.js.
+  model: "qwen3:8b",
 
   // How varied each prompt's answers may be (0 = most predictable).
   temperatures: {
@@ -47,9 +51,12 @@ export const SIGNALS_CONFIG = {
   // that code checks and then fills in. OFF by default, to compare on the scorecard first
   // (npm run eval -- --by-reference).
   numbersByReference: false,
-  // Build the review card in code, using the same checks. Compare on the scorecard
-  // before changing the default (npm run eval -- --code-review-card).
-  codeReviewCard: false,
+  // Build the review card in code, using the same checks. ON by default since 2026-12-05 (founder's
+  // approval): with Qwen3 8B, the model-written card went over 80 words in 4 of 10 healthcare
+  // stages (docs/eval/2026-12-05); built in code, 14 of 15 runs passed (docs/eval/2026-12-05-2).
+  // The card is plainer ("Threadline noticed a possible pattern at …"); the Thread page keeps the
+  // detail. To compare with the model-written card: npm run eval -- --no-code-review-card.
+  codeReviewCard: true,
   learnMoreWords: [
     "track", "review", "observe", "watch", "ask", "huddle", "debrief", "gather", "collect", "measure",
     "count", "map", "walk through", "shadow", "survey", "interview", "listen", "check in", "look into",

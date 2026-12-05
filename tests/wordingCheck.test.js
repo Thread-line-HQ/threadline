@@ -4,6 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { causesStatedAsFact, negationProblem, figureProblem, clockAsWaitProblem, oneAsMany, roleUnsupported } from "../src/wording.js";
+// These tests were recorded before the review card was built in code by default (2026-12-05), so they
+// keep the model-written card. The code-built card has its own tests: tests/codeReviewCard.test.js.
+SIGNALS_CONFIG.codeReviewCard = false;
 
 const COMPLAINT_4471 = { source_id: "HC-CMP-4471", source_type: "complaint", text: "Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician." };
 const INCIDENT_99102 = { source_id: "HC-INC-99102", source_type: "incident_report", text: "Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN." };

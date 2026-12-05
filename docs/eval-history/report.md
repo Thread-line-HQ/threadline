@@ -2,7 +2,7 @@
 
 Worked out by `node scripts/eval/history.js` from the saved scorecards in `docs/eval/`. Do not edit by hand: run it again. It never calls the model.
 
-34 scorecard folders, 129 run files, 73 rows (a row is one scorecard and one pack stage). The same rows are in `rows.csv`.
+35 scorecard folders, 139 run files, 76 rows (a row is one scorecard and one pack stage). The same rows are in `rows.csv`.
 
 Where a value was not saved in older scorecards the table says "not recorded". Nothing is guessed or filled in. "n/a (fewer than 2 finished runs)" means agreement cannot be measured with one finished run (the scorecards print 100% there, which says nothing). A "*" after a folder name means that folder has a NOTE.md (see Notes).
 
@@ -85,6 +85,9 @@ How to read the confidence columns: "first answer" is what the model said first,
 | 2026-12-05 | 2026-12-05 | healthcare first run | 9733420 | 5 | 3 of 5 | 38 of 41 | 1 | Medium 4 (4 of 5 runs) | Medium 4 (4 of 5 runs) | Low 1; Medium 3 (4 of 5 runs) | 49% | 75% | 1.0 | 195 / 227 |
 | 2026-12-05 | 2026-12-05 | healthcare update | 9733420 | 5 | 1 of 5 | 5 of 9 | 4 | Medium 1 (1 of 5 runs) | Medium 1 (1 of 5 runs) | Medium 1 (1 of 5 runs) | n/a (fewer than 2 finished runs) | n/a (fewer than 2 finished runs) | 1.0 | 182 / 259 |
 | 2026-12-05 | 2026-12-05 | energy | 9733420 | 5 | 4 of 5 | 48 of 50 | 0 | Medium 4; High 1 | Medium 4; High 1 | Low 1; Medium 4 | 80% | 80% | 1.4 | 183 / 245 |
+| 2026-12-05-2 | 2026-12-05 | healthcare first run | c7031a5 | 5 | 5 of 5 | 50 of 50 | 0 | Medium 3; High 2 | Medium 3; High 2 | Medium 5 | 79% | 80% | 0.2 | 142 / 178 |
+| 2026-12-05-2 | 2026-12-05 | healthcare update | c7031a5 | 5 | 5 of 5 | 25 of 25 | 0 | Medium 5 | Medium 5 | Medium 5 | 76% | 80% | 1.2 | 197 / 330 |
+| 2026-12-05-2 | 2026-12-05 | energy | c7031a5 | 5 | 4 of 5 | 49 of 50 | 0 | Medium 4; High 1 | Medium 4; High 1 | Medium 5 | 87% | 80% | 1.2 | 171 / 200 |
 
 # Things we are watching
 
@@ -92,19 +95,19 @@ How to read the confidence columns: "first answer" is what the model said first,
 
 | Count | How many | Folders it came from |
 | --- | --- | --- |
-| The first answer was Low | 4 of 115 stages that saved the first answer (3%) | 2026-11-25 (energy run 1); 2026-11-27-2 (update run 3); 2026-11-29-3 (healthcare run 1); 2026-11-29-5 (healthcare run 3) |
-| The model's final answer was Low (after any retry, before code checks) | 4 of 115 | 2026-11-25 (energy run 1); 2026-11-27-2 (update run 3); 2026-11-29-3 (healthcare run 1); 2026-11-29-5 (healthcare run 3) |
-| The answer kept at the end was Low | 8 of 191 stages with a finished answer (4%) | 2026-11-24 (healthcare run 1); 2026-11-24-3 (energy run 1); 2026-11-25 (energy run 1); 2026-11-27-2 (update run 3); 2026-11-29-3 (healthcare run 1); 2026-11-29-5 (healthcare run 3); 2026-12-05 (energy run 5; healthcare run 5) |
+| The first answer was Low | 4 of 130 stages that saved the first answer (3%) | 2026-11-25 (energy run 1); 2026-11-27-2 (update run 3); 2026-11-29-3 (healthcare run 1); 2026-11-29-5 (healthcare run 3) |
+| The model's final answer was Low (after any retry, before code checks) | 4 of 130 | 2026-11-25 (energy run 1); 2026-11-27-2 (update run 3); 2026-11-29-3 (healthcare run 1); 2026-11-29-5 (healthcare run 3) |
+| The answer kept at the end was Low | 8 of 206 stages with a finished answer (4%) | 2026-11-24 (healthcare run 1); 2026-11-24-3 (energy run 1); 2026-11-25 (energy run 1); 2026-11-27-2 (update run 3); 2026-11-29-3 (healthcare run 1); 2026-11-29-5 (healthcare run 3); 2026-12-05 (energy run 5; healthcare run 5) |
 | First answer not recorded | 76 finished stages from older scorecards, plus 10 stages that stopped with an error and gave no answer | first saved in 2026-11-24-4 |
 
-Every stage counted: 201 in 34 scorecard folders.
+Every stage counted: 216 in 35 scorecard folders.
 
 **In plain words**
 
 - The hand count of 4 matches the answer **kept at the end**: 8 stages ended Low, and 8 of them failed the "acceptable pattern confidence" hard check.
-- It does not match the **first** answer. Of the 115 stages that saved the first answer, 4 began Low.
+- It does not match the **first** answer. Of the 130 stages that saved the first answer, 4 began Low.
 - 2 of the 8 kept-Low stages come from before the first answer was saved (2026-11-24 (healthcare run 1); 2026-11-24-3 (energy run 1)). Whether they began Low is not recorded.
-- I can't reproduce the 124. The saved scorecards hold 201 stages (191 with a finished answer). Counting folder by folder, the running total is 120 before 2026-11-27-2 and 129 after it, so 124 is not at a folder boundary. I could not tell which stages the hand count covered. Not sure.
+- I can't reproduce the 124. The saved scorecards hold 216 stages (206 with a finished answer). Counting folder by folder, the running total is 120 before 2026-11-27-2 and 129 after it, so 124 is not at a folder boundary. I could not tell which stages the hand count covered. Not sure.
 
 | Folder | Stage | Run | First answer | Model's final | Records support | Kept |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -121,9 +124,9 @@ Every stage counted: 201 in 34 scorecard folders.
 
 | Count | How many | Folders it came from |
 | --- | --- | --- |
-| The saved final answer cites it as supporting evidence | 2 of 136 finished healthcare stages | 2026-11-04-4 (update run 3); 2026-11-29-4 (update run 3) |
+| The saved final answer cites it as supporting evidence | 2 of 146 finished healthcare stages | 2026-11-04-4 (update run 3); 2026-11-29-4 (update run 3) |
 | ...and the hard check "counter-evidence cited as support" is part of that stage's checks | 0 of 2 | none |
-| The hard check "counter-evidence cited as support" failed | 0 of 71 stages that have the check | none |
+| The hard check "counter-evidence cited as support" failed | 0 of 76 stages that have the check | none |
 | Cited by the model, then caught by the check against the record (asked again) | 12 stages | 2026-11-27 (update runs 1, 3); 2026-11-27-2 (update runs 1, 2); 2026-11-28-2 (update runs 1, 3); 2026-11-29 (update runs 1, 2); 2026-11-29-2 (update runs 2, 3); 2026-11-29-3 (update run 1); 2026-11-29-5 (update run 2) |
 | ...fixed on the retry | 7 | 2026-11-27 (update runs 1, 3); 2026-11-27-2 (update run 2); 2026-11-28-2 (update run 1); 2026-11-29 (update runs 1, 2); 2026-11-29-2 (update run 3) |
 | ...removed after the retry | 5 | 2026-11-27-2 (update run 1); 2026-11-28-2 (update run 3); 2026-11-29-2 (update run 2); 2026-11-29-3 (update run 1); 2026-11-29-5 (update run 2) |
@@ -131,7 +134,7 @@ Every stage counted: 201 in 34 scorecard folders.
 
 **In plain words**
 
-- **Not caught:** 2 saved final answers cite the compliment as support (2026-11-04-4 (update run 3); 2026-11-29-4 (update run 3)). The scorecard's "counter-evidence cited as support" check did not run on that stage (it is only part of the healthcare first run and energy stages: 71 stages have it), so the scorecard shows no failure.
+- **Not caught:** 2 saved final answers cite the compliment as support (2026-11-04-4 (update run 3); 2026-11-29-4 (update run 3)). The scorecard's "counter-evidence cited as support" check did not run on that stage (it is only part of the healthcare first run and energy stages: 76 stages have it), so the scorecard shows no failure.
 - **Caught:** in 12 stages the model cited it and the wording check against the record (a threshold in the finding, a different figure in the quote) found the mismatch and asked again (7 fixed on the retry, 5 removed after it). Example: "HC-CMP-4475: the finding says "Waits after rooming over 60 minutes", but its quote gives 15 minutes ("Patient feedback (compliment): was seen by a physician about 15 minu..."
 - All of the catches are in later scorecards (first: 2026-11-27). Earlier scorecards have no such log entries; whether the check existed then, or the model simply did not cite it, is not recorded.
 
@@ -139,21 +142,21 @@ Every stage counted: 201 in 34 scorecard folders.
 
 | Count | How many | Folders it came from |
 | --- | --- | --- |
-| The stage stopped: the options step ended with no "Learn more" option | 3 of 201 stages | 2026-11-04-4 (update run 1); 2026-11-24-4 (update run 2); 2026-11-24-6 (update run 1) |
+| The stage stopped: the options step ended with no "Learn more" option | 3 of 216 stages | 2026-11-04-4 (update run 1); 2026-11-24-4 (update run 2); 2026-11-24-6 (update run 1) |
 | ...of those, the stopped answers were saved (failed_steps) | 1 of 3 | 2026-11-24-6 (update run 1) |
-| The first options answer lacked it, the retry fixed it, the stage went on | 4 stages | 2026-11-26 (healthcare run 1); 2026-11-28-2 (update run 3); 2026-11-29 (healthcare run 3); 2026-11-29-5 (healthcare run 2) |
+| The first options answer lacked it, the retry fixed it, the stage went on | 6 stages | 2026-11-26 (healthcare run 1); 2026-11-28-2 (update run 3); 2026-11-29 (healthcare run 3); 2026-11-29-5 (healthcare run 2); 2026-12-05-2 (update runs 1, 2) |
 
 **In plain words**
 
-- 3 stages stopped this way, in 3 scorecard folders. The second kind (retry fixed it) shows the retry can work: 2026-11-26 (healthcare run 1); 2026-11-28-2 (update run 3); 2026-11-29 (healthcare run 3); 2026-11-29-5 (healthcare run 2).
-- The saved files do not say when the fix for issue 15 went in, so this report does not split the counts into before and after. The folder names above are in date order (2026-11-04 to 2026-12-05).
+- 3 stages stopped this way, in 3 scorecard folders. The second kind (retry fixed it) shows the retry can work: 2026-11-26 (healthcare run 1); 2026-11-28-2 (update run 3); 2026-11-29 (healthcare run 3); 2026-11-29-5 (healthcare run 2); 2026-12-05-2 (update runs 1, 2).
+- The saved files do not say when the fix for issue 15 went in, so this report does not split the counts into before and after. The folder names above are in date order (2026-11-04 to 2026-12-05-2).
 
 ## 4. An answer that ran on and was stopped (issue 16)
 
 | Folder | Where | What the saved file says | Outcome | Seconds |
 | --- | --- | --- | --- | --- |
 | 2026-11-27 | update run 1 | Stopped by the length cap (ran on past 8,192 tokens), analysis step | retry finished; the stage went on | 1412 |
-| 2026-11-25-2 | energy run 2 | Ollama stopped mid-answer: "unexpected EOF". The file does not say what the answer was doing | stage stopped | 5342 (typical for this stage: 767) |
+| 2026-11-25-2 | energy run 2 | Ollama stopped mid-answer: "unexpected EOF". The file does not say what the answer was doing | stage stopped | 5342 (typical for this stage: 760) |
 
 **In plain words**
 
@@ -179,12 +182,13 @@ The wording check flags a sentence that says one thing caused another ("leading 
 | 2026-11-29-5 | 9 | 23 | 8 |
 | 2026-12-04 | 9 | 4 | 3 |
 | 2026-12-05 | 10 | 3 | 2 |
-| **All** | 99 | 159 | 65 |
+| 2026-12-05-2 | 15 | 5 | 4 |
+| **All** | 114 | 164 | 69 |
 
 **In plain words**
 
-- 159 sentences were flagged in 65 of 99 stages that have the check.
-- The words that triggered it: "leading to" 90, "led to" 18, "due to" 16, "as a result" 11, "causing" 7, "leads to" 6, "resulting in" 5, "resulted in" 3, "as a result of" 3, "results in" 1, "caused" 1.
+- 164 sentences were flagged in 69 of 114 stages that have the check.
+- The words that triggered it: "leading to" 93, "led to" 18, "due to" 17, "as a result" 11, "causing" 7, "leads to" 6, "resulting in" 5, "resulted in" 3, "as a result of" 3, "results in" 1, "caused" 1, "cause" 1.
 - Example: Records suggest that while the number of active permits remained high, the number of inspectors on duty did not increase, leading to a backlog of inspections and a delay in permit issuance.
 - Not recorded: 21 folders have no saved wording-check result (2026-11-04, 2026-11-04-2, 2026-11-04-3, 2026-11-04-4, 2026-11-04-6, 2026-11-05, 2026-11-05-2, 2026-11-05-3, 2026-11-05-4, 2026-11-09, 2026-11-09-2, 2026-11-10, 2026-11-12, 2026-11-12-2, 2026-11-24, 2026-11-24-2, 2026-11-24-3, 2026-11-24-4, 2026-11-24-5, 2026-11-24-6, 2026-11-25). Their count is not recorded, not zero.
 
@@ -194,9 +198,9 @@ A time window is the day in a flow record's id (2026-09-20 and 2026-09-22). "One
 
 | Count | How many | Folders it came from |
 | --- | --- | --- |
-| Finished update runs | 65 |  |
-| Cited only one flow record per window | 5 of 65 | 2026-11-28 (update run 1); 2026-11-28-2 (update run 2); 2026-11-29-4 (update run 2); 2026-12-04 (update runs 1, 2) |
-| Cited no flow record from some window (only the first window, or none) | 3 of 65 | 2026-11-04-6 (update run 1); 2026-11-05 (update run 1); 2026-11-12 (update run 1) |
+| Finished update runs | 70 |  |
+| Cited only one flow record per window | 7 of 70 | 2026-11-28 (update run 1); 2026-11-28-2 (update run 2); 2026-11-29-4 (update run 2); 2026-12-04 (update runs 1, 2); 2026-12-05-2 (update runs 3, 4) |
+| Cited no flow record from some window (only the first window, or none) | 3 of 70 | 2026-11-04-6 (update run 1); 2026-11-05 (update run 1); 2026-11-12 (update run 1) |
 
 | Folder | Update runs finished | Citation agreement | One flow record per window | Some window not cited | Note |
 | --- | --- | --- | --- | --- | --- |
@@ -226,6 +230,7 @@ A time window is the day in a flow record's id (2026-09-20 and 2026-09-22). "One
 | 2026-11-29-5 | 3 | 100% | none | none |  |
 | 2026-12-04 | 3 | 72% | run 1, run 2 | none |  |
 | 2026-12-05 | 1 | n/a (fewer than 2 finished runs) | none | none |  |
+| 2026-12-05-2 | 5 | 76% | run 3, run 4 | none |  |
 
 **Records cited by those runs**
 
@@ -236,15 +241,18 @@ A time window is the day in a flow record's id (2026-09-20 and 2026-09-22). "One
 | 2026-11-29-4 | 2 | HC-CMP-4471, HC-FLOW-20260920-1500, HC-FLOW-20260922-1400, HC-INC-99102 |
 | 2026-12-04 | 1 | HC-CMP-4471, HC-FLOW-20260920-1500, HC-FLOW-20260922-1400, HC-INC-99102 |
 | 2026-12-04 | 2 | HC-FLOW-20260920-1500, HC-FLOW-20260922-1400, HC-INC-99102 |
+| 2026-12-05-2 | 3 | HC-FLOW-20260920-1500, HC-FLOW-20260922-1400, HC-INC-99102 |
+| 2026-12-05-2 | 4 | HC-FLOW-20260920-1500, HC-FLOW-20260922-1400, HC-INC-99102 |
 
 **In plain words**
 
-- 5 update runs cited one flow record per window (2026-11-28 (update run 1); 2026-11-28-2 (update run 2); 2026-11-29-4 (update run 2); 2026-12-04 (update runs 1, 2)). In each of those folders the other two update runs cited several records per window, and citation agreement fell to 63% and 63% and 58% and 72%.
+- 7 update runs cited one flow record per window (2026-11-28 (update run 1); 2026-11-28-2 (update run 2); 2026-11-29-4 (update run 2); 2026-12-04 (update runs 1, 2); 2026-12-05-2 (update runs 3, 4)). In each of those folders the other two update runs cited several records per window, and citation agreement fell to 63% and 63% and 58% and 72% and 76%.
 - Before that, update citation agreement below 100% had a different cause: 3 runs cited only the first window's records (2026-11-04-6 (update run 1); 2026-11-05 (update run 1); 2026-11-12 (update run 1)).
 - Leave out the one-per-window run in 2026-11-28 and the other 2 update runs agree 100%. So that one run accounts for the drop.
 - Leave out the one-per-window run in 2026-11-28-2 and the other 2 update runs agree 100%. So that one run accounts for the drop.
 - Leave out the one-per-window run in 2026-11-29-4 and the other 2 update runs agree 90%. So that one run accounts for the drop.
 - Leave out the one-per-window run in 2026-12-04 and the other 1 update runs agree n/a. So that one run accounts for the drop.
+- Leave out the one-per-window run in 2026-12-05-2 and the other 3 update runs agree 100%. So that one run accounts for the drop.
 - Lowest update citation agreement in a folder without a one-per-window run: 68% (2026-11-04-6).
 - The saved files do not say why the model cited fewer records in those runs: the cause is not recorded. Both folders carry a NOTE.md about the code version (see Notes).
 
@@ -268,4 +276,4 @@ A time window is the day in a flow record's id (2026-09-20 and 2026-09-22). "One
 > on branch `i-am-m-e-confidence-consistency`. Runs `2026-11-28` and `2026-11-28-2` ran at the same
 > time in the same worktree, so they shared the model and were slower than usual.
 
-**Check against the scorecards.** Every value in the table above that scorecard.md also prints (hard pass rate, step errors, retries, seconds, and the three agreements) was compared with what scorecard.md says. 471 values compared, 0 differences.
+**Check against the scorecards.** Every value in the table above that scorecard.md also prints (hard pass rate, step errors, retries, seconds, and the three agreements) was compared with what scorecard.md says. 492 values compared, 0 differences.

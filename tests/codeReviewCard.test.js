@@ -177,21 +177,28 @@ async function trace(scenario, config, change) {
 // meta.verification.good_catch taken out, the energy rules version set back to 2026-11-29 and
 // EN-INC-20260920-06 taken out of meta.safety_conditions_negated, every scenario gave the earlier
 // hash; the requests sent to the model are unchanged.
+// Captured again on 2026-12-05 when the default model became qwen3:8b (founder's approval): with
+// the model set back to "command-r" every scenario gave the hash above, so the model's name in
+// each request is the only change.
 const baseline = {
-  healthcare: "2aaa5d6591cdc7c90c70acb9c34eac8ecf53d478c0867f9d1c992c11016d30f7",
-  energy: "b6c75a0a8f25ed022f33cc4abfb2a011deab0bd8d59735b13f721e1f83769700",
-  update: "3dc2b51ad8af205006daf64977add61940baee93765dab0926441b84a36a23ad",
-  retry: "556d46b00a6e0e70ddcee13605db5b05699d7f1de470b37aad5c782e67406db9",
-  removal: "bf110c13e85aace8a72731ae71ed949c40ada282ed94112d996bf6e7e03e35b9",
-  error: "e7efa5247f71e7be86623f5d62f3837388eee62ca53c9a5cdbdf86b07861992c",
+  healthcare: "fbd91bd14f95be854f0a1fe5406292fd1e4f5ed8245c5b586a5485485702de5f",
+  energy: "db0d550aeefdc3dc258e9f7eaf6b5206baac9feb63a1feceb5769fce78c83e0d",
+  update: "8a11731d4a39121198bb65a68a3969614b46df8ef2e4e75f3e897b2472c3de5d",
+  retry: "9be91826245e7c937f93364f415ba636c32a9f9d872886b78e98b1fce0cb1410",
+  removal: "5d11353bbdb8437b1816954a7ef0f9f6a91a62de51b2d477e9c710899bc958b4",
+  error: "7ad50a2f0ff97bed8889fe3445080cc994821cf1cbba4ecee2bfc89f22cbdba8",
 };
+
+test("the review card is built in code by default (src/config.js, since 2026-12-05)", () => {
+  assert.equal(SIGNALS_CONFIG.codeReviewCard, true);
+});
 
 for (const scenario of cases) {
   test(`switch off preserves the pre-change ${scenario} requests and outcome`, async (t) => {
     t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-29T12:00:00Z") });
     const omitted = { ...SIGNALS_CONFIG };
     delete omitted.codeReviewCard;
-    for (const config of [SIGNALS_CONFIG, { ...SIGNALS_CONFIG, codeReviewCard: false }, omitted]) {
+    for (const config of [{ ...SIGNALS_CONFIG, codeReviewCard: false }, omitted]) {
       const captured = await trace(scenario, config);
       if (scenario === "error") assert.equal(captured.error.step, "options");
       else assert.ok(captured.result, JSON.stringify(captured.error));
