@@ -17,6 +17,7 @@ const LABELS = [
   [/describes a safety-relevant condition [^;]*? so it supports the pattern/, "Safety record listed as not fitting"],
   [/a safety-relevant condition [^;]*? and is in neither supporting_evidence nor evidence_that_does_not_fit|None of the records that show a safety-relevant condition/, "Safety record left out of both lists"],
   [/a safety-relevant condition [^;]*? doesn't describe it/, "Cited record didn't describe the safety condition"],
+  [/so it doesn't support the pattern, even if its finding is true|a good catch, taken out of support/, "Good catch cited as support"],
   // The wording check (src/wording.js, 2026-11-26).
   [/but its quote says the opposite/, "Finding said the opposite of its quote"],
   [/but its quote gives [^;]*?\("/, "Finding's figure contradicted its quote"],

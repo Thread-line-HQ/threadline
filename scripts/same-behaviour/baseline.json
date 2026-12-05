@@ -1074,6 +1074,10 @@
               "asked": 0,
               "left": []
             },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -2348,7 +2352,7 @@
           "domain": "Energy",
           "pattern_type": "Permit issuance during inspector backlog",
           "location": "Synthetic Site B",
-          "rules_version": "2026-11-29",
+          "rules_version": "2026-12-05",
           "windows": [
             {
               "start": "2026-09-20T07:00",
@@ -2419,6 +2423,10 @@
             "safety_left_out": {
               "asked": 0,
               "left": []
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "Medium",
@@ -3780,6 +3788,10 @@
               "asked": 0,
               "left": []
             },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -5025,6 +5037,10 @@
               "asked": 0,
               "left": []
             },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -6202,6 +6218,10 @@
             "safety_left_out": {
               "asked": 0,
               "left": []
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "Medium",
@@ -7517,7 +7537,7 @@
           "domain": "Energy",
           "pattern_type": "Permit issuance during inspector backlog",
           "location": "Synthetic Site B",
-          "rules_version": "2026-11-29",
+          "rules_version": "2026-12-05",
           "windows": [
             {
               "start": "2026-09-20T07:00",
@@ -7588,6 +7608,10 @@
             "safety_left_out": {
               "asked": 0,
               "left": []
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "Medium",
@@ -9448,6 +9472,10 @@
               "asked": 0,
               "left": []
             },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -10547,6 +10575,10 @@
               "asked": 0,
               "left": []
             },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -11511,6 +11543,10 @@
                   "label": "Waits after rooming over 60 minutes"
                 }
               ]
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "Medium",
@@ -12705,6 +12741,10 @@
                 }
               ]
             },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -13877,6 +13917,10 @@
             "safety_left_out": {
               "asked": 0,
               "left": []
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "High",
@@ -15066,6 +15110,10 @@
             "safety_left_out": {
               "asked": 0,
               "left": []
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "Medium",
@@ -16308,6 +16356,10 @@
             "safety_left_out": {
               "asked": 0,
               "left": []
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "Low",
@@ -18292,7 +18344,7 @@
           "domain": "Energy",
           "pattern_type": "Permit issuance during inspector backlog",
           "location": "Synthetic Site B",
-          "rules_version": "2026-11-29",
+          "rules_version": "2026-12-05",
           "windows": [
             {
               "start": "2026-09-20T07:00",
@@ -18363,6 +18415,10 @@
             "safety_left_out": {
               "asked": 0,
               "left": []
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "Medium",
@@ -19641,7 +19697,7 @@
           "domain": "Energy",
           "pattern_type": "Permit issuance during inspector backlog",
           "location": "Synthetic Site B",
-          "rules_version": "2026-11-29",
+          "rules_version": "2026-12-05",
           "windows": [
             {
               "start": "2026-09-20T07:00",
@@ -19718,6 +19774,10 @@
             "safety_left_out": {
               "asked": 0,
               "left": []
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "Medium",
@@ -20875,6 +20935,10 @@
             "safety_left_out": {
               "asked": 0,
               "left": []
+            },
+            "good_catch": {
+              "asked": 0,
+              "removed": []
             },
             "confidence": {
               "first": "Medium",

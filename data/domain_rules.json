@@ -42,7 +42,7 @@
     ]
   },
   "Energy": {
-    "version": "2026-11-29",
+    "version": "2026-12-05",
     "acronyms": {
       "LOTO": "Lock-Out / Tag-Out",
       "SAGD": "Steam-Assisted Gravity Drainage",
@@ -64,7 +64,7 @@
       {
         "id": "work_before_zero_energy",
         "label": "Work started before zero-energy verification",
-        "text_groups": [["began", "started", "commenced"], ["before"], ["zero-energy", "zero energy"]]
+        "text_groups": [["began", "started", "commenced", "begin"], ["before", "until"], ["zero-energy", "zero energy"]]
       },
       {
         "id": "inspector_over_six_permits",
