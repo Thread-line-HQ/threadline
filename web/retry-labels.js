@@ -24,9 +24,7 @@ const LABELS = [
   [/has \d+ sentences; rule \d+ allows/, "Rationale too long"],
   [/one option whose "type" is exactly "Learn more"/, "No \"Learn more\" option"],
   // The pattern check (src/pipeline/patternCheck.js; off by default).
-  [/A second reading of the records found a problem with \S+: the finding/, "Second reading: a cited record didn't show its finding"],
-  [/A second reading of the records found a problem with \S+: it is cited as support, but the record goes against the pattern/, "Second reading: a cited record went against the pattern"],
-  [/the finding "[^"]*" isn't one of the findings citing that record/, "Second reading named a finding that doesn't cite the record"],
+  [/A second reading of the records found a problem/, "Second reading: a cited record didn't show its finding"],
   [/the record_words "[^"]*" aren't in that record/, "Second reading quoted words not in the record"],
   // The length cap on an answer (src/model.js, 2026-11-25).
   [/The answer ran on past [\d,]+ tokens without finishing/, "Answer ran on and was stopped"],
