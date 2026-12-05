@@ -38,7 +38,7 @@ test("a run file has a top-level exchanges list: step, attempt, messages sent, r
   ]);
   for (const e of record.exchanges) {
     assert.deepEqual(Object.keys(e).sort(), ["answer", "attempt", "messages", "settings", "stage", "step"]);
-    assert.equal(e.settings.model, "command-r");
+    assert.equal(e.settings.model, "qwen3:8b"); // the default model (src/config.js) since 2026-12-04
     assert.equal(typeof e.settings.temperature, "number");
     assert.equal(typeof e.settings.format, "object");
   }
