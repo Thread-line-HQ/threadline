@@ -28,7 +28,7 @@ Also merged on 2026-11-24: `confidence-rule-check` (issue 14, steps 1 and 2; mer
 founder's decision after one update step error (issue 15).
 
 **2026-11-29: merged into `main`** (four of them were built by Copilot from briefs in
-`docs/briefs/2026-11-29/`, which are kept outside git):
+`docs/briefs/2026-11-29/`, committed 2026-12-05 as a record of how they were specified):
 
 | Pull request | What | Merge commit |
 | --- | --- | --- |
