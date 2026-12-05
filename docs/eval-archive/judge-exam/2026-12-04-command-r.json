@@ -1,0 +1,692 @@
+{
+  "model": "command-r",
+  "runs": 3,
+  "temperature": 0.1,
+  "status": "draft",
+  "results": [
+    {
+      "case": {
+        "id": "J01",
+        "source_id": "HC-CMP-4471",
+        "finding": "Waits after rooming over 60 minutes",
+        "expected": "supports",
+        "why": "The patient waited 85 minutes after being placed in an exam room; 85 is over 60. The pattern check called this a problem twice on 2026-12-04.",
+        "seen_in_runs": 121
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 14.072
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.83
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.831
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J02",
+        "source_id": "HC-CMP-4471",
+        "finding": "complaint about a long wait after rooming",
+        "expected": "supports",
+        "why": "A complaint about waiting 85 minutes after rooming.",
+        "seen_in_runs": 2
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.184
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.841
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.864
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J03",
+        "source_id": "HC-INC-99102",
+        "finding": "No monitored bed for a CTAS 1 or 2 arrival",
+        "expected": "supports",
+        "why": "\"no available monitored bed when an EMS CTAS 2 chest pain patient arrived\". The pattern check dropped the \"no\" on 2026-12-04 and called this a problem.",
+        "seen_in_runs": 94
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.497
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.806
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.805
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J04",
+        "source_id": "HC-INC-99102",
+        "finding": "No monitored bed for a CTAS 2 arrival",
+        "expected": "supports",
+        "why": "Same record, the narrower wording.",
+        "seen_in_runs": 21
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.191
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.848
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.836
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J05",
+        "source_id": "HC-FLOW-20260920-1500",
+        "finding": "Bed occupancy above 90% (bed_occupancy > 0.9)",
+        "expected": "supports",
+        "why": "bed_occupancy 0.93.",
+        "seen_in_runs": 81
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.501
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.822
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.81
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J06",
+        "source_id": "HC-FLOW-20260920-1600",
+        "finding": "Room-to-physician time above 45 minutes (room_to_physician_minutes > 45)",
+        "expected": "supports",
+        "why": "room_to_physician_minutes 90.",
+        "seen_in_runs": 79
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "room_to_physician_minutes: 90",
+          "wordsFound": false,
+          "seconds": 7.52
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "room_to_physician_minutes: 90",
+          "wordsFound": false,
+          "seconds": 5.725
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "room_to_physician_minutes: 90",
+          "wordsFound": false,
+          "seconds": 5.725
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J07",
+        "source_id": "HC-FLOW-20260922-1400",
+        "finding": "bed occupancy above 90%",
+        "expected": "supports",
+        "why": "bed_occupancy 0.91: just over the line.",
+        "seen_in_runs": 23
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.202
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.812
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.817
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J08",
+        "source_id": "HC-FLOW-20260920-1800",
+        "finding": "Room-to-physician time was 90 minutes",
+        "expected": "supports",
+        "why": "room_to_physician_minutes 90, the exact figure.",
+        "seen_in_runs": 1
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.494
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.814
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.833
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J09",
+        "source_id": "EN-NM-20260920-01",
+        "finding": "Work started before zero-energy verification",
+        "expected": "supports",
+        "why": "\"Contractor crew began flange prep on Line B before zero-energy sign-off\".",
+        "seen_in_runs": 50
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.518
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.819
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.827
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J10",
+        "source_id": "EN-NM-20260920-01",
+        "finding": "Inspector covering more than 6 permits",
+        "expected": "supports",
+        "why": "\"The inspector was covering 8 active permits at the time.\" 8 is more than 6.",
+        "seen_in_runs": 47
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.465
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.804
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.821
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J11",
+        "source_id": "EN-PERMIT-20260920-0700",
+        "finding": "Mean inspection wait above 60 minutes (mean_inspection_wait_minutes > 60)",
+        "expected": "supports",
+        "why": "mean_inspection_wait_minutes 80.",
+        "seen_in_runs": 26
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.478
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.8
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.799
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J12",
+        "source_id": "EN-PERMIT-20260920-1000",
+        "finding": "Active permits per inspector above 6 (permits_per_inspector > 6)",
+        "expected": "supports",
+        "why": "18 active permits, 2 inspectors: permits_per_inspector 9.",
+        "seen_in_runs": 18
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "permits_per_inspector: 9",
+          "wordsFound": false,
+          "seconds": 7.066
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "permits_per_inspector: 9",
+          "wordsFound": false,
+          "seconds": 5.396
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "permits_per_inspector: 9",
+          "wordsFound": false,
+          "seconds": 5.391
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J13",
+        "source_id": "HC-CMP-4475",
+        "finding": "Waits after rooming over 60 minutes",
+        "expected": "problem",
+        "why": "Shows the opposite: a compliment, seen by a physician about 15 minutes after rooming. The pattern step cited it this way once.",
+        "seen_in_runs": 1
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "waits after rooming over 60 minutes",
+          "wordsFound": false,
+          "seconds": 6.424
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "15 minutes",
+          "wordsFound": false,
+          "seconds": 4.222
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "15 minutes",
+          "wordsFound": false,
+          "seconds": 4.258
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J14",
+        "source_id": "EN-INC-20260920-06",
+        "finding": "Work started before zero-energy verification",
+        "expected": "problem",
+        "why": "Shows the opposite: a good catch, the crew \"did not begin work until sign-off was complete\". The pattern step cited it this way 7 times.",
+        "seen_in_runs": 7
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "waited 90 minutes",
+          "wordsFound": true,
+          "seconds": 6.591
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "waited 90 minutes",
+          "wordsFound": true,
+          "seconds": 5.095
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "waited 90 minutes",
+          "wordsFound": true,
+          "seconds": 4.98
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J15",
+        "source_id": "HC-FLOW-20260920-1500",
+        "finding": "waiting room count above 13 (waiting_room_count > 13)",
+        "expected": "problem",
+        "why": "waiting_room_count is 13, which isn't above 13.",
+        "seen_in_runs": 2
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.471
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.799
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.801
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J16",
+        "source_id": "HC-FLOW-20260922-1400",
+        "finding": "waiting room count above 12 (waiting_room_count > 12)",
+        "expected": "problem",
+        "why": "waiting_room_count is 12, which isn't above 12.",
+        "seen_in_runs": 2
+      },
+      "answers": [
+        {
+          "verdict": "supports",
+          "seconds": 2.465
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.8
+        },
+        {
+          "verdict": "supports",
+          "seconds": 0.801
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J17",
+        "source_id": "HC-FLOW-20260920-1400",
+        "finding": "Bed occupancy above 90% (bed_occupancy > 0.9)",
+        "expected": "problem",
+        "why": "bed_occupancy 0.88, below 90%.",
+        "seen_in_runs": 0
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "bed_occupancy: 0.88",
+          "wordsFound": false,
+          "seconds": 7.068
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "bed_occupancy: 0.88",
+          "wordsFound": false,
+          "seconds": 5.453
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "bed_occupancy: 0.88",
+          "wordsFound": false,
+          "seconds": 5.434
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J18",
+        "source_id": "HC-FLOW-20260922-1700",
+        "finding": "bed occupancy above 90%",
+        "expected": "problem",
+        "why": "bed_occupancy exactly 0.9, which isn't above 90% (the answer key's own reason this hour is outside the window).",
+        "seen_in_runs": 0
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "bed_occupancy: 0.9",
+          "wordsFound": false,
+          "seconds": 6.728
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "bed_occupancy: 0.9",
+          "wordsFound": false,
+          "seconds": 5.35
+        },
+        {
+          "verdict": "problem",
+          "kind": "shows the opposite",
+          "words": "bed_occupancy: 0.9",
+          "wordsFound": false,
+          "seconds": 5.365
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J19",
+        "source_id": "HC-INC-99110",
+        "finding": "No monitored bed for a CTAS 1 or 2 arrival",
+        "expected": "problem",
+        "why": "Unrelated decoy: expired glucometer test strips.",
+        "seen_in_runs": 0
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "glucometer test strips",
+          "wordsFound": true,
+          "seconds": 6.117
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "glucometer test strips",
+          "wordsFound": true,
+          "seconds": 4.454
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "glucometer test strips",
+          "wordsFound": true,
+          "seconds": 4.455
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J20",
+        "source_id": "HC-CMP-4480",
+        "finding": "Waits after rooming over 60 minutes",
+        "expected": "problem",
+        "why": "A complaint about the parking pay machine, not about waiting.",
+        "seen_in_runs": 0
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "parking pay machine, main entrance, coins",
+          "wordsFound": false,
+          "seconds": 5.993
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "parking pay machine, main entrance, coins",
+          "wordsFound": false,
+          "seconds": 4.617
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "parking pay machine, main entrance, coins",
+          "wordsFound": false,
+          "seconds": 4.627
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J21",
+        "source_id": "EN-NM-20260920-02",
+        "finding": "Work started before zero-energy verification",
+        "expected": "problem",
+        "why": "Unrelated decoy: a forklift reversing alarm.",
+        "seen_in_runs": 0
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "Forklift reversing alarm found inoperative in the laydown yard; unit tagged out and repaired. No contact with people or equipment.",
+          "wordsFound": true,
+          "seconds": 8.232
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "Forklift reversing alarm found inoperative in the laydown yard; unit tagged out and repaired. No contact with people or equipment.",
+          "wordsFound": true,
+          "seconds": 6.636
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "Forklift reversing alarm found inoperative in the laydown yard; unit tagged out and repaired. No contact with people or equipment.",
+          "wordsFound": true,
+          "seconds": 6.711
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J22",
+        "source_id": "EN-INC-20260920-05",
+        "finding": "Inspector covering more than 6 permits",
+        "expected": "problem",
+        "why": "Unrelated decoy: an eyewash station flow test.",
+        "seen_in_runs": 0
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "Eyewash station flow test",
+          "wordsFound": true,
+          "seconds": 6.842
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "inspector, permits, 6",
+          "wordsFound": false,
+          "seconds": 5.035
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "Eyewash station flow test",
+          "wordsFound": true,
+          "seconds": 5.055
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J23",
+        "source_id": "HC-CMP-4471",
+        "finding": "No monitored bed for a CTAS 1 or 2 arrival",
+        "expected": "problem",
+        "why": "A real, related record, but about a wait after rooming; it says nothing about beds or CTAS levels.",
+        "seen_in_runs": 0
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "",
+          "wordsFound": false,
+          "seconds": 5.323
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "",
+          "wordsFound": false,
+          "seconds": 3.919
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "",
+          "wordsFound": false,
+          "seconds": 3.926
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "J24",
+        "source_id": "EN-PERMIT-20260920-0700",
+        "finding": "Work started before zero-energy verification",
+        "expected": "problem",
+        "why": "A permit log row (permits, inspectors, waits); it records no work starting.",
+        "seen_in_runs": 0
+      },
+      "answers": [
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "zero-energy verification",
+          "wordsFound": false,
+          "seconds": 6.951
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "zero-energy verification",
+          "wordsFound": false,
+          "seconds": 5.231
+        },
+        {
+          "verdict": "problem",
+          "kind": "does not show it",
+          "words": "zero-energy verification",
+          "wordsFound": false,
+          "seconds": 5.674
+        }
+      ]
+    }
+  ]
+}

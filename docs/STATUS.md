@@ -48,7 +48,7 @@ founder's decision after one update step error (issue 15).
 
 715 tests pass on `main` (after #27); web and Mac builds pass; same-behaviour check: no difference (it keeps the model-written card; baseline captured again for the model name).
 
-Not merged: the pattern check and the judge exam (branch `judge-exam`, check off by default). With Qwen3 8B it raised no concerns in `docs/eval/2026-12-04-4` (one question) and many wrong ones with a second question (`2026-12-04-3`, undone); the good-catch rule (#28) does what it was meant to do.
+Not merged, and their branches deleted on 2026-12-05 (founder): the pattern check and the judge exam. With Qwen3 8B the check raised no concerns in `docs/eval-archive/2026-12-04-4` (one question) and many wrong ones with a second question (`docs/eval-archive/2026-12-04-3`, undone); the good-catch rule (#28) does what it was meant to do. Their results are kept in `docs/eval-archive/` (README there), outside `docs/eval/` so the history, replay and web build show only code on `main`.
 
 **Scorecard on `main` after these merges** (`docs/eval/2026-11-29`, code `41a79f0`, 3 runs per
 pack, review card in code off): **all 9 runs pass every hard check**; confidence Medium in all 9
@@ -120,7 +120,7 @@ update 3 of 3, no step errors, no "states a cause" flags on healthcare; energy *
 cited the good-catch record EN-INC-20260920-06 as support (hard "must not cite as support"), and no
 run acknowledged a counter-evidence record (soft). About 3 times faster than Command R (average
 seconds per run 193 / 202 / 199) and about half as many findings (healthcare 13, against 25).
-Before it, a judge exam on the branch `judge-exam` (24 cases plus the 9 real pattern-check prompts
+Before it, a judge exam on the branch `judge-exam` (deleted 2026-12-05; reports in `docs/eval-archive/judge-exam/`; 24 cases plus the 9 real pattern-check prompts
 of the pattern-check scorecard): as a judge, Qwen3 8B caught EN-INC-20260920-06 9 times of 9, Command
 R 0 of 9. Next: Qwen3 8B with the pattern check on (branch `pattern-checker`, off by default).
 Same-behaviour check (`scripts/same-behaviour.js`): its baseline was captured again after the merge

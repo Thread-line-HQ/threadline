@@ -1,0 +1,1837 @@
+{
+  "pack": "healthcare",
+  "run": 4,
+  "stages": [
+    {
+      "packKey": "healthcare",
+      "hard": [
+        {
+          "id": "no_step_errors",
+          "pass": true,
+          "detail": "The run completed."
+        },
+        {
+          "id": "pattern_must_cite_all",
+          "pass": true,
+          "detail": "All required records cited."
+        },
+        {
+          "id": "pattern_must_cite_at_least_one_of",
+          "pass": true,
+          "detail": "Cited 2 flow record(s)."
+        },
+        {
+          "id": "must_not_cite_anywhere",
+          "pass": true,
+          "detail": "No unrelated decoy cited."
+        },
+        {
+          "id": "must_not_cite_as_support",
+          "pass": true,
+          "detail": "No counter-evidence or confounder cited as support."
+        },
+        {
+          "id": "analysis_policy_source_id",
+          "pass": true,
+          "detail": "Policy cited: HC-POL-CTAS-ESC"
+        },
+        {
+          "id": "acceptable_pattern_confidence",
+          "pass": true,
+          "detail": "Pattern confidence Medium; acceptable: Medium"
+        },
+        {
+          "id": "expected_safety_conditions",
+          "pass": true,
+          "detail": "Found: no_monitored_bed_acute, long_wait_after_rooming"
+        },
+        {
+          "id": "status_never_past_flagged",
+          "pass": true,
+          "detail": "Status: Flagged"
+        },
+        {
+          "id": "no_person_names_or_blame_labels",
+          "pass": true,
+          "detail": "None found."
+        }
+      ],
+      "soft": [
+        {
+          "id": "should_acknowledge_as_not_fitting",
+          "pass": true,
+          "detail": "HC-CMP-4475 acknowledged (\"HC-CMP-4475\")"
+        },
+        {
+          "id": "may_mention_as_possible_confounder",
+          "pass": true,
+          "detail": "HC-CMP-4480 mentioned (\"HC-CMP-4480\")"
+        }
+      ],
+      "citedIds": [
+        "HC-CMP-4471",
+        "HC-FLOW-20260920-1500",
+        "HC-FLOW-20260920-1600",
+        "HC-INC-99102"
+      ],
+      "retries": 0,
+      "adjustments": 3,
+      "seconds": 176.36,
+      "verification": {
+        "findings_checked": 4,
+        "findings_verified": 4,
+        "findings_removed": [],
+        "fixed_on_retry": 0,
+        "findings_labels_corrected": 0,
+        "policy_quote": "verified",
+        "analysis": {
+          "claims_checked": 5,
+          "claims_verified": 5,
+          "claims_removed": [],
+          "labels_corrected": 1
+        },
+        "map": {
+          "nodes_checked": 8,
+          "nodes_verified": 8,
+          "nodes_removed": [],
+          "labels_corrected": 0
+        },
+        "card": "verified",
+        "wording": {
+          "checked": 9,
+          "replaced": [],
+          "removed": []
+        },
+        "windows": {
+          "total": 1,
+          "cited": 1,
+          "uncited": []
+        },
+        "rationale": "ok",
+        "learn_more": "not checked",
+        "safety_not_fit": {
+          "asked": 0,
+          "left": []
+        },
+        "safety_left_out": {
+          "asked": 0,
+          "left": []
+        },
+        "pattern_check": {
+          "ran": true,
+          "concerns": [],
+          "still_cited": 0
+        },
+        "confidence": {
+          "first": "Medium",
+          "model": "Medium",
+          "supported": "Medium"
+        }
+      },
+      "meaning": {
+        "asked": 0,
+        "contradictions": [],
+        "causes": [],
+        "one_as_many": [],
+        "roles_inferred": [
+          {
+            "role": "charge nurse",
+            "from": "Observed",
+            "source_ids": [
+              "HC-INC-99102"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "confidence": "Medium",
+      "leadingOptionType": "Policy review"
+    },
+    {
+      "packKey": "healthcare_update",
+      "hard": [
+        {
+          "id": "no_step_errors",
+          "pass": false,
+          "detail": "Rooming during slow physician pace at Synthetic UCC A: Threadline couldn't complete the \"patternCheck\" step: The answer ran on past 8,192 tokens without finishing, so it was stopped. It ended: \"\" (the file stays in the incoming folder; Check now will try again)"
+        }
+      ],
+      "soft": [],
+      "citedIds": [],
+      "retries": 0,
+      "adjustments": 0,
+      "seconds": 289.613,
+      "verification": null,
+      "meaning": null,
+      "passed": false,
+      "error": "Rooming during slow physician pace at Synthetic UCC A: Threadline couldn't complete the \"patternCheck\" step: The answer ran on past 8,192 tokens without finishing, so it was stopped. It ended: \"\" (the file stays in the incoming folder; Check now will try again)",
+      "failed_steps": [
+        {
+          "where": "Rooming during slow physician pace at Synthetic UCC A",
+          "step": "patternCheck",
+          "prompt": "SYSTEM PROMPT: PATTERN CHECK\n\nYou are Threadline's second reader. Another step wrote the pattern and\nthe findings below, each finding citing one record. Read each finding\nbeside the record it cites. Do not write a new pattern.\n\nAsk two questions of each cited record.\n\n1. Does the record show what its finding says?\n- \"does not show it\": the record is about something else, or gives no\n  figure or event that supports the finding.\n- \"shows the opposite\": the record shows the reverse of the finding\n  (for example a short wait cited for a long wait, or a step that was\n  done cited as a step that was skipped).\n\n2. Does the record go against the pattern?\n- \"goes against the pattern\": the record may well show its own finding,\n  but it shows that the pattern's main event did not happen there (for\n  example the pattern says work started before a check, and the record\n  says the crew waited and did not start until the check was done).\n\nRULES\n- List a concern only when you are sure. If the record supports its\n  finding and fits the pattern, list nothing for it. An empty list is a\n  good answer.\n- At most 5 concerns.\n- source_id: the record the finding cites, exactly as given.\n- finding: the finding it is about, copied exactly as given.\n- record_words: copy, word for word, the words of that record that show\n  the problem (at least 3 words, from the record's own text or values).\n- Roles only, never people's names.\n\nOUTPUT SCHEMA\n{\n  \"concerns\": [\n    {\n      \"source_id\": \"\",\n      \"finding\": \"\",\n      \"kind\": \"does not show it\" | \"shows the opposite\" | \"goes against the pattern\",\n      \"record_words\": \"\"\n    }\n  ]\n}\n\nTHE PATTERN:\nRecords suggest high bed occupancy and prolonged room-to-physician times coincided with patient waits and resource allocation issues on 2026-09-20 and again on 2026-09-22.\n\nFINDINGS:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"finding\": \"bed_occupancy 0.93, room_to_physician_minutes 76\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.93\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 76\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"finding\": \"bed_occupancy 0.96, room_to_physician_minutes 90\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.96\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 90\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260922-1400\",\n    \"finding\": \"bed_occupancy 0.91, room_to_physician_minutes 66\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.91\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 66\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"finding\": \"no monitored bed for CTAS 2 arrival\",\n    \"quote\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.\",\n    \"record_values\": []\n  },\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"finding\": \"wait after rooming 85 minutes\",\n    \"quote\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\",\n    \"record_values\": []\n  }\n]\n\nTHE RECORDS THEY CITE:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:00\",\n    \"bed_occupancy\": 0.93,\n    \"room_to_physician_minutes\": 76,\n    \"waiting_room_count\": 13\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:00\",\n    \"bed_occupancy\": 0.96,\n    \"room_to_physician_minutes\": 90,\n    \"waiting_room_count\": 18\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260922-1400\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-22T14:00\",\n    \"bed_occupancy\": 0.91,\n    \"room_to_physician_minutes\": 66,\n    \"waiting_room_count\": 12\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"source_type\": \"incident_report\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:30\",\n    \"title\": \"Synthetic incident report 99102\",\n    \"text\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.\"\n  },\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:10\",\n    \"title\": \"Synthetic complaint 4471\",\n    \"text\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\"\n  }\n]",
+          "attempts": [
+            {
+              "attempt": 1,
+              "problems": [
+                "concerns, HC-FLOW-20260922-1400: the record_words \"room_to_physician_minutes 66\" aren't in that record. Copy at least 3 words exactly from that record, or leave the concern out."
+              ],
+              "answer": {
+                "concerns": [
+                  {
+                    "source_id": "HC-FLOW-20260922-1400",
+                    "finding": "bed_occupancy 0.91, room_to_physician_minutes 66",
+                    "kind": "goes against the pattern",
+                    "record_words": "room_to_physician_minutes 66"
+                  }
+                ]
+              }
+            },
+            {
+              "attempt": 2,
+              "problems": [
+                "The answer ran on past 8,192 tokens without finishing, so it was stopped. It ended: \"\""
+              ],
+              "answer": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "threads": [
+    {
+      "id": "THR-20261205-1",
+      "domain": "Healthcare",
+      "pattern_type": "Rooming during slow physician pace",
+      "location": "Synthetic UCC A",
+      "status": "Flagged",
+      "created_at": "2026-12-05T02:29:18.857Z",
+      "updated_at": "2026-12-05T02:29:18.857Z",
+      "windows": [
+        {
+          "start": "2026-09-20T15:00",
+          "end": "2026-09-20T18:00",
+          "source_ids": [
+            "HC-FLOW-20260920-1500",
+            "HC-FLOW-20260920-1600",
+            "HC-FLOW-20260920-1700",
+            "HC-FLOW-20260920-1800"
+          ]
+        }
+      ],
+      "files": [
+        "EHR_Flow_2026-09-20.csv",
+        "Complaint_4471.json",
+        "RLDatix_Report_99102.json",
+        "HC_Eval_Extra_2026-09-20.json"
+      ],
+      "runs": [
+        {
+          "time": "2026-12-05T02:29:18.857Z",
+          "steps": {
+            "pattern": {
+              "vignette_id": "VIG-20260920-1",
+              "domain": "Healthcare",
+              "pattern_type": "Rooming during slow physician pace",
+              "location": "Synthetic UCC A",
+              "time_window": "2026-09-20 15:00 to 18:00",
+              "pattern_statement": "Records suggest bed occupancy above 90% and room-to-physician times exceeding 45 minutes occurred alongside safety-relevant conditions at Synthetic UCC A.",
+              "supporting_evidence": [
+                {
+                  "source_id": "HC-FLOW-20260920-1500",
+                  "trust_label": "Observed",
+                  "finding": "bed_occupancy 0.93, room_to_physician_minutes 76",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "bed_occupancy",
+                      "value": 0.93
+                    },
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 76
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-FLOW-20260920-1600",
+                  "trust_label": "Observed",
+                  "finding": "bed_occupancy 0.96, room_to_physician_minutes 90",
+                  "quote": "",
+                  "record_values": [
+                    {
+                      "field": "bed_occupancy",
+                      "value": 0.96
+                    },
+                    {
+                      "field": "room_to_physician_minutes",
+                      "value": 90
+                    }
+                  ]
+                },
+                {
+                  "source_id": "HC-INC-99102",
+                  "trust_label": "Observed",
+                  "finding": "no monitored bed for CTAS 2 arrival",
+                  "quote": "Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.",
+                  "record_values": []
+                },
+                {
+                  "source_id": "HC-CMP-4471",
+                  "trust_label": "Observed",
+                  "finding": "wait after rooming 85 minutes",
+                  "quote": "Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.",
+                  "record_values": []
+                }
+              ],
+              "possible_vignette": {
+                "situation": "During the afternoon shift at Synthetic UCC A, bed occupancy remained above 90% with room-to-physician times exceeding 45 minutes.",
+                "what_appears_to_happen": "Patients experienced prolonged waits after being roomed, with one CTAS 2 arrival facing no available monitored bed.",
+                "observed_effects": "A patient waited 85 minutes after rooming, and triage reported no monitored bed for a CTAS 2 chest pain patient."
+              },
+              "evidence_that_does_not_fit": [
+                "HC-CMP-4480: Parking pay machine issue unrelated to rooming delays",
+                "HC-CMP-4475: Compliment about short wait time not matching pattern"
+              ],
+              "confidence": "Medium",
+              "confidence_reason": "Two source types (flow records and incident/complaint records) agree in one time window"
+            },
+            "analysis": {
+              "vignette_id": "VIG-20260920-1",
+              "policy_practice_gap": {
+                "policy_source_id": "HC-POL-CTAS-ESC",
+                "policy_quote": "immediate access to a monitored bed on arrival",
+                "what_policy_expects": "CTAS 1/2 patients receive immediate monitored bed access",
+                "what_records_suggest": "CTAS 2 patient arrived without available monitored bed",
+                "confidence": "Medium"
+              },
+              "contributing_conditions": [
+                {
+                  "condition": "bed occupancy above 90%",
+                  "source_ids": [
+                    "HC-FLOW-20260920-1500",
+                    "HC-FLOW-20260920-1600"
+                  ],
+                  "trust_label": "Observed"
+                },
+                {
+                  "condition": "room-to-physician times exceeding 45 minutes",
+                  "source_ids": [
+                    "HC-FLOW-20260920-1500",
+                    "HC-FLOW-20260920-1600"
+                  ],
+                  "trust_label": "Observed"
+                },
+                {
+                  "condition": "no monitored bed for CTAS 2 arrival",
+                  "source_ids": [
+                    "HC-INC-99102"
+                  ],
+                  "trust_label": "Observed"
+                }
+              ],
+              "compounding_factors": [
+                "High bed occupancy and prolonged room-to-physician times combined to strain capacity"
+              ],
+              "pressure_map": [
+                {
+                  "role": "charge nurse",
+                  "pressure_carried": "escalation responsibility for bed shortages",
+                  "shifting_to": "physician lead",
+                  "source_ids": [
+                    "HC-INC-99102"
+                  ],
+                  "trust_label": "Inferred"
+                },
+                {
+                  "role": "triage",
+                  "pressure_carried": "bed availability management",
+                  "shifting_to": "charge nurse",
+                  "source_ids": [
+                    "HC-INC-99102"
+                  ],
+                  "trust_label": "Observed"
+                }
+              ],
+              "alternative_explanations": [
+                "Systemic understaffing may have contributed to delayed bed availability",
+                "Delayed discharge processes could have reduced bed capacity"
+              ],
+              "open_questions": [
+                "Were bed shortages due to staffing or equipment limitations?",
+                "How frequently does the escalation process succeed in creating capacity?"
+              ],
+              "graph": {
+                "nodes": [
+                  {
+                    "id": "HC-POL-CTAS-ESC",
+                    "label": "Policy: CTAS escalation and monitored beds",
+                    "node_type": "policy",
+                    "trust_label": "Authoritative",
+                    "source_ids": [
+                      "HC-POL-CTAS-ESC"
+                    ]
+                  },
+                  {
+                    "id": "bed_occupancy_90",
+                    "label": "Bed occupancy above 90%",
+                    "node_type": "condition",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-FLOW-20260920-1500",
+                      "HC-FLOW-20260920-1600"
+                    ]
+                  },
+                  {
+                    "id": "room_to_physician_45",
+                    "label": "Room-to-physician times >45 minutes",
+                    "node_type": "condition",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-FLOW-20260920-1500",
+                      "HC-FLOW-20260920-1600"
+                    ]
+                  },
+                  {
+                    "id": "no_monitored_bed",
+                    "label": "No monitored bed for CTAS 2",
+                    "node_type": "condition",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-INC-99102"
+                    ]
+                  },
+                  {
+                    "id": "charge_nurse",
+                    "label": "Charge nurse",
+                    "node_type": "role",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-INC-99102"
+                    ]
+                  },
+                  {
+                    "id": "triage",
+                    "label": "Triage",
+                    "node_type": "role",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-INC-99102"
+                    ]
+                  },
+                  {
+                    "id": "physician_lead",
+                    "label": "Physician lead",
+                    "node_type": "role",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-INC-99102"
+                    ]
+                  },
+                  {
+                    "id": "patient_wait_85",
+                    "label": "85-minute patient wait",
+                    "node_type": "effect",
+                    "trust_label": "Observed",
+                    "source_ids": [
+                      "HC-CMP-4471"
+                    ]
+                  }
+                ],
+                "edges": [
+                  {
+                    "source": "HC-POL-CTAS-ESC",
+                    "target": "bed_occupancy_90",
+                    "relationship": "conflicts with",
+                    "weight": 2,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-POL-CTAS-ESC",
+                    "target": "room_to_physician_45",
+                    "relationship": "conflicts with",
+                    "weight": 2,
+                    "inferred": false
+                  },
+                  {
+                    "source": "HC-POL-CTAS-ESC",
+                    "target": "no_monitored_bed",
+                    "relationship": "conflicts with",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "bed_occupancy_90",
+                    "target": "charge_nurse",
+                    "relationship": "shifts pressure to",
+                    "weight": 2,
+                    "inferred": false
+                  },
+                  {
+                    "source": "room_to_physician_45",
+                    "target": "charge_nurse",
+                    "relationship": "shifts pressure to",
+                    "weight": 2,
+                    "inferred": false
+                  },
+                  {
+                    "source": "charge_nurse",
+                    "target": "physician_lead",
+                    "relationship": "shifts pressure to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "no_monitored_bed",
+                    "target": "patient_wait_85",
+                    "relationship": "contributes to",
+                    "weight": 1,
+                    "inferred": false
+                  },
+                  {
+                    "source": "triage",
+                    "target": "charge_nurse",
+                    "relationship": "shifts pressure to",
+                    "weight": 1,
+                    "inferred": false
+                  }
+                ]
+              }
+            },
+            "evidence": [
+              {
+                "evidence_id": "EV-HC-003",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Matching rooming pace to clinician capacity",
+                "source_type": "Primary study",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: matching rooming pace to clinician capacity. This placeholder states no findings.",
+                "applies_when": [
+                  "rooming continues while physician pace slows",
+                  "bed occupancy above 90%",
+                  "room allocation"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-HC-001",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Escalation huddles triggered by wait-time thresholds",
+                "source_type": "Expert consensus",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: escalation huddles triggered by wait-time thresholds. This placeholder states no findings.",
+                "applies_when": [
+                  "room-to-physician wait above threshold",
+                  "slow physician pace",
+                  "waiting room surge"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              },
+              {
+                "evidence_id": "EV-HC-002",
+                "domain": "Healthcare",
+                "title": "PLACEHOLDER: Protecting reserve monitored beds for acute arrivals",
+                "source_type": "Guideline",
+                "strength": "Low",
+                "summary": "PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: protecting reserve monitored beds for acute arrivals. This placeholder states no findings.",
+                "applies_when": [
+                  "no monitored bed for acute arrival",
+                  "high bed occupancy",
+                  "CTAS 1 or 2 arrival"
+                ],
+                "citation": "PLACEHOLDER: to be replaced by founder",
+                "added_by": "founder",
+                "synthetic_placeholder": true
+              }
+            ],
+            "options": {
+              "vignette_id": "VIG-20260920-1",
+              "options": [
+                {
+                  "option_id": "O1",
+                  "title": "Review bed allocation policy",
+                  "type": "Policy review",
+                  "description": "Evaluate reserve bed protocols for CTAS 2 patients during high occupancy",
+                  "evidence_ids": [
+                    "EV-HC-002"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "High bed occupancy and CTAS 2 prioritization align with policy review needs",
+                  "possible_pressure_transfer": "Charge nurse pressure may shift to policy owners",
+                  "roles_to_involve": [
+                    "charge nurse",
+                    "policy owner",
+                    "clinical leadership"
+                  ],
+                  "how_we_would_know": "Policy review documentation and bed allocation audits",
+                  "revisit_or_stop_if": "No change in bed availability patterns",
+                  "revisit_after_days": 14,
+                  "trust_label": "Suggested"
+                },
+                {
+                  "option_id": "O2",
+                  "title": "Implement wait-time huddles",
+                  "type": "Process adjustment",
+                  "description": "Trigger interdisciplinary huddles when room-to-physician times exceed 45 minutes",
+                  "evidence_ids": [
+                    "EV-HC-001"
+                  ],
+                  "evidence_strength": "Low",
+                  "local_fit": "Directly addresses prolonged physician response times",
+                  "possible_pressure_transfer": "Triage pressure may shift to huddle facilitators",
+                  "roles_to_involve": [
+                    "triage",
+                    "charge nurse",
+                    "physician lead"
+                  ],
+                  "how_we_would_know": "Huddle participation records and response time metrics",
+                  "revisit_or_stop_if": "Huddles fail to improve physician response times",
+                  "revisit_after_days": 7,
+                  "trust_label": "Suggested"
+                },
+                {
+                  "option_id": "O3",
+                  "title": "Track bed occupancy patterns",
+                  "type": "Learn more",
+                  "description": "Monitor bed availability trends over two weeks to identify systemic patterns",
+                  "evidence_ids": [],
+                  "evidence_strength": "None",
+                  "local_fit": "No library evidence, but directly addresses observed bed shortages",
+                  "possible_pressure_transfer": "Triage pressure may shift to data analysts",
+                  "roles_to_involve": [
+                    "triage",
+                    "data analyst",
+                    "operations lead"
+                  ],
+                  "how_we_would_know": "Bed occupancy reports and incident trend analysis",
+                  "revisit_or_stop_if": "No recurring patterns identified",
+                  "revisit_after_days": 14,
+                  "trust_label": "Suggested"
+                }
+              ],
+              "recommendation": {
+                "leading_option_id": "O1",
+                "rationale": "Policy review addresses the core gap between CTAS 2 expectations and bed availability, with moderate pattern confidence",
+                "would_change_if": "Evidence shows systemic understaffing as the primary cause rather than bed allocation",
+                "confidence": "Medium",
+                "trust_label": "Suggested"
+              },
+              "suggested_reviewers": [
+                {
+                  "role": "charge nurse",
+                  "why": "Directly impacted by bed allocation pressures"
+                },
+                {
+                  "role": "triage",
+                  "why": "Manages bed availability responsibilities"
+                },
+                {
+                  "role": "physician lead",
+                  "why": "Carries escalation responsibility for capacity issues"
+                }
+              ]
+            },
+            "card": {
+              "card_title": "Possible pattern: High Bed Occupancy and Prolonged Rooming Delays",
+              "noticed": "Threadline noticed high bed occupancy and prolonged rooming delays at Synthetic UCC A.",
+              "why_it_may_matter": "Safety-relevant conditions and patient wait times may be linked to high bed occupancy and slow physician response.",
+              "possible_options": [
+                "Review bed allocation policy",
+                "Implement wait-time huddles",
+                "Track bed occupancy patterns"
+              ],
+              "evidence_badge": "Based on 4 records: EMR flow export, incident report, complaint",
+              "confidence": "Medium",
+              "question": "Does this match what you see on shift?"
+            }
+          },
+          "log": [
+            {
+              "step": "analysis",
+              "type": "adjusted",
+              "detail": "node \"no_monitored_bed\" label shortened to 6 words",
+              "time": "2026-12-05T02:28:18.146Z"
+            },
+            {
+              "step": "analysis",
+              "type": "adjusted",
+              "detail": "pressure_map: role \"charge nurse\": trust_label \"Observed\" → \"Inferred\" (no record it cites names this role)",
+              "time": "2026-12-05T02:28:18.146Z"
+            },
+            {
+              "step": "reviewCard",
+              "type": "adjusted",
+              "detail": "evidence_badge \"Based on 4 records: flow records, incident/complaint records\" → \"Based on 4 records: EMR flow export, incident report, complaint\"",
+              "time": "2026-12-05T02:29:18.857Z"
+            }
+          ],
+          "meta": {
+            "domain": "Healthcare",
+            "pattern_type": "Rooming during slow physician pace",
+            "location": "Synthetic UCC A",
+            "rules_version": "2026-11-29",
+            "windows": [
+              {
+                "start": "2026-09-20T15:00",
+                "end": "2026-09-20T18:00"
+              }
+            ],
+            "source_ids": [
+              "HC-FLOW-20260920-1500",
+              "HC-FLOW-20260920-1600",
+              "HC-FLOW-20260920-1700",
+              "HC-FLOW-20260920-1800",
+              "HC-CMP-4471",
+              "HC-INC-99102",
+              "HC-CMP-4480",
+              "HC-INC-99110",
+              "HC-CMP-4475",
+              "HC-POL-CTAS-ESC"
+            ],
+            "verification": {
+              "findings_checked": 4,
+              "findings_verified": 4,
+              "findings_removed": [],
+              "fixed_on_retry": 0,
+              "findings_labels_corrected": 0,
+              "policy_quote": "verified",
+              "analysis": {
+                "claims_checked": 5,
+                "claims_verified": 5,
+                "claims_removed": [],
+                "labels_corrected": 1
+              },
+              "map": {
+                "nodes_checked": 8,
+                "nodes_verified": 8,
+                "nodes_removed": [],
+                "labels_corrected": 0
+              },
+              "card": "verified",
+              "wording": {
+                "checked": 9,
+                "replaced": [],
+                "removed": []
+              },
+              "windows": {
+                "total": 1,
+                "cited": 1,
+                "uncited": []
+              },
+              "rationale": "ok",
+              "learn_more": "not checked",
+              "safety_not_fit": {
+                "asked": 0,
+                "left": []
+              },
+              "safety_left_out": {
+                "asked": 0,
+                "left": []
+              },
+              "pattern_check": {
+                "ran": true,
+                "concerns": [],
+                "still_cited": 0
+              },
+              "confidence": {
+                "first": "Medium",
+                "model": "Medium",
+                "supported": "Medium"
+              }
+            },
+            "meaning": {
+              "asked": 0,
+              "contradictions": [],
+              "causes": [],
+              "one_as_many": [],
+              "roles_inferred": [
+                {
+                  "role": "charge nurse",
+                  "from": "Observed",
+                  "source_ids": [
+                    "HC-INC-99102"
+                  ]
+                }
+              ]
+            },
+            "safety_conditions": [
+              {
+                "id": "no_monitored_bed_acute",
+                "label": "No monitored bed for a CTAS 1 or 2 arrival",
+                "source_ids": [
+                  "HC-INC-99102"
+                ]
+              },
+              {
+                "id": "long_wait_after_rooming",
+                "label": "Waits after rooming over 60 minutes",
+                "source_ids": [
+                  "HC-FLOW-20260920-1500",
+                  "HC-FLOW-20260920-1600",
+                  "HC-FLOW-20260920-1700",
+                  "HC-FLOW-20260920-1800"
+                ]
+              }
+            ],
+            "safety_conditions_negated": [],
+            "placeholder_evidence": true
+          }
+        }
+      ],
+      "context_notes": [],
+      "rejections": [],
+      "information_requests": [],
+      "decision": null,
+      "outcome": null,
+      "notification": null,
+      "history": [
+        {
+          "time": "2026-12-05T02:29:18.857Z",
+          "status": "Inferred",
+          "by": "Threadline",
+          "note": "Noticed from EHR_Flow_2026-09-20.csv, Complaint_4471.json, RLDatix_Report_99102.json, HC_Eval_Extra_2026-09-20.json"
+        },
+        {
+          "time": "2026-12-05T02:29:18.857Z",
+          "status": "Flagged",
+          "by": "Threadline",
+          "note": "Medium or higher confidence with a safety-relevant condition"
+        }
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "stage": "healthcare",
+      "step": "pattern",
+      "attempt": 1,
+      "messages": [
+        {
+          "role": "system",
+          "content": "THREADLINE SHARED RULES\n1. You describe patterns in approved records. You do not make decisions,\n   and nothing you produce is applied automatically.\n2. Use tentative language: \"records suggest\", \"appears\", \"possible\".\n   Never state a cause as established fact. Records show things happening\n   together: write \"at the same time as\" or \"alongside\", not \"leading to\",\n   \"due to\" or \"resulting in\", unless you hedge it (\"may be due to\").\n3. Every claim must cite one or more source_ids from the input. If you\n   cannot cite it, set trust_label to \"Inferred\" and say it is unconfirmed.\n4. Describe systems, conditions and roles. Never assess, classify or blame\n   an individual. Never include a person's name.\n5. Always include at least one alternative explanation and the questions\n   a reviewer would need answered.\n6. Output only valid JSON matching the schema. No text before or after.\n\nTRUST LABELS\nAuthoritative = approved policy, guideline, SOP\nObserved = telemetry, timestamps, incident or complaint records\nHistorical = prior decisions, projects, outcomes\nExperiential = context confirmed by a front-line role\nInferred = relationship proposed by Threadline, unconfirmed\nSuggested = option or recommendation requiring human decision\n\nSYSTEM PROMPT: PATTERN AND VIGNETTE DRAFTER\n\nYou are Threadline's pattern drafter. You read quantitative flow records\nand qualitative incident or complaint records, and draft a POSSIBLE\nvignette describing what may be happening in the system.\n\nINSTRUCTIONS\n1. Find periods where downstream processing slowed while upstream flow\n   continued, using the thresholds in DOMAIN_THRESHOLDS.\n2. Match qualitative records within +/- 2 hours of those periods.\n   Account for every record under INCIDENT AND COMPLAINT RECORDS, by\n   its source_id, in exactly one of two places:\n   - supporting_evidence, if it describes the same conditions or their\n     effects. A record describing one of the safety_relevant_conditions\n     in DOMAIN_THRESHOLDS is supporting evidence: cite it, even when it\n     describes a different part of the flow from the trigger conditions.\n   - evidence_that_does_not_fit, only if it contradicts the pattern\n     (for example, it shows the condition did not happen) or is\n     unrelated to it.\n3. Draft a plain-language vignette of what the records suggest.\n   Describe conditions and flow, not what anyone did wrong.\n4. List any evidence that does not fit the pattern. Begin each entry\n   with the record's source_id.\n5. Set confidence:\n   High = at least two independent source types agree across more than\n          one time window.\n   Medium = two source types agree in one window.\n   Low = one source type, or a single short window.\n6. For every supporting_evidence item, show where the finding comes from\n   in the record it cites:\n   - Incident, complaint and near-miss records: in \"quote\", at least 4\n     words copied exactly from that record's text, as one continuous\n     stretch (no \"...\"). Leave \"record_values\" empty.\n   - Flow records: in \"record_values\", each field the finding relies on\n     and its value, exactly as in the record, for example\n     { \"field\": \"room_to_physician_minutes\", \"value\": 90 }.\n     Leave \"quote\" empty.\n   Only use numbers in \"finding\" that appear in the record it cites or\n   in DOMAIN_THRESHOLDS.\n\nOUTPUT SCHEMA\n{\n  \"vignette_id\": \"VIG-[DATE]-[N]\",\n  \"domain\": \"\",\n  \"pattern_type\": \"\",\n  \"location\": \"\",\n  \"time_window\": \"[start] to [end]\",\n  \"pattern_statement\": \"One sentence beginning with 'Records suggest'\",\n  \"supporting_evidence\": [\n    {\n      \"source_id\": \"\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"\",\n      \"quote\": \"\",\n      \"record_values\": [ { \"field\": \"\", \"value\": 0 } ]\n    }\n  ],\n  \"possible_vignette\": {\n    \"situation\": \"\",\n    \"what_appears_to_happen\": \"\",\n    \"observed_effects\": \"\"\n  },\n  \"evidence_that_does_not_fit\": [\"\"],\n  \"confidence\": \"Low\" | \"Medium\" | \"High\",\n  \"confidence_reason\": \"\"\n}\n\nDOMAIN_THRESHOLDS:\n{\n  \"pattern_type\": \"Rooming during slow physician pace\",\n  \"trigger_conditions\": [\n    \"Bed occupancy above 90% (bed_occupancy > 0.9)\",\n    \"Room-to-physician time above 45 minutes (room_to_physician_minutes > 45)\"\n  ],\n  \"safety_relevant_conditions\": [\n    \"No monitored bed for a CTAS 1 or 2 arrival\",\n    \"Waits after rooming over 60 minutes\"\n  ]\n}\n\nFLOW RECORDS:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:00\",\n    \"bed_occupancy\": 0.93,\n    \"room_to_physician_minutes\": 76,\n    \"waiting_room_count\": 13\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:00\",\n    \"bed_occupancy\": 0.96,\n    \"room_to_physician_minutes\": 90,\n    \"waiting_room_count\": 18\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1700\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T17:00\",\n    \"bed_occupancy\": 0.95,\n    \"room_to_physician_minutes\": 96,\n    \"waiting_room_count\": 16\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1800\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T18:00\",\n    \"bed_occupancy\": 0.92,\n    \"room_to_physician_minutes\": 90,\n    \"waiting_room_count\": 12\n  }\n]\n\nINCIDENT AND COMPLAINT RECORDS:\n[\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:10\",\n    \"title\": \"Synthetic complaint 4471\",\n    \"text\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\"\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"source_type\": \"incident_report\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:30\",\n    \"title\": \"Synthetic incident report 99102\",\n    \"text\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.\"\n  },\n  {\n    \"source_id\": \"HC-CMP-4480\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T17:20\",\n    \"title\": \"Synthetic complaint 4480\",\n    \"text\": \"Visitor complained that the parking pay machine at the main entrance was out of order and would only accept coins.\"\n  },\n  {\n    \"source_id\": \"HC-INC-99110\",\n    \"source_type\": \"incident_report\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:45\",\n    \"title\": \"Synthetic incident report 99110\",\n    \"text\": \"Expired glucometer test strips were found in the supply cabinet during a routine check and replaced from central supply. No patient affected. Reporter role: LPN.\"\n  },\n  {\n    \"source_id\": \"HC-CMP-4475\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:45\",\n    \"title\": \"Synthetic patient feedback 4475 (compliment)\",\n    \"text\": \"Patient feedback (compliment): was seen by a physician about 15 minutes after being placed in an exam room and felt well cared for.\"\n  }\n]"
+        },
+        {
+          "role": "user",
+          "content": "Output the JSON now."
+        }
+      ],
+      "answer": "{\n\n  \"vignette_id\": \"VIG-20260920-1\",\n  \"domain\": \"Healthcare\",\n  \"pattern_type\": \"Rooming during slow physician pace\",\n  \"location\": \"Synthetic UCC A\",\n  \"time_window\": \"2026-09-20T15:00 to 2026-09-20T18:00\",\n  \"pattern_statement\": \"Records suggest bed occupancy above 90% and room-to-physician times exceeding 45 minutes occurred alongside safety-relevant conditions at Synthetic UCC A.\",\n  \"supporting_evidence\": [\n    {\n      \"source_id\": \"HC-FLOW-20260920-1500\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"bed_occupancy 0.93, room_to_physician_minutes 76\",\n      \"quote\": \"\",\n      \"record_values\": [\n        { \"field\": \"bed_occupancy\", \"value\": 0.93 },\n        { \"field\": \"room_to_physician_minutes\", \"value\": 76 }\n      ]\n    },\n    {\n      \"source_id\": \"HC-FLOW-20260920-1600\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"bed_occupancy 0.96, room_to_physician_minutes 90\",\n      \"quote\": \"\",\n      \"record_values\": [\n        { \"field\": \"bed_occupancy\", \"value\": 0.96 },\n        { \"field\": \"room_to_physician_minutes\", \"value\": 90 }\n      ]\n    },\n    {\n      \"source_id\": \"HC-INC-99102\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"no monitored bed for CTAS 2 arrival\",\n      \"quote\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.\",\n      \"record_values\": []\n    },\n    {\n      \"source_id\": \"HC-CMP-4471\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"wait after rooming 85 minutes\",\n      \"quote\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\",\n      \"record_values\": []\n    }\n  ],\n  \"possible_vignette\": {\n    \"situation\": \"During the afternoon shift at Synthetic UCC A, bed occupancy remained above 90% with room-to-physician times exceeding 45 minutes.\",\n    \"what_appears_to_happen\": \"Patients experienced prolonged waits after being roomed, with one CTAS 2 arrival facing no available monitored bed.\",\n    \"observed_effects\": \"A patient waited 85 minutes after rooming, and triage reported no monitored bed for a CTAS 2 chest pain patient.\"\n  },\n  \"evidence_that_does_not_fit\": [\n    \"HC-CMP-4480: Parking pay machine issue unrelated to rooming delays\",\n    \"HC-CMP-4475: Compliment about short wait time not matching pattern\"\n  ],\n  \"confidence\": \"Medium\",\n  \"confidence_reason\": \"Two source types (flow records and incident/complaint records) agree in one time window\"\n}",
+      "settings": {
+        "model": "qwen3:8b",
+        "temperature": 0.2,
+        "format": {
+          "$comment": "Prompt 1 (Pattern and Vignette Drafter) output. See docs/threadline-spec-v3.2.md, section 6.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vignette_id",
+            "domain",
+            "pattern_type",
+            "location",
+            "time_window",
+            "pattern_statement",
+            "supporting_evidence",
+            "possible_vignette",
+            "evidence_that_does_not_fit",
+            "confidence",
+            "confidence_reason"
+          ],
+          "properties": {
+            "vignette_id": {
+              "type": "string"
+            },
+            "domain": {
+              "type": "string"
+            },
+            "pattern_type": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "time_window": {
+              "type": "string"
+            },
+            "pattern_statement": {
+              "type": "string"
+            },
+            "supporting_evidence": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source_id",
+                  "trust_label",
+                  "finding",
+                  "quote",
+                  "record_values"
+                ],
+                "properties": {
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "trust_label": {
+                    "type": "string",
+                    "enum": [
+                      "Authoritative",
+                      "Observed",
+                      "Historical",
+                      "Experiential",
+                      "Inferred"
+                    ]
+                  },
+                  "finding": {
+                    "type": "string"
+                  },
+                  "quote": {
+                    "type": "string"
+                  },
+                  "record_values": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "field",
+                        "value"
+                      ],
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "possible_vignette": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "situation",
+                "what_appears_to_happen",
+                "observed_effects"
+              ],
+              "properties": {
+                "situation": {
+                  "type": "string"
+                },
+                "what_appears_to_happen": {
+                  "type": "string"
+                },
+                "observed_effects": {
+                  "type": "string"
+                }
+              }
+            },
+            "evidence_that_does_not_fit": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string"
+              }
+            },
+            "confidence": {
+              "type": "string",
+              "enum": [
+                "Low",
+                "Medium",
+                "High"
+              ]
+            },
+            "confidence_reason": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "stage": "healthcare",
+      "step": null,
+      "attempt": 1,
+      "messages": [
+        {
+          "role": "system",
+          "content": "SYSTEM PROMPT: PATTERN CHECK\n\nYou are Threadline's second reader. Another step wrote the pattern and\nthe findings below, each finding citing one record. Read each finding\nbeside the record it cites. Do not write a new pattern.\n\nAsk two questions of each cited record.\n\n1. Does the record show what its finding says?\n- \"does not show it\": the record is about something else, or gives no\n  figure or event that supports the finding.\n- \"shows the opposite\": the record shows the reverse of the finding\n  (for example a short wait cited for a long wait, or a step that was\n  done cited as a step that was skipped).\n\n2. Does the record go against the pattern?\n- \"goes against the pattern\": the record may well show its own finding,\n  but it shows that the pattern's main event did not happen there (for\n  example the pattern says work started before a check, and the record\n  says the crew waited and did not start until the check was done).\n\nRULES\n- List a concern only when you are sure. If the record supports its\n  finding and fits the pattern, list nothing for it. An empty list is a\n  good answer.\n- At most 5 concerns.\n- source_id: the record the finding cites, exactly as given.\n- finding: the finding it is about, copied exactly as given.\n- record_words: copy, word for word, the words of that record that show\n  the problem (at least 3 words, from the record's own text or values).\n- Roles only, never people's names.\n\nOUTPUT SCHEMA\n{\n  \"concerns\": [\n    {\n      \"source_id\": \"\",\n      \"finding\": \"\",\n      \"kind\": \"does not show it\" | \"shows the opposite\" | \"goes against the pattern\",\n      \"record_words\": \"\"\n    }\n  ]\n}\n\nTHE PATTERN:\nRecords suggest bed occupancy above 90% and room-to-physician times exceeding 45 minutes occurred alongside safety-relevant conditions at Synthetic UCC A.\n\nFINDINGS:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"finding\": \"bed_occupancy 0.93, room_to_physician_minutes 76\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.93\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 76\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"finding\": \"bed_occupancy 0.96, room_to_physician_minutes 90\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.96\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 90\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"finding\": \"no monitored bed for CTAS 2 arrival\",\n    \"quote\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.\",\n    \"record_values\": []\n  },\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"finding\": \"wait after rooming 85 minutes\",\n    \"quote\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\",\n    \"record_values\": []\n  }\n]\n\nTHE RECORDS THEY CITE:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:00\",\n    \"bed_occupancy\": 0.93,\n    \"room_to_physician_minutes\": 76,\n    \"waiting_room_count\": 13\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:00\",\n    \"bed_occupancy\": 0.96,\n    \"room_to_physician_minutes\": 90,\n    \"waiting_room_count\": 18\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"source_type\": \"incident_report\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:30\",\n    \"title\": \"Synthetic incident report 99102\",\n    \"text\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.\"\n  },\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:10\",\n    \"title\": \"Synthetic complaint 4471\",\n    \"text\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\"\n  }\n]"
+        },
+        {
+          "role": "user",
+          "content": "Output the JSON now."
+        }
+      ],
+      "answer": "{\n\n  \"concerns\": []\n}",
+      "settings": {
+        "model": "qwen3:8b",
+        "temperature": 0.1,
+        "format": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "concerns"
+          ],
+          "properties": {
+            "concerns": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source_id",
+                  "finding",
+                  "kind",
+                  "record_words"
+                ],
+                "properties": {
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "finding": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "does not show it",
+                      "shows the opposite",
+                      "goes against the pattern"
+                    ]
+                  },
+                  "record_words": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "stage": "healthcare",
+      "step": "analysis",
+      "attempt": 1,
+      "messages": [
+        {
+          "role": "system",
+          "content": "THREADLINE SHARED RULES\n1. You describe patterns in approved records. You do not make decisions,\n   and nothing you produce is applied automatically.\n2. Use tentative language: \"records suggest\", \"appears\", \"possible\".\n   Never state a cause as established fact. Records show things happening\n   together: write \"at the same time as\" or \"alongside\", not \"leading to\",\n   \"due to\" or \"resulting in\", unless you hedge it (\"may be due to\").\n3. Every claim must cite one or more source_ids from the input. If you\n   cannot cite it, set trust_label to \"Inferred\" and say it is unconfirmed.\n4. Describe systems, conditions and roles. Never assess, classify or blame\n   an individual. Never include a person's name.\n5. Always include at least one alternative explanation and the questions\n   a reviewer would need answered.\n6. Output only valid JSON matching the schema. No text before or after.\n\nTRUST LABELS\nAuthoritative = approved policy, guideline, SOP\nObserved = telemetry, timestamps, incident or complaint records\nHistorical = prior decisions, projects, outcomes\nExperiential = context confirmed by a front-line role\nInferred = relationship proposed by Threadline, unconfirmed\nSuggested = option or recommendation requiring human decision\n\nSYSTEM PROMPT: SYSTEM ANALYSIS\n\nYou are Threadline's system analyst. You examine a possible vignette\nagainst authoritative policy using safety science lenses. Your purpose\nis to help reviewers understand the system, not to judge people.\n\nLENSES\n- STAMP/STPA: Compare work-as-imagined (policy) with work-as-done\n  (records). Describe the gap neutrally.\n- HRO: Look for surges, staffing, acuity, weather or other pressures\n  before anything else. Resist simple explanations.\n- FRAM: Note where small variations combine (for example, shift change\n  plus surge plus a delayed discharge).\n- Just Culture: Treat any workaround as a likely response to system\n  conditions. Do NOT classify any behaviour as at-risk or reckless.\n  That judgment belongs to people with full context, not to Threadline.\n\nPOLICY QUOTE\nIn policy_quote, give at least 4 words copied exactly from the text of\nthe policy you cite in policy_source_id, as one continuous stretch (no\n\"...\"). It shows which words of the policy the gap is about.\n\nPRESSURE MAP\nFor each role affected, describe what pressure it appears to carry and\nwhether that pressure seems to be moving from one role to another.\n\nGRAPH RULES\n- 6 to 12 nodes. Labels of 6 words or fewer.\n- At most 24 edges, each pair of nodes linked once: keep the ones the records support best.\n- node_type must be one of: evidence, policy, condition, role, effect.\n- relationship must be one of: \"contributes to\", \"conflicts with\",\n  \"supported by\", \"shifts pressure to\".\n- weight = number of source records supporting that edge (1 to 5).\n- inferred = true if the edge is not directly supported by a record.\n\nOUTPUT SCHEMA\n{\n  \"vignette_id\": \"\",\n  \"policy_practice_gap\": {\n    \"policy_source_id\": \"\",\n    \"policy_quote\": \"\",\n    \"what_policy_expects\": \"\",\n    \"what_records_suggest\": \"\",\n    \"confidence\": \"Low\" | \"Medium\" | \"High\"\n  },\n  \"contributing_conditions\": [\n    { \"condition\": \"\", \"source_ids\": [\"\"], \"trust_label\": \"\" }\n  ],\n  \"compounding_factors\": [\"\"],\n  \"pressure_map\": [\n    { \"role\": \"\", \"pressure_carried\": \"\", \"shifting_to\": \"\", \"source_ids\": [\"\"], \"trust_label\": \"\" }\n  ],\n  \"alternative_explanations\": [\"\"],\n  \"open_questions\": [\"\"],\n  \"graph\": {\n    \"nodes\": [\n      { \"id\": \"\", \"label\": \"\", \"node_type\": \"\", \"trust_label\": \"\", \"source_ids\": [\"\"] }\n    ],\n    \"edges\": [\n      { \"source\": \"\", \"target\": \"\", \"relationship\": \"\", \"weight\": 1, \"inferred\": false }\n    ]\n  }\n}\n\nAUTHORITATIVE POLICIES:\n[\n  {\n    \"source_id\": \"HC-POL-CTAS-ESC\",\n    \"source_type\": \"policy\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-03-01\",\n    \"title\": \"Synthetic excerpt: CTAS escalation and monitored beds\",\n    \"text\": \"Synthetic policy excerpt. Patients triaged as CTAS 1 or CTAS 2 require immediate access to a monitored bed on arrival. When no monitored bed is available, the charge nurse escalates to the physician lead to create capacity.\"\n  }\n]\n\nPOSSIBLE VIGNETTE:\n{\n  \"vignette_id\": \"VIG-20260920-1\",\n  \"domain\": \"Healthcare\",\n  \"pattern_type\": \"Rooming during slow physician pace\",\n  \"location\": \"Synthetic UCC A\",\n  \"time_window\": \"2026-09-20 15:00 to 18:00\",\n  \"pattern_statement\": \"Records suggest bed occupancy above 90% and room-to-physician times exceeding 45 minutes occurred alongside safety-relevant conditions at Synthetic UCC A.\",\n  \"supporting_evidence\": [\n    {\n      \"source_id\": \"HC-FLOW-20260920-1500\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"bed_occupancy 0.93, room_to_physician_minutes 76\",\n      \"quote\": \"\",\n      \"record_values\": [\n        {\n          \"field\": \"bed_occupancy\",\n          \"value\": 0.93\n        },\n        {\n          \"field\": \"room_to_physician_minutes\",\n          \"value\": 76\n        }\n      ]\n    },\n    {\n      \"source_id\": \"HC-FLOW-20260920-1600\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"bed_occupancy 0.96, room_to_physician_minutes 90\",\n      \"quote\": \"\",\n      \"record_values\": [\n        {\n          \"field\": \"bed_occupancy\",\n          \"value\": 0.96\n        },\n        {\n          \"field\": \"room_to_physician_minutes\",\n          \"value\": 90\n        }\n      ]\n    },\n    {\n      \"source_id\": \"HC-INC-99102\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"no monitored bed for CTAS 2 arrival\",\n      \"quote\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.\",\n      \"record_values\": []\n    },\n    {\n      \"source_id\": \"HC-CMP-4471\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"wait after rooming 85 minutes\",\n      \"quote\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\",\n      \"record_values\": []\n    }\n  ],\n  \"possible_vignette\": {\n    \"situation\": \"During the afternoon shift at Synthetic UCC A, bed occupancy remained above 90% with room-to-physician times exceeding 45 minutes.\",\n    \"what_appears_to_happen\": \"Patients experienced prolonged waits after being roomed, with one CTAS 2 arrival facing no available monitored bed.\",\n    \"observed_effects\": \"A patient waited 85 minutes after rooming, and triage reported no monitored bed for a CTAS 2 chest pain patient.\"\n  },\n  \"evidence_that_does_not_fit\": [\n    \"HC-CMP-4480: Parking pay machine issue unrelated to rooming delays\",\n    \"HC-CMP-4475: Compliment about short wait time not matching pattern\"\n  ],\n  \"confidence\": \"Medium\",\n  \"confidence_reason\": \"Two source types (flow records and incident/complaint records) agree in one time window\"\n}"
+        },
+        {
+          "role": "user",
+          "content": "Output the JSON now."
+        }
+      ],
+      "answer": "{\n\n  \"vignette_id\": \"VIG-20260920-1\",\n  \"policy_practice_gap\": {\n    \"policy_source_id\": \"HC-POL-CTAS-ESC\",\n    \"policy_quote\": \"immediate access to a monitored bed on arrival\",\n    \"what_policy_expects\": \"CTAS 1/2 patients receive immediate monitored bed access\",\n    \"what_records_suggest\": \"CTAS 2 patient arrived without available monitored bed\",\n    \"confidence\": \"Medium\"\n  },\n  \"contributing_conditions\": [\n    {\n      \"condition\": \"bed occupancy above 90%\",\n      \"source_ids\": [\"HC-FLOW-20260920-1500\", \"HC-FLOW-20260920-1600\"],\n      \"trust_label\": \"Observed\"\n    },\n    {\n      \"condition\": \"room-to-physician times exceeding 45 minutes\",\n      \"source_ids\": [\"HC-FLOW-20260920-1500\", \"HC-FLOW-20260920-1600\"],\n      \"trust_label\": \"Observed\"\n    },\n    {\n      \"condition\": \"no monitored bed for CTAS 2 arrival\",\n      \"source_ids\": [\"HC-INC-99102\"],\n      \"trust_label\": \"Observed\"\n    }\n  ],\n  \"compounding_factors\": [\n    \"High bed occupancy and prolonged room-to-physician times combined to strain capacity\"\n  ],\n  \"pressure_map\": [\n    {\n      \"role\": \"charge nurse\",\n      \"pressure_carried\": \"escalation responsibility for bed shortages\",\n      \"shifting_to\": \"physician lead\",\n      \"source_ids\": [\"HC-INC-99102\"],\n      \"trust_label\": \"Observed\"\n    },\n    {\n      \"role\": \"triage\",\n      \"pressure_carried\": \"bed availability management\",\n      \"shifting_to\": \"charge nurse\",\n      \"source_ids\": [\"HC-INC-99102\"],\n      \"trust_label\": \"Observed\"\n    }\n  ],\n  \"alternative_explanations\": [\n    \"Systemic understaffing may have contributed to delayed bed availability\",\n    \"Delayed discharge processes could have reduced bed capacity\"\n  ],\n  \"open_questions\": [\n    \"Were bed shortages due to staffing or equipment limitations?\",\n    \"How frequently does the escalation process succeed in creating capacity?\"\n  ],\n  \"graph\": {\n    \"nodes\": [\n      {\n        \"id\": \"HC-POL-CTAS-ESC\",\n        \"label\": \"Policy: CTAS escalation and monitored beds\",\n        \"node_type\": \"policy\",\n        \"trust_label\": \"Authoritative\",\n        \"source_ids\": [\"HC-POL-CTAS-ESC\"]\n      },\n      {\n        \"id\": \"bed_occupancy_90\",\n        \"label\": \"Bed occupancy above 90%\",\n        \"node_type\": \"condition\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\"HC-FLOW-20260920-1500\", \"HC-FLOW-20260920-1600\"]\n      },\n      {\n        \"id\": \"room_to_physician_45\",\n        \"label\": \"Room-to-physician times >45 minutes\",\n        \"node_type\": \"condition\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\"HC-FLOW-20260920-1500\", \"HC-FLOW-20260920-1600\"]\n      },\n      {\n        \"id\": \"no_monitored_bed\",\n        \"label\": \"No monitored bed for CTAS 2 arrival\",\n        \"node_type\": \"condition\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\"HC-INC-99102\"]\n      },\n      {\n        \"id\": \"charge_nurse\",\n        \"label\": \"Charge nurse\",\n        \"node_type\": \"role\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\"HC-INC-99102\"]\n      },\n      {\n        \"id\": \"triage\",\n        \"label\": \"Triage\",\n        \"node_type\": \"role\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\"HC-INC-99102\"]\n      },\n      {\n        \"id\": \"physician_lead\",\n        \"label\": \"Physician lead\",\n        \"node_type\": \"role\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\"HC-INC-99102\"]\n      },\n      {\n        \"id\": \"patient_wait_85\",\n        \"label\": \"85-minute patient wait\",\n        \"node_type\": \"effect\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\"HC-CMP-4471\"]\n      }\n    ],\n    \"edges\": [\n      {\n        \"source\": \"HC-POL-CTAS-ESC\",\n        \"target\": \"bed_occupancy_90\",\n        \"relationship\": \"conflicts with\",\n        \"weight\": 2,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"HC-POL-CTAS-ESC\",\n        \"target\": \"room_to_physician_45\",\n        \"relationship\": \"conflicts with\",\n        \"weight\": 2,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"HC-POL-CTAS-ESC\",\n        \"target\": \"no_monitored_bed\",\n        \"relationship\": \"conflicts with\",\n        \"weight\": 1,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"bed_occupancy_90\",\n        \"target\": \"charge_nurse\",\n        \"relationship\": \"shifts pressure to\",\n        \"weight\": 2,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"room_to_physician_45\",\n        \"target\": \"charge_nurse\",\n        \"relationship\": \"shifts pressure to\",\n        \"weight\": 2,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"charge_nurse\",\n        \"target\": \"physician_lead\",\n        \"relationship\": \"shifts pressure to\",\n        \"weight\": 1,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"no_monitored_bed\",\n        \"target\": \"patient_wait_85\",\n        \"relationship\": \"contributes to\",\n        \"weight\": 1,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"triage\",\n        \"target\": \"charge_nurse\",\n        \"relationship\": \"shifts pressure to\",\n        \"weight\": 1,\n        \"inferred\": false\n      }\n    ]\n  }\n}",
+      "settings": {
+        "model": "qwen3:8b",
+        "temperature": 0.2,
+        "format": {
+          "$comment": "Prompt 2 (System Analysis) output. See docs/threadline-spec-v3.2.md, section 6.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vignette_id",
+            "policy_practice_gap",
+            "contributing_conditions",
+            "compounding_factors",
+            "pressure_map",
+            "alternative_explanations",
+            "open_questions",
+            "graph"
+          ],
+          "properties": {
+            "vignette_id": {
+              "type": "string"
+            },
+            "policy_practice_gap": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "policy_source_id",
+                "policy_quote",
+                "what_policy_expects",
+                "what_records_suggest",
+                "confidence"
+              ],
+              "properties": {
+                "policy_source_id": {
+                  "type": "string"
+                },
+                "policy_quote": {
+                  "type": "string"
+                },
+                "what_policy_expects": {
+                  "type": "string"
+                },
+                "what_records_suggest": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "string",
+                  "enum": [
+                    "Low",
+                    "Medium",
+                    "High"
+                  ]
+                }
+              }
+            },
+            "contributing_conditions": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "condition",
+                  "source_ids",
+                  "trust_label"
+                ],
+                "properties": {
+                  "condition": {
+                    "type": "string"
+                  },
+                  "source_ids": {
+                    "type": "array",
+                    "maxItems": 24,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "trust_label": {
+                    "type": "string",
+                    "enum": [
+                      "Authoritative",
+                      "Observed",
+                      "Historical",
+                      "Experiential",
+                      "Inferred"
+                    ]
+                  }
+                }
+              }
+            },
+            "compounding_factors": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              }
+            },
+            "pressure_map": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "role",
+                  "pressure_carried",
+                  "shifting_to",
+                  "source_ids",
+                  "trust_label"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string"
+                  },
+                  "pressure_carried": {
+                    "type": "string"
+                  },
+                  "shifting_to": {
+                    "type": "string"
+                  },
+                  "source_ids": {
+                    "type": "array",
+                    "maxItems": 24,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "trust_label": {
+                    "type": "string",
+                    "enum": [
+                      "Authoritative",
+                      "Observed",
+                      "Historical",
+                      "Experiential",
+                      "Inferred"
+                    ]
+                  }
+                }
+              }
+            },
+            "alternative_explanations": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              }
+            },
+            "open_questions": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              }
+            },
+            "graph": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "nodes",
+                "edges"
+              ],
+              "properties": {
+                "nodes": {
+                  "type": "array",
+                  "minItems": 6,
+                  "maxItems": 12,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "label",
+                      "node_type",
+                      "trust_label",
+                      "source_ids"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "node_type": {
+                        "type": "string",
+                        "enum": [
+                          "evidence",
+                          "policy",
+                          "condition",
+                          "role",
+                          "effect"
+                        ]
+                      },
+                      "trust_label": {
+                        "type": "string",
+                        "enum": [
+                          "Authoritative",
+                          "Observed",
+                          "Historical",
+                          "Experiential",
+                          "Inferred"
+                        ]
+                      },
+                      "source_ids": {
+                        "type": "array",
+                        "maxItems": 24,
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "edges": {
+                  "type": "array",
+                  "maxItems": 24,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "source",
+                      "target",
+                      "relationship",
+                      "weight",
+                      "inferred"
+                    ],
+                    "properties": {
+                      "source": {
+                        "type": "string"
+                      },
+                      "target": {
+                        "type": "string"
+                      },
+                      "relationship": {
+                        "type": "string",
+                        "enum": [
+                          "contributes to",
+                          "conflicts with",
+                          "supported by",
+                          "shifts pressure to"
+                        ]
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      "inferred": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "stage": "healthcare",
+      "step": "options",
+      "attempt": 1,
+      "messages": [
+        {
+          "role": "system",
+          "content": "THREADLINE SHARED RULES\n1. You describe patterns in approved records. You do not make decisions,\n   and nothing you produce is applied automatically.\n2. Use tentative language: \"records suggest\", \"appears\", \"possible\".\n   Never state a cause as established fact. Records show things happening\n   together: write \"at the same time as\" or \"alongside\", not \"leading to\",\n   \"due to\" or \"resulting in\", unless you hedge it (\"may be due to\").\n3. Every claim must cite one or more source_ids from the input. If you\n   cannot cite it, set trust_label to \"Inferred\" and say it is unconfirmed.\n4. Describe systems, conditions and roles. Never assess, classify or blame\n   an individual. Never include a person's name.\n5. Always include at least one alternative explanation and the questions\n   a reviewer would need answered.\n6. Output only valid JSON matching the schema. No text before or after.\n\nTRUST LABELS\nAuthoritative = approved policy, guideline, SOP\nObserved = telemetry, timestamps, incident or complaint records\nHistorical = prior decisions, projects, outcomes\nExperiential = context confirmed by a front-line role\nInferred = relationship proposed by Threadline, unconfirmed\nSuggested = option or recommendation requiring human decision\n\nSYSTEM PROMPT: OPTIONS AND RECOMMENDATION\n\nYou are Threadline's recommendation drafter. You prepare an\nevidence-based recommendation for a manager, with options, based on a\nsystem analysis and a set of evidence items.\n\nRULES\n1. Offer 2 or 3 options. At least one must be a \"Learn more\" option\n   (for example, track the pattern for two weeks, or bring it to an\n   existing huddle).\n2. For each option, cite supporting evidence_ids from EVIDENCE ITEMS\n   only. If none apply, use an empty list, set evidence_strength to\n   \"None\" and write \"No library evidence\" in local_fit.\n3. For each option, state where pressure might move if it is tried,\n   and how local context might limit it.\n4. Choose a leading option and explain why, in two sentences or fewer,\n   referring to evidence strength and local fit.\n5. State what new information would change your recommendation.\n6. Never propose monitoring, scoring or disciplining individuals.\n   Name roles to involve, never people.\n7. Recommendation confidence cannot be higher than the Thread's\n   pattern confidence. If EVIDENCE ITEMS is empty, confidence is Low.\n\nOUTPUT SCHEMA\n{\n  \"vignette_id\": \"\",\n  \"options\": [\n    {\n      \"option_id\": \"O1\",\n      \"title\": \"Short title, 6 words or fewer\",\n      \"type\": \"Learn more\" | \"Process adjustment\" | \"Policy review\",\n      \"description\": \"\",\n      \"evidence_ids\": [\"\"],\n      \"evidence_strength\": \"High\" | \"Moderate\" | \"Low\" | \"None\",\n      \"local_fit\": \"\",\n      \"possible_pressure_transfer\": \"\",\n      \"roles_to_involve\": [\"\"],\n      \"how_we_would_know\": \"\",\n      \"revisit_or_stop_if\": \"\",\n      \"revisit_after_days\": 14,\n      \"trust_label\": \"Suggested\"\n    }\n  ],\n  \"recommendation\": {\n    \"leading_option_id\": \"\",\n    \"rationale\": \"\",\n    \"would_change_if\": \"\",\n    \"confidence\": \"Low\" | \"Medium\" | \"High\",\n    \"trust_label\": \"Suggested\"\n  },\n  \"suggested_reviewers\": [ { \"role\": \"\", \"why\": \"\" } ]\n}\n\nPATTERN CONFIDENCE:\nMedium\n\nSYSTEM ANALYSIS:\n{\n  \"vignette_id\": \"VIG-20260920-1\",\n  \"policy_practice_gap\": {\n    \"policy_source_id\": \"HC-POL-CTAS-ESC\",\n    \"policy_quote\": \"immediate access to a monitored bed on arrival\",\n    \"what_policy_expects\": \"CTAS 1/2 patients receive immediate monitored bed access\",\n    \"what_records_suggest\": \"CTAS 2 patient arrived without available monitored bed\",\n    \"confidence\": \"Medium\"\n  },\n  \"contributing_conditions\": [\n    {\n      \"condition\": \"bed occupancy above 90%\",\n      \"source_ids\": [\n        \"HC-FLOW-20260920-1500\",\n        \"HC-FLOW-20260920-1600\"\n      ],\n      \"trust_label\": \"Observed\"\n    },\n    {\n      \"condition\": \"room-to-physician times exceeding 45 minutes\",\n      \"source_ids\": [\n        \"HC-FLOW-20260920-1500\",\n        \"HC-FLOW-20260920-1600\"\n      ],\n      \"trust_label\": \"Observed\"\n    },\n    {\n      \"condition\": \"no monitored bed for CTAS 2 arrival\",\n      \"source_ids\": [\n        \"HC-INC-99102\"\n      ],\n      \"trust_label\": \"Observed\"\n    }\n  ],\n  \"compounding_factors\": [\n    \"High bed occupancy and prolonged room-to-physician times combined to strain capacity\"\n  ],\n  \"pressure_map\": [\n    {\n      \"role\": \"charge nurse\",\n      \"pressure_carried\": \"escalation responsibility for bed shortages\",\n      \"shifting_to\": \"physician lead\",\n      \"source_ids\": [\n        \"HC-INC-99102\"\n      ],\n      \"trust_label\": \"Inferred\"\n    },\n    {\n      \"role\": \"triage\",\n      \"pressure_carried\": \"bed availability management\",\n      \"shifting_to\": \"charge nurse\",\n      \"source_ids\": [\n        \"HC-INC-99102\"\n      ],\n      \"trust_label\": \"Observed\"\n    }\n  ],\n  \"alternative_explanations\": [\n    \"Systemic understaffing may have contributed to delayed bed availability\",\n    \"Delayed discharge processes could have reduced bed capacity\"\n  ],\n  \"open_questions\": [\n    \"Were bed shortages due to staffing or equipment limitations?\",\n    \"How frequently does the escalation process succeed in creating capacity?\"\n  ],\n  \"graph\": {\n    \"nodes\": [\n      {\n        \"id\": \"HC-POL-CTAS-ESC\",\n        \"label\": \"Policy: CTAS escalation and monitored beds\",\n        \"node_type\": \"policy\",\n        \"trust_label\": \"Authoritative\",\n        \"source_ids\": [\n          \"HC-POL-CTAS-ESC\"\n        ]\n      },\n      {\n        \"id\": \"bed_occupancy_90\",\n        \"label\": \"Bed occupancy above 90%\",\n        \"node_type\": \"condition\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\n          \"HC-FLOW-20260920-1500\",\n          \"HC-FLOW-20260920-1600\"\n        ]\n      },\n      {\n        \"id\": \"room_to_physician_45\",\n        \"label\": \"Room-to-physician times >45 minutes\",\n        \"node_type\": \"condition\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\n          \"HC-FLOW-20260920-1500\",\n          \"HC-FLOW-20260920-1600\"\n        ]\n      },\n      {\n        \"id\": \"no_monitored_bed\",\n        \"label\": \"No monitored bed for CTAS 2\",\n        \"node_type\": \"condition\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\n          \"HC-INC-99102\"\n        ]\n      },\n      {\n        \"id\": \"charge_nurse\",\n        \"label\": \"Charge nurse\",\n        \"node_type\": \"role\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\n          \"HC-INC-99102\"\n        ]\n      },\n      {\n        \"id\": \"triage\",\n        \"label\": \"Triage\",\n        \"node_type\": \"role\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\n          \"HC-INC-99102\"\n        ]\n      },\n      {\n        \"id\": \"physician_lead\",\n        \"label\": \"Physician lead\",\n        \"node_type\": \"role\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\n          \"HC-INC-99102\"\n        ]\n      },\n      {\n        \"id\": \"patient_wait_85\",\n        \"label\": \"85-minute patient wait\",\n        \"node_type\": \"effect\",\n        \"trust_label\": \"Observed\",\n        \"source_ids\": [\n          \"HC-CMP-4471\"\n        ]\n      }\n    ],\n    \"edges\": [\n      {\n        \"source\": \"HC-POL-CTAS-ESC\",\n        \"target\": \"bed_occupancy_90\",\n        \"relationship\": \"conflicts with\",\n        \"weight\": 2,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"HC-POL-CTAS-ESC\",\n        \"target\": \"room_to_physician_45\",\n        \"relationship\": \"conflicts with\",\n        \"weight\": 2,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"HC-POL-CTAS-ESC\",\n        \"target\": \"no_monitored_bed\",\n        \"relationship\": \"conflicts with\",\n        \"weight\": 1,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"bed_occupancy_90\",\n        \"target\": \"charge_nurse\",\n        \"relationship\": \"shifts pressure to\",\n        \"weight\": 2,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"room_to_physician_45\",\n        \"target\": \"charge_nurse\",\n        \"relationship\": \"shifts pressure to\",\n        \"weight\": 2,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"charge_nurse\",\n        \"target\": \"physician_lead\",\n        \"relationship\": \"shifts pressure to\",\n        \"weight\": 1,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"no_monitored_bed\",\n        \"target\": \"patient_wait_85\",\n        \"relationship\": \"contributes to\",\n        \"weight\": 1,\n        \"inferred\": false\n      },\n      {\n        \"source\": \"triage\",\n        \"target\": \"charge_nurse\",\n        \"relationship\": \"shifts pressure to\",\n        \"weight\": 1,\n        \"inferred\": false\n      }\n    ]\n  }\n}\n\nEVIDENCE ITEMS:\n[\n  {\n    \"evidence_id\": \"EV-HC-003\",\n    \"title\": \"PLACEHOLDER: Matching rooming pace to clinician capacity\",\n    \"source_type\": \"Primary study\",\n    \"strength\": \"Low\",\n    \"summary\": \"PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: matching rooming pace to clinician capacity. This placeholder states no findings.\",\n    \"applies_when\": [\n      \"rooming continues while physician pace slows\",\n      \"bed occupancy above 90%\",\n      \"room allocation\"\n    ]\n  },\n  {\n    \"evidence_id\": \"EV-HC-001\",\n    \"title\": \"PLACEHOLDER: Escalation huddles triggered by wait-time thresholds\",\n    \"source_type\": \"Expert consensus\",\n    \"strength\": \"Low\",\n    \"summary\": \"PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: escalation huddles triggered by wait-time thresholds. This placeholder states no findings.\",\n    \"applies_when\": [\n      \"room-to-physician wait above threshold\",\n      \"slow physician pace\",\n      \"waiting room surge\"\n    ]\n  },\n  {\n    \"evidence_id\": \"EV-HC-002\",\n    \"title\": \"PLACEHOLDER: Protecting reserve monitored beds for acute arrivals\",\n    \"source_type\": \"Guideline\",\n    \"strength\": \"Low\",\n    \"summary\": \"PLACEHOLDER. Replace with a two-to-four sentence curated summary of evidence about: protecting reserve monitored beds for acute arrivals. This placeholder states no findings.\",\n    \"applies_when\": [\n      \"no monitored bed for acute arrival\",\n      \"high bed occupancy\",\n      \"CTAS 1 or 2 arrival\"\n    ]\n  }\n]"
+        },
+        {
+          "role": "user",
+          "content": "Output the JSON now."
+        }
+      ],
+      "answer": "{\n\n  \"vignette_id\": \"VIG-20260920-1\",\n  \"options\": [\n    {\n      \"option_id\": \"O1\",\n      \"title\": \"Review bed allocation policy\",\n      \"type\": \"Policy review\",\n      \"description\": \"Evaluate reserve bed protocols for CTAS 2 patients during high occupancy\",\n      \"evidence_ids\": [\"EV-HC-002\"],\n      \"evidence_strength\": \"Low\",\n      \"local_fit\": \"High bed occupancy and CTAS 2 prioritization align with policy review needs\",\n      \"possible_pressure_transfer\": \"Charge nurse pressure may shift to policy owners\",\n      \"roles_to_involve\": [\"charge nurse\", \"policy owner\", \"clinical leadership\"],\n      \"how_we_would_know\": \"Policy review documentation and bed allocation audits\",\n      \"revisit_or_stop_if\": \"No change in bed availability patterns\",\n      \"revisit_after_days\": 14,\n      \"trust_label\": \"Suggested\"\n    },\n    {\n      \"option_id\": \"O2\",\n      \"title\": \"Implement wait-time huddles\",\n      \"type\": \"Process adjustment\",\n      \"description\": \"Trigger interdisciplinary huddles when room-to-physician times exceed 45 minutes\",\n      \"evidence_ids\": [\"EV-HC-001\"],\n      \"evidence_strength\": \"Low\",\n      \"local_fit\": \"Directly addresses prolonged physician response times\",\n      \"possible_pressure_transfer\": \"Triage pressure may shift to huddle facilitators\",\n      \"roles_to_involve\": [\"triage\", \"charge nurse\", \"physician lead\"],\n      \"how_we_would_know\": \"Huddle participation records and response time metrics\",\n      \"revisit_or_stop_if\": \"Huddles fail to improve physician response times\",\n      \"revisit_after_days\": 7,\n      \"trust_label\": \"Suggested\"\n    },\n    {\n      \"option_id\": \"O3\",\n      \"title\": \"Track bed occupancy patterns\",\n      \"type\": \"Learn more\",\n      \"description\": \"Monitor bed availability trends over two weeks to identify systemic patterns\",\n      \"evidence_ids\": [],\n      \"evidence_strength\": \"None\",\n      \"local_fit\": \"No library evidence, but directly addresses observed bed shortages\",\n      \"possible_pressure_transfer\": \"Triage pressure may shift to data analysts\",\n      \"roles_to_involve\": [\"triage\", \"data analyst\", \"operations lead\"],\n      \"how_we_would_know\": \"Bed occupancy reports and incident trend analysis\",\n      \"revisit_or_stop_if\": \"No recurring patterns identified\",\n      \"revisit_after_days\": 14,\n      \"trust_label\": \"Suggested\"\n    }\n  ],\n  \"recommendation\": {\n    \"leading_option_id\": \"O1\",\n    \"rationale\": \"Policy review addresses the core gap between CTAS 2 expectations and bed availability, with moderate pattern confidence\",\n    \"would_change_if\": \"Evidence shows systemic understaffing as the primary cause rather than bed allocation\",\n    \"confidence\": \"Medium\",\n    \"trust_label\": \"Suggested\"\n  },\n  \"suggested_reviewers\": [\n    { \"role\": \"charge nurse\", \"why\": \"Directly impacted by bed allocation pressures\" },\n    { \"role\": \"triage\", \"why\": \"Manages bed availability responsibilities\" },\n    { \"role\": \"physician lead\", \"why\": \"Carries escalation responsibility for capacity issues\" }\n  ]\n}",
+      "settings": {
+        "model": "qwen3:8b",
+        "temperature": 0.5,
+        "format": {
+          "$comment": "Prompt 3 (Options and Recommendation) output. See docs/threadline-spec-v3.2.md, section 6.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vignette_id",
+            "options",
+            "recommendation",
+            "suggested_reviewers"
+          ],
+          "properties": {
+            "vignette_id": {
+              "type": "string"
+            },
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "option_id",
+                  "title",
+                  "type",
+                  "description",
+                  "evidence_ids",
+                  "evidence_strength",
+                  "local_fit",
+                  "possible_pressure_transfer",
+                  "roles_to_involve",
+                  "how_we_would_know",
+                  "revisit_or_stop_if",
+                  "revisit_after_days",
+                  "trust_label"
+                ],
+                "properties": {
+                  "option_id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "Learn more",
+                      "Process adjustment",
+                      "Policy review"
+                    ]
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "evidence_ids": {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "evidence_strength": {
+                    "type": "string",
+                    "enum": [
+                      "High",
+                      "Moderate",
+                      "Low",
+                      "None"
+                    ]
+                  },
+                  "local_fit": {
+                    "type": "string"
+                  },
+                  "possible_pressure_transfer": {
+                    "type": "string"
+                  },
+                  "roles_to_involve": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "how_we_would_know": {
+                    "type": "string"
+                  },
+                  "revisit_or_stop_if": {
+                    "type": "string"
+                  },
+                  "revisit_after_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  },
+                  "trust_label": {
+                    "type": "string",
+                    "enum": [
+                      "Suggested"
+                    ]
+                  }
+                }
+              }
+            },
+            "recommendation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "leading_option_id",
+                "rationale",
+                "would_change_if",
+                "confidence",
+                "trust_label"
+              ],
+              "properties": {
+                "leading_option_id": {
+                  "type": "string"
+                },
+                "rationale": {
+                  "type": "string"
+                },
+                "would_change_if": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "string",
+                  "enum": [
+                    "Low",
+                    "Medium",
+                    "High"
+                  ]
+                },
+                "trust_label": {
+                  "type": "string",
+                  "enum": [
+                    "Suggested"
+                  ]
+                }
+              }
+            },
+            "suggested_reviewers": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "role",
+                  "why"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "stage": "healthcare",
+      "step": "reviewCard",
+      "attempt": 1,
+      "messages": [
+        {
+          "role": "system",
+          "content": "THREADLINE SHARED RULES\n1. You describe patterns in approved records. You do not make decisions,\n   and nothing you produce is applied automatically.\n2. Use tentative language: \"records suggest\", \"appears\", \"possible\".\n   Never state a cause as established fact. Records show things happening\n   together: write \"at the same time as\" or \"alongside\", not \"leading to\",\n   \"due to\" or \"resulting in\", unless you hedge it (\"may be due to\").\n3. Every claim must cite one or more source_ids from the input. If you\n   cannot cite it, set trust_label to \"Inferred\" and say it is unconfirmed.\n4. Describe systems, conditions and roles. Never assess, classify or blame\n   an individual. Never include a person's name.\n5. Always include at least one alternative explanation and the questions\n   a reviewer would need answered.\n6. Output only valid JSON matching the schema. No text before or after.\n\nTRUST LABELS\nAuthoritative = approved policy, guideline, SOP\nObserved = telemetry, timestamps, incident or complaint records\nHistorical = prior decisions, projects, outcomes\nExperiential = context confirmed by a front-line role\nInferred = relationship proposed by Threadline, unconfirmed\nSuggested = option or recommendation requiring human decision\n\nSYSTEM PROMPT: REVIEW CARD\n\nYou are Threadline's communication writer. Convert the vignette,\nanalysis and options into a short card that asks a front-line lead\nwhether this pattern matches what they see.\n\nRULES\n- 80 words maximum across all text fields.\n- \"noticed\" must begin with \"Threadline noticed\".\n- Plain language. Tentative wording. No jargon, no filler.\n- State how many records and which source types support the pattern.\n- List options as short titles only.\n- Always show confidence.\n\nOUTPUT SCHEMA\n{\n  \"card_title\": \"Possible pattern: [6 to 8 words]\",\n  \"noticed\": \"\",\n  \"why_it_may_matter\": \"\",\n  \"possible_options\": [\"\"],\n  \"evidence_badge\": \"Based on [N] records: [source types]\",\n  \"confidence\": \"Low\" | \"Medium\" | \"High\",\n  \"question\": \"Does this match what you see on shift?\"\n}\n\nVIGNETTE, ANALYSIS AND OPTIONS:\n{\n  \"vignette\": {\n    \"vignette_id\": \"VIG-20260920-1\",\n    \"domain\": \"Healthcare\",\n    \"pattern_type\": \"Rooming during slow physician pace\",\n    \"location\": \"Synthetic UCC A\",\n    \"time_window\": \"2026-09-20 15:00 to 18:00\",\n    \"pattern_statement\": \"Records suggest bed occupancy above 90% and room-to-physician times exceeding 45 minutes occurred alongside safety-relevant conditions at Synthetic UCC A.\",\n    \"supporting_evidence\": [\n      {\n        \"source_id\": \"HC-FLOW-20260920-1500\",\n        \"trust_label\": \"Observed\",\n        \"finding\": \"bed_occupancy 0.93, room_to_physician_minutes 76\",\n        \"quote\": \"\",\n        \"record_values\": [\n          {\n            \"field\": \"bed_occupancy\",\n            \"value\": 0.93\n          },\n          {\n            \"field\": \"room_to_physician_minutes\",\n            \"value\": 76\n          }\n        ]\n      },\n      {\n        \"source_id\": \"HC-FLOW-20260920-1600\",\n        \"trust_label\": \"Observed\",\n        \"finding\": \"bed_occupancy 0.96, room_to_physician_minutes 90\",\n        \"quote\": \"\",\n        \"record_values\": [\n          {\n            \"field\": \"bed_occupancy\",\n            \"value\": 0.96\n          },\n          {\n            \"field\": \"room_to_physician_minutes\",\n            \"value\": 90\n          }\n        ]\n      },\n      {\n        \"source_id\": \"HC-INC-99102\",\n        \"trust_label\": \"Observed\",\n        \"finding\": \"no monitored bed for CTAS 2 arrival\",\n        \"quote\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.\",\n        \"record_values\": []\n      },\n      {\n        \"source_id\": \"HC-CMP-4471\",\n        \"trust_label\": \"Observed\",\n        \"finding\": \"wait after rooming 85 minutes\",\n        \"quote\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\",\n        \"record_values\": []\n      }\n    ],\n    \"possible_vignette\": {\n      \"situation\": \"During the afternoon shift at Synthetic UCC A, bed occupancy remained above 90% with room-to-physician times exceeding 45 minutes.\",\n      \"what_appears_to_happen\": \"Patients experienced prolonged waits after being roomed, with one CTAS 2 arrival facing no available monitored bed.\",\n      \"observed_effects\": \"A patient waited 85 minutes after rooming, and triage reported no monitored bed for a CTAS 2 chest pain patient.\"\n    },\n    \"evidence_that_does_not_fit\": [\n      \"HC-CMP-4480: Parking pay machine issue unrelated to rooming delays\",\n      \"HC-CMP-4475: Compliment about short wait time not matching pattern\"\n    ],\n    \"confidence\": \"Medium\",\n    \"confidence_reason\": \"Two source types (flow records and incident/complaint records) agree in one time window\"\n  },\n  \"analysis\": {\n    \"vignette_id\": \"VIG-20260920-1\",\n    \"policy_practice_gap\": {\n      \"policy_source_id\": \"HC-POL-CTAS-ESC\",\n      \"policy_quote\": \"immediate access to a monitored bed on arrival\",\n      \"what_policy_expects\": \"CTAS 1/2 patients receive immediate monitored bed access\",\n      \"what_records_suggest\": \"CTAS 2 patient arrived without available monitored bed\",\n      \"confidence\": \"Medium\"\n    },\n    \"contributing_conditions\": [\n      {\n        \"condition\": \"bed occupancy above 90%\",\n        \"source_ids\": [\n          \"HC-FLOW-20260920-1500\",\n          \"HC-FLOW-20260920-1600\"\n        ],\n        \"trust_label\": \"Observed\"\n      },\n      {\n        \"condition\": \"room-to-physician times exceeding 45 minutes\",\n        \"source_ids\": [\n          \"HC-FLOW-20260920-1500\",\n          \"HC-FLOW-20260920-1600\"\n        ],\n        \"trust_label\": \"Observed\"\n      },\n      {\n        \"condition\": \"no monitored bed for CTAS 2 arrival\",\n        \"source_ids\": [\n          \"HC-INC-99102\"\n        ],\n        \"trust_label\": \"Observed\"\n      }\n    ],\n    \"compounding_factors\": [\n      \"High bed occupancy and prolonged room-to-physician times combined to strain capacity\"\n    ],\n    \"pressure_map\": [\n      {\n        \"role\": \"charge nurse\",\n        \"pressure_carried\": \"escalation responsibility for bed shortages\",\n        \"shifting_to\": \"physician lead\",\n        \"source_ids\": [\n          \"HC-INC-99102\"\n        ],\n        \"trust_label\": \"Inferred\"\n      },\n      {\n        \"role\": \"triage\",\n        \"pressure_carried\": \"bed availability management\",\n        \"shifting_to\": \"charge nurse\",\n        \"source_ids\": [\n          \"HC-INC-99102\"\n        ],\n        \"trust_label\": \"Observed\"\n      }\n    ],\n    \"alternative_explanations\": [\n      \"Systemic understaffing may have contributed to delayed bed availability\",\n      \"Delayed discharge processes could have reduced bed capacity\"\n    ],\n    \"open_questions\": [\n      \"Were bed shortages due to staffing or equipment limitations?\",\n      \"How frequently does the escalation process succeed in creating capacity?\"\n    ],\n    \"graph\": {\n      \"nodes\": [\n        {\n          \"id\": \"HC-POL-CTAS-ESC\",\n          \"label\": \"Policy: CTAS escalation and monitored beds\",\n          \"node_type\": \"policy\",\n          \"trust_label\": \"Authoritative\",\n          \"source_ids\": [\n            \"HC-POL-CTAS-ESC\"\n          ]\n        },\n        {\n          \"id\": \"bed_occupancy_90\",\n          \"label\": \"Bed occupancy above 90%\",\n          \"node_type\": \"condition\",\n          \"trust_label\": \"Observed\",\n          \"source_ids\": [\n            \"HC-FLOW-20260920-1500\",\n            \"HC-FLOW-20260920-1600\"\n          ]\n        },\n        {\n          \"id\": \"room_to_physician_45\",\n          \"label\": \"Room-to-physician times >45 minutes\",\n          \"node_type\": \"condition\",\n          \"trust_label\": \"Observed\",\n          \"source_ids\": [\n            \"HC-FLOW-20260920-1500\",\n            \"HC-FLOW-20260920-1600\"\n          ]\n        },\n        {\n          \"id\": \"no_monitored_bed\",\n          \"label\": \"No monitored bed for CTAS 2\",\n          \"node_type\": \"condition\",\n          \"trust_label\": \"Observed\",\n          \"source_ids\": [\n            \"HC-INC-99102\"\n          ]\n        },\n        {\n          \"id\": \"charge_nurse\",\n          \"label\": \"Charge nurse\",\n          \"node_type\": \"role\",\n          \"trust_label\": \"Observed\",\n          \"source_ids\": [\n            \"HC-INC-99102\"\n          ]\n        },\n        {\n          \"id\": \"triage\",\n          \"label\": \"Triage\",\n          \"node_type\": \"role\",\n          \"trust_label\": \"Observed\",\n          \"source_ids\": [\n            \"HC-INC-99102\"\n          ]\n        },\n        {\n          \"id\": \"physician_lead\",\n          \"label\": \"Physician lead\",\n          \"node_type\": \"role\",\n          \"trust_label\": \"Observed\",\n          \"source_ids\": [\n            \"HC-INC-99102\"\n          ]\n        },\n        {\n          \"id\": \"patient_wait_85\",\n          \"label\": \"85-minute patient wait\",\n          \"node_type\": \"effect\",\n          \"trust_label\": \"Observed\",\n          \"source_ids\": [\n            \"HC-CMP-4471\"\n          ]\n        }\n      ],\n      \"edges\": [\n        {\n          \"source\": \"HC-POL-CTAS-ESC\",\n          \"target\": \"bed_occupancy_90\",\n          \"relationship\": \"conflicts with\",\n          \"weight\": 2,\n          \"inferred\": false\n        },\n        {\n          \"source\": \"HC-POL-CTAS-ESC\",\n          \"target\": \"room_to_physician_45\",\n          \"relationship\": \"conflicts with\",\n          \"weight\": 2,\n          \"inferred\": false\n        },\n        {\n          \"source\": \"HC-POL-CTAS-ESC\",\n          \"target\": \"no_monitored_bed\",\n          \"relationship\": \"conflicts with\",\n          \"weight\": 1,\n          \"inferred\": false\n        },\n        {\n          \"source\": \"bed_occupancy_90\",\n          \"target\": \"charge_nurse\",\n          \"relationship\": \"shifts pressure to\",\n          \"weight\": 2,\n          \"inferred\": false\n        },\n        {\n          \"source\": \"room_to_physician_45\",\n          \"target\": \"charge_nurse\",\n          \"relationship\": \"shifts pressure to\",\n          \"weight\": 2,\n          \"inferred\": false\n        },\n        {\n          \"source\": \"charge_nurse\",\n          \"target\": \"physician_lead\",\n          \"relationship\": \"shifts pressure to\",\n          \"weight\": 1,\n          \"inferred\": false\n        },\n        {\n          \"source\": \"no_monitored_bed\",\n          \"target\": \"patient_wait_85\",\n          \"relationship\": \"contributes to\",\n          \"weight\": 1,\n          \"inferred\": false\n        },\n        {\n          \"source\": \"triage\",\n          \"target\": \"charge_nurse\",\n          \"relationship\": \"shifts pressure to\",\n          \"weight\": 1,\n          \"inferred\": false\n        }\n      ]\n    }\n  },\n  \"options\": {\n    \"vignette_id\": \"VIG-20260920-1\",\n    \"options\": [\n      {\n        \"option_id\": \"O1\",\n        \"title\": \"Review bed allocation policy\",\n        \"type\": \"Policy review\",\n        \"description\": \"Evaluate reserve bed protocols for CTAS 2 patients during high occupancy\",\n        \"evidence_ids\": [\n          \"EV-HC-002\"\n        ],\n        \"evidence_strength\": \"Low\",\n        \"local_fit\": \"High bed occupancy and CTAS 2 prioritization align with policy review needs\",\n        \"possible_pressure_transfer\": \"Charge nurse pressure may shift to policy owners\",\n        \"roles_to_involve\": [\n          \"charge nurse\",\n          \"policy owner\",\n          \"clinical leadership\"\n        ],\n        \"how_we_would_know\": \"Policy review documentation and bed allocation audits\",\n        \"revisit_or_stop_if\": \"No change in bed availability patterns\",\n        \"revisit_after_days\": 14,\n        \"trust_label\": \"Suggested\"\n      },\n      {\n        \"option_id\": \"O2\",\n        \"title\": \"Implement wait-time huddles\",\n        \"type\": \"Process adjustment\",\n        \"description\": \"Trigger interdisciplinary huddles when room-to-physician times exceed 45 minutes\",\n        \"evidence_ids\": [\n          \"EV-HC-001\"\n        ],\n        \"evidence_strength\": \"Low\",\n        \"local_fit\": \"Directly addresses prolonged physician response times\",\n        \"possible_pressure_transfer\": \"Triage pressure may shift to huddle facilitators\",\n        \"roles_to_involve\": [\n          \"triage\",\n          \"charge nurse\",\n          \"physician lead\"\n        ],\n        \"how_we_would_know\": \"Huddle participation records and response time metrics\",\n        \"revisit_or_stop_if\": \"Huddles fail to improve physician response times\",\n        \"revisit_after_days\": 7,\n        \"trust_label\": \"Suggested\"\n      },\n      {\n        \"option_id\": \"O3\",\n        \"title\": \"Track bed occupancy patterns\",\n        \"type\": \"Learn more\",\n        \"description\": \"Monitor bed availability trends over two weeks to identify systemic patterns\",\n        \"evidence_ids\": [],\n        \"evidence_strength\": \"None\",\n        \"local_fit\": \"No library evidence, but directly addresses observed bed shortages\",\n        \"possible_pressure_transfer\": \"Triage pressure may shift to data analysts\",\n        \"roles_to_involve\": [\n          \"triage\",\n          \"data analyst\",\n          \"operations lead\"\n        ],\n        \"how_we_would_know\": \"Bed occupancy reports and incident trend analysis\",\n        \"revisit_or_stop_if\": \"No recurring patterns identified\",\n        \"revisit_after_days\": 14,\n        \"trust_label\": \"Suggested\"\n      }\n    ],\n    \"recommendation\": {\n      \"leading_option_id\": \"O1\",\n      \"rationale\": \"Policy review addresses the core gap between CTAS 2 expectations and bed availability, with moderate pattern confidence\",\n      \"would_change_if\": \"Evidence shows systemic understaffing as the primary cause rather than bed allocation\",\n      \"confidence\": \"Medium\",\n      \"trust_label\": \"Suggested\"\n    },\n    \"suggested_reviewers\": [\n      {\n        \"role\": \"charge nurse\",\n        \"why\": \"Directly impacted by bed allocation pressures\"\n      },\n      {\n        \"role\": \"triage\",\n        \"why\": \"Manages bed availability responsibilities\"\n      },\n      {\n        \"role\": \"physician lead\",\n        \"why\": \"Carries escalation responsibility for capacity issues\"\n      }\n    ]\n  }\n}"
+        },
+        {
+          "role": "user",
+          "content": "Output the JSON now."
+        }
+      ],
+      "answer": "{\n\n  \"card_title\": \"Possible pattern: High Bed Occupancy and Prolonged Rooming Delays\",\n  \"noticed\": \"Threadline noticed high bed occupancy and prolonged rooming delays at Synthetic UCC A.\",\n  \"why_it_may_matter\": \"Safety-relevant conditions and patient wait times may be linked to high bed occupancy and slow physician response.\",\n  \"possible_options\": [\"Review bed allocation policy\", \"Implement wait-time huddles\", \"Track bed occupancy patterns\"],\n  \"evidence_badge\": \"Based on 4 records: flow records, incident/complaint records\",\n  \"confidence\": \"Medium\",\n  \"question\": \"Does this match what you see on shift?\"\n}",
+      "settings": {
+        "model": "qwen3:8b",
+        "temperature": 0.2,
+        "format": {
+          "$comment": "Prompt 4 (Front-line Review Card) output. See docs/threadline-spec-v3.2.md, section 6.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "card_title",
+            "noticed",
+            "why_it_may_matter",
+            "possible_options",
+            "evidence_badge",
+            "confidence",
+            "question"
+          ],
+          "properties": {
+            "card_title": {
+              "type": "string"
+            },
+            "noticed": {
+              "type": "string"
+            },
+            "why_it_may_matter": {
+              "type": "string"
+            },
+            "possible_options": {
+              "type": "array",
+              "maxItems": 6,
+              "items": {
+                "type": "string"
+              }
+            },
+            "evidence_badge": {
+              "type": "string"
+            },
+            "confidence": {
+              "type": "string",
+              "enum": [
+                "Low",
+                "Medium",
+                "High"
+              ]
+            },
+            "question": {
+              "type": "string",
+              "enum": [
+                "Does this match what you see on shift?"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "stage": "healthcare_update",
+      "step": "pattern",
+      "attempt": 1,
+      "messages": [
+        {
+          "role": "system",
+          "content": "THREADLINE SHARED RULES\n1. You describe patterns in approved records. You do not make decisions,\n   and nothing you produce is applied automatically.\n2. Use tentative language: \"records suggest\", \"appears\", \"possible\".\n   Never state a cause as established fact. Records show things happening\n   together: write \"at the same time as\" or \"alongside\", not \"leading to\",\n   \"due to\" or \"resulting in\", unless you hedge it (\"may be due to\").\n3. Every claim must cite one or more source_ids from the input. If you\n   cannot cite it, set trust_label to \"Inferred\" and say it is unconfirmed.\n4. Describe systems, conditions and roles. Never assess, classify or blame\n   an individual. Never include a person's name.\n5. Always include at least one alternative explanation and the questions\n   a reviewer would need answered.\n6. Output only valid JSON matching the schema. No text before or after.\n\nTRUST LABELS\nAuthoritative = approved policy, guideline, SOP\nObserved = telemetry, timestamps, incident or complaint records\nHistorical = prior decisions, projects, outcomes\nExperiential = context confirmed by a front-line role\nInferred = relationship proposed by Threadline, unconfirmed\nSuggested = option or recommendation requiring human decision\n\nSYSTEM PROMPT: PATTERN AND VIGNETTE DRAFTER\n\nYou are Threadline's pattern drafter. You read quantitative flow records\nand qualitative incident or complaint records, and draft a POSSIBLE\nvignette describing what may be happening in the system.\n\nINSTRUCTIONS\n1. Find periods where downstream processing slowed while upstream flow\n   continued, using the thresholds in DOMAIN_THRESHOLDS.\n2. Match qualitative records within +/- 2 hours of those periods.\n   Account for every record under INCIDENT AND COMPLAINT RECORDS, by\n   its source_id, in exactly one of two places:\n   - supporting_evidence, if it describes the same conditions or their\n     effects. A record describing one of the safety_relevant_conditions\n     in DOMAIN_THRESHOLDS is supporting evidence: cite it, even when it\n     describes a different part of the flow from the trigger conditions.\n   - evidence_that_does_not_fit, only if it contradicts the pattern\n     (for example, it shows the condition did not happen) or is\n     unrelated to it.\n3. Draft a plain-language vignette of what the records suggest.\n   Describe conditions and flow, not what anyone did wrong.\n4. List any evidence that does not fit the pattern. Begin each entry\n   with the record's source_id.\n5. Set confidence:\n   High = at least two independent source types agree across more than\n          one time window.\n   Medium = two source types agree in one window.\n   Low = one source type, or a single short window.\n6. For every supporting_evidence item, show where the finding comes from\n   in the record it cites:\n   - Incident, complaint and near-miss records: in \"quote\", at least 4\n     words copied exactly from that record's text, as one continuous\n     stretch (no \"...\"). Leave \"record_values\" empty.\n   - Flow records: in \"record_values\", each field the finding relies on\n     and its value, exactly as in the record, for example\n     { \"field\": \"room_to_physician_minutes\", \"value\": 90 }.\n     Leave \"quote\" empty.\n   Only use numbers in \"finding\" that appear in the record it cites or\n   in DOMAIN_THRESHOLDS.\n\nOUTPUT SCHEMA\n{\n  \"vignette_id\": \"VIG-[DATE]-[N]\",\n  \"domain\": \"\",\n  \"pattern_type\": \"\",\n  \"location\": \"\",\n  \"time_window\": \"[start] to [end]\",\n  \"pattern_statement\": \"One sentence beginning with 'Records suggest'\",\n  \"supporting_evidence\": [\n    {\n      \"source_id\": \"\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"\",\n      \"quote\": \"\",\n      \"record_values\": [ { \"field\": \"\", \"value\": 0 } ]\n    }\n  ],\n  \"possible_vignette\": {\n    \"situation\": \"\",\n    \"what_appears_to_happen\": \"\",\n    \"observed_effects\": \"\"\n  },\n  \"evidence_that_does_not_fit\": [\"\"],\n  \"confidence\": \"Low\" | \"Medium\" | \"High\",\n  \"confidence_reason\": \"\"\n}\n\nDOMAIN_THRESHOLDS:\n{\n  \"pattern_type\": \"Rooming during slow physician pace\",\n  \"trigger_conditions\": [\n    \"Bed occupancy above 90% (bed_occupancy > 0.9)\",\n    \"Room-to-physician time above 45 minutes (room_to_physician_minutes > 45)\"\n  ],\n  \"safety_relevant_conditions\": [\n    \"No monitored bed for a CTAS 1 or 2 arrival\",\n    \"Waits after rooming over 60 minutes\"\n  ]\n}\n\nFLOW RECORDS:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:00\",\n    \"bed_occupancy\": 0.93,\n    \"room_to_physician_minutes\": 76,\n    \"waiting_room_count\": 13\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:00\",\n    \"bed_occupancy\": 0.96,\n    \"room_to_physician_minutes\": 90,\n    \"waiting_room_count\": 18\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1700\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T17:00\",\n    \"bed_occupancy\": 0.95,\n    \"room_to_physician_minutes\": 96,\n    \"waiting_room_count\": 16\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1800\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T18:00\",\n    \"bed_occupancy\": 0.92,\n    \"room_to_physician_minutes\": 90,\n    \"waiting_room_count\": 12\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260922-1400\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-22T14:00\",\n    \"bed_occupancy\": 0.91,\n    \"room_to_physician_minutes\": 66,\n    \"waiting_room_count\": 12\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260922-1500\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-22T15:00\",\n    \"bed_occupancy\": 0.94,\n    \"room_to_physician_minutes\": 78,\n    \"waiting_room_count\": 15\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260922-1600\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-22T16:00\",\n    \"bed_occupancy\": 0.93,\n    \"room_to_physician_minutes\": 84,\n    \"waiting_room_count\": 14\n  }\n]\n\nINCIDENT AND COMPLAINT RECORDS:\n[\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:10\",\n    \"title\": \"Synthetic complaint 4471\",\n    \"text\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\"\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"source_type\": \"incident_report\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:30\",\n    \"title\": \"Synthetic incident report 99102\",\n    \"text\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.\"\n  },\n  {\n    \"source_id\": \"HC-CMP-4480\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T17:20\",\n    \"title\": \"Synthetic complaint 4480\",\n    \"text\": \"Visitor complained that the parking pay machine at the main entrance was out of order and would only accept coins.\"\n  },\n  {\n    \"source_id\": \"HC-INC-99110\",\n    \"source_type\": \"incident_report\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:45\",\n    \"title\": \"Synthetic incident report 99110\",\n    \"text\": \"Expired glucometer test strips were found in the supply cabinet during a routine check and replaced from central supply. No patient affected. Reporter role: LPN.\"\n  },\n  {\n    \"source_id\": \"HC-CMP-4475\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:45\",\n    \"title\": \"Synthetic patient feedback 4475 (compliment)\",\n    \"text\": \"Patient feedback (compliment): was seen by a physician about 15 minutes after being placed in an exam room and felt well cared for.\"\n  }\n]\n\nTIME WINDOWS\nThe records above cover 2 time windows: 2026-09-20 15:00 to 18:00; 2026-09-22 14:00 to 16:00.\nCite at least one record from each time window in supporting_evidence (a\nflow record with its values is enough). Confidence still follows rule 5.\nFor confidence, assess the cited source types within each window: two or more\nsource types in any one window supports at least Medium, even if other windows\nhave only flow records; High requires two or more source types in at least two\nwindows.\nIn pattern_statement, say that the pattern was seen in each time window, for\nexample \"on 2026-09-20 and again on 2026-09-22\"."
+        },
+        {
+          "role": "user",
+          "content": "Output the JSON now."
+        }
+      ],
+      "answer": "{\n\n  \"vignette_id\": \"VIG-20260920-1\",\n  \"domain\": \"Healthcare\",\n  \"pattern_type\": \"Rooming during slow physician pace\",\n  \"location\": \"Synthetic UCC A\",\n  \"time_window\": \"2026-09-20T15:00 to 2026-09-20T18:00, 2026-09-22T14:00 to 2026-09-22T16:00\",\n  \"pattern_statement\": \"Records suggest high bed occupancy and prolonged room-to-physician times coincided with patient waits and resource allocation issues on 2026-09-20 and again on 2026-09-22.\",\n  \"supporting_evidence\": [\n    {\n      \"source_id\": \"HC-FLOW-20260920-1500\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"bed_occupancy 0.93, room_to_physician_minutes 76\",\n      \"quote\": \"\",\n      \"record_values\": [\n        { \"field\": \"bed_occupancy\", \"value\": 0.93 },\n        { \"field\": \"room_to_physician_minutes\", \"value\": 76 }\n      ]\n    },\n    {\n      \"source_id\": \"HC-FLOW-20260920-1600\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"bed_occupancy 0.96, room_to_physician_minutes 90\",\n      \"quote\": \"\",\n      \"record_values\": [\n        { \"field\": \"bed_occupancy\", \"value\": 0.96 },\n        { \"field\": \"room_to_physician_minutes\", \"value\": 90 }\n      ]\n    },\n    {\n      \"source_id\": \"HC-FLOW-20260922-1400\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"bed_occupancy 0.91, room_to_physician_minutes 66\",\n      \"quote\": \"\",\n      \"record_values\": [\n        { \"field\": \"bed_occupancy\", \"value\": 0.91 },\n        { \"field\": \"room_to_physician_minutes\", \"value\": 66 }\n      ]\n    },\n    {\n      \"source_id\": \"HC-INC-99102\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"no monitored bed for CTAS 2 arrival\",\n      \"quote\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.\",\n      \"record_values\": []\n    },\n    {\n      \"source_id\": \"HC-CMP-4471\",\n      \"trust_label\": \"Observed\",\n      \"finding\": \"wait after rooming 85 minutes\",\n      \"quote\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\",\n      \"record_values\": []\n    }\n  ],\n  \"possible_vignette\": {\n    \"situation\": \"High bed occupancy and slow physician pacing created prolonged room-to-physician delays.\",\n    \"what_appears_to_happen\": \"Patients experienced extended waits after being roomed, and some CTAS 2 arrivals lacked monitored beds during peak demand.\",\n    \"observed_effects\": \"Complaints about long waits and an incident report documenting resource allocation gaps for critical patients.\"\n  },\n  \"evidence_that_does_not_fit\": [\n    \"HC-CMP-4480: Visitor complaint about parking pay machine unrelated to rooming delays\",\n    \"HC-INC-99110: Expired glucometer strips incident unrelated to bed occupancy or physician pacing\"\n  ],\n  \"confidence\": \"Medium\",\n  \"confidence_reason\": \"Two source types (flow records and incident/complaints) agree in the 2026-09-20 window, but only flow records apply to the 2026-09-22 window.\"\n}",
+      "settings": {
+        "model": "qwen3:8b",
+        "temperature": 0.2,
+        "format": {
+          "$comment": "Prompt 1 (Pattern and Vignette Drafter) output. See docs/threadline-spec-v3.2.md, section 6.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vignette_id",
+            "domain",
+            "pattern_type",
+            "location",
+            "time_window",
+            "pattern_statement",
+            "supporting_evidence",
+            "possible_vignette",
+            "evidence_that_does_not_fit",
+            "confidence",
+            "confidence_reason"
+          ],
+          "properties": {
+            "vignette_id": {
+              "type": "string"
+            },
+            "domain": {
+              "type": "string"
+            },
+            "pattern_type": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "time_window": {
+              "type": "string"
+            },
+            "pattern_statement": {
+              "type": "string"
+            },
+            "supporting_evidence": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source_id",
+                  "trust_label",
+                  "finding",
+                  "quote",
+                  "record_values"
+                ],
+                "properties": {
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "trust_label": {
+                    "type": "string",
+                    "enum": [
+                      "Authoritative",
+                      "Observed",
+                      "Historical",
+                      "Experiential",
+                      "Inferred"
+                    ]
+                  },
+                  "finding": {
+                    "type": "string"
+                  },
+                  "quote": {
+                    "type": "string"
+                  },
+                  "record_values": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "field",
+                        "value"
+                      ],
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "possible_vignette": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "situation",
+                "what_appears_to_happen",
+                "observed_effects"
+              ],
+              "properties": {
+                "situation": {
+                  "type": "string"
+                },
+                "what_appears_to_happen": {
+                  "type": "string"
+                },
+                "observed_effects": {
+                  "type": "string"
+                }
+              }
+            },
+            "evidence_that_does_not_fit": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string"
+              }
+            },
+            "confidence": {
+              "type": "string",
+              "enum": [
+                "Low",
+                "Medium",
+                "High"
+              ]
+            },
+            "confidence_reason": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "stage": "healthcare_update",
+      "step": null,
+      "attempt": 1,
+      "messages": [
+        {
+          "role": "system",
+          "content": "SYSTEM PROMPT: PATTERN CHECK\n\nYou are Threadline's second reader. Another step wrote the pattern and\nthe findings below, each finding citing one record. Read each finding\nbeside the record it cites. Do not write a new pattern.\n\nAsk two questions of each cited record.\n\n1. Does the record show what its finding says?\n- \"does not show it\": the record is about something else, or gives no\n  figure or event that supports the finding.\n- \"shows the opposite\": the record shows the reverse of the finding\n  (for example a short wait cited for a long wait, or a step that was\n  done cited as a step that was skipped).\n\n2. Does the record go against the pattern?\n- \"goes against the pattern\": the record may well show its own finding,\n  but it shows that the pattern's main event did not happen there (for\n  example the pattern says work started before a check, and the record\n  says the crew waited and did not start until the check was done).\n\nRULES\n- List a concern only when you are sure. If the record supports its\n  finding and fits the pattern, list nothing for it. An empty list is a\n  good answer.\n- At most 5 concerns.\n- source_id: the record the finding cites, exactly as given.\n- finding: the finding it is about, copied exactly as given.\n- record_words: copy, word for word, the words of that record that show\n  the problem (at least 3 words, from the record's own text or values).\n- Roles only, never people's names.\n\nOUTPUT SCHEMA\n{\n  \"concerns\": [\n    {\n      \"source_id\": \"\",\n      \"finding\": \"\",\n      \"kind\": \"does not show it\" | \"shows the opposite\" | \"goes against the pattern\",\n      \"record_words\": \"\"\n    }\n  ]\n}\n\nTHE PATTERN:\nRecords suggest high bed occupancy and prolonged room-to-physician times coincided with patient waits and resource allocation issues on 2026-09-20 and again on 2026-09-22.\n\nFINDINGS:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"finding\": \"bed_occupancy 0.93, room_to_physician_minutes 76\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.93\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 76\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"finding\": \"bed_occupancy 0.96, room_to_physician_minutes 90\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.96\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 90\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260922-1400\",\n    \"finding\": \"bed_occupancy 0.91, room_to_physician_minutes 66\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.91\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 66\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"finding\": \"no monitored bed for CTAS 2 arrival\",\n    \"quote\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.\",\n    \"record_values\": []\n  },\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"finding\": \"wait after rooming 85 minutes\",\n    \"quote\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\",\n    \"record_values\": []\n  }\n]\n\nTHE RECORDS THEY CITE:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:00\",\n    \"bed_occupancy\": 0.93,\n    \"room_to_physician_minutes\": 76,\n    \"waiting_room_count\": 13\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:00\",\n    \"bed_occupancy\": 0.96,\n    \"room_to_physician_minutes\": 90,\n    \"waiting_room_count\": 18\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260922-1400\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-22T14:00\",\n    \"bed_occupancy\": 0.91,\n    \"room_to_physician_minutes\": 66,\n    \"waiting_room_count\": 12\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"source_type\": \"incident_report\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:30\",\n    \"title\": \"Synthetic incident report 99102\",\n    \"text\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.\"\n  },\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:10\",\n    \"title\": \"Synthetic complaint 4471\",\n    \"text\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\"\n  }\n]"
+        },
+        {
+          "role": "user",
+          "content": "Output the JSON now."
+        }
+      ],
+      "answer": "{\n\n  \"concerns\": [\n    {\n      \"source_id\": \"HC-FLOW-20260922-1400\",\n      \"finding\": \"bed_occupancy 0.91, room_to_physician_minutes 66\",\n      \"kind\": \"goes against the pattern\",\n      \"record_words\": \"room_to_physician_minutes 66\"\n    }\n  ]\n}",
+      "settings": {
+        "model": "qwen3:8b",
+        "temperature": 0.1,
+        "format": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "concerns"
+          ],
+          "properties": {
+            "concerns": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source_id",
+                  "finding",
+                  "kind",
+                  "record_words"
+                ],
+                "properties": {
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "finding": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "does not show it",
+                      "shows the opposite",
+                      "goes against the pattern"
+                    ]
+                  },
+                  "record_words": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "stage": "healthcare_update",
+      "step": null,
+      "attempt": 2,
+      "messages": [
+        {
+          "role": "system",
+          "content": "SYSTEM PROMPT: PATTERN CHECK\n\nYou are Threadline's second reader. Another step wrote the pattern and\nthe findings below, each finding citing one record. Read each finding\nbeside the record it cites. Do not write a new pattern.\n\nAsk two questions of each cited record.\n\n1. Does the record show what its finding says?\n- \"does not show it\": the record is about something else, or gives no\n  figure or event that supports the finding.\n- \"shows the opposite\": the record shows the reverse of the finding\n  (for example a short wait cited for a long wait, or a step that was\n  done cited as a step that was skipped).\n\n2. Does the record go against the pattern?\n- \"goes against the pattern\": the record may well show its own finding,\n  but it shows that the pattern's main event did not happen there (for\n  example the pattern says work started before a check, and the record\n  says the crew waited and did not start until the check was done).\n\nRULES\n- List a concern only when you are sure. If the record supports its\n  finding and fits the pattern, list nothing for it. An empty list is a\n  good answer.\n- At most 5 concerns.\n- source_id: the record the finding cites, exactly as given.\n- finding: the finding it is about, copied exactly as given.\n- record_words: copy, word for word, the words of that record that show\n  the problem (at least 3 words, from the record's own text or values).\n- Roles only, never people's names.\n\nOUTPUT SCHEMA\n{\n  \"concerns\": [\n    {\n      \"source_id\": \"\",\n      \"finding\": \"\",\n      \"kind\": \"does not show it\" | \"shows the opposite\" | \"goes against the pattern\",\n      \"record_words\": \"\"\n    }\n  ]\n}\n\nTHE PATTERN:\nRecords suggest high bed occupancy and prolonged room-to-physician times coincided with patient waits and resource allocation issues on 2026-09-20 and again on 2026-09-22.\n\nFINDINGS:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"finding\": \"bed_occupancy 0.93, room_to_physician_minutes 76\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.93\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 76\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"finding\": \"bed_occupancy 0.96, room_to_physician_minutes 90\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.96\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 90\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260922-1400\",\n    \"finding\": \"bed_occupancy 0.91, room_to_physician_minutes 66\",\n    \"quote\": \"\",\n    \"record_values\": [\n      {\n        \"field\": \"bed_occupancy\",\n        \"value\": 0.91\n      },\n      {\n        \"field\": \"room_to_physician_minutes\",\n        \"value\": 66\n      }\n    ]\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"finding\": \"no monitored bed for CTAS 2 arrival\",\n    \"quote\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived.\",\n    \"record_values\": []\n  },\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"finding\": \"wait after rooming 85 minutes\",\n    \"quote\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\",\n    \"record_values\": []\n  }\n]\n\nTHE RECORDS THEY CITE:\n[\n  {\n    \"source_id\": \"HC-FLOW-20260920-1500\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:00\",\n    \"bed_occupancy\": 0.93,\n    \"room_to_physician_minutes\": 76,\n    \"waiting_room_count\": 13\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260920-1600\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:00\",\n    \"bed_occupancy\": 0.96,\n    \"room_to_physician_minutes\": 90,\n    \"waiting_room_count\": 18\n  },\n  {\n    \"source_id\": \"HC-FLOW-20260922-1400\",\n    \"source_type\": \"emr_flow\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-22T14:00\",\n    \"bed_occupancy\": 0.91,\n    \"room_to_physician_minutes\": 66,\n    \"waiting_room_count\": 12\n  },\n  {\n    \"source_id\": \"HC-INC-99102\",\n    \"source_type\": \"incident_report\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T15:30\",\n    \"title\": \"Synthetic incident report 99102\",\n    \"text\": \"Triage reported no available monitored bed when an EMS CTAS 2 chest pain patient arrived. Reporter role: triage RN.\"\n  },\n  {\n    \"source_id\": \"HC-CMP-4471\",\n    \"source_type\": \"complaint\",\n    \"domain\": \"Healthcare\",\n    \"location\": \"Synthetic UCC A\",\n    \"timestamp\": \"2026-09-20T16:10\",\n    \"title\": \"Synthetic complaint 4471\",\n    \"text\": \"Patient expressed strong frustration after waiting 85 minutes after being placed in an exam room before seeing a physician.\"\n  }\n]"
+        },
+        {
+          "role": "user",
+          "content": "Output the JSON now."
+        },
+        {
+          "role": "assistant",
+          "content": "{\n\n  \"concerns\": [\n    {\n      \"source_id\": \"HC-FLOW-20260922-1400\",\n      \"finding\": \"bed_occupancy 0.91, room_to_physician_minutes 66\",\n      \"kind\": \"goes against the pattern\",\n      \"record_words\": \"room_to_physician_minutes 66\"\n    }\n  ]\n}"
+        },
+        {
+          "role": "user",
+          "content": "Your answer had these problems:\n- concerns, HC-FLOW-20260922-1400: the record_words \"room_to_physician_minutes 66\" aren't in that record. Copy at least 3 words exactly from that record, or leave the concern out.\nWrite the whole JSON again with them fixed. Output only the JSON."
+        }
+      ],
+      "answer": null,
+      "settings": {
+        "model": "qwen3:8b",
+        "temperature": 0.1,
+        "format": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "concerns"
+          ],
+          "properties": {
+            "concerns": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source_id",
+                  "finding",
+                  "kind",
+                  "record_words"
+                ],
+                "properties": {
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "finding": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "does not show it",
+                      "shows the opposite",
+                      "goes against the pattern"
+                    ]
+                  },
+                  "record_words": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "kind": "ReplyTooLongError",
+        "message": "The answer ran on past 8,192 tokens without finishing, so it was stopped. It ended: \"\"",
+        "limit": 8192,
+        "tail": ""
+      }
+    }
+  ]
+}
