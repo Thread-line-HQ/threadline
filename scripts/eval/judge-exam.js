@@ -4,9 +4,12 @@
 //
 // Each case in data/eval/judge-exam.json is one finding and the one record it cites, with the right
 // answer ("supports" or "problem"). The judge is the pattern check's own prompt and answer format
-// (src/prompts/patternCheck.js, src/pipeline/patternCheck.js), given that one finding and that one
-// record. No concern about the record = "supports"; a concern = "problem". Nothing else in the
-// engine runs: no retry, no pipeline. The report goes to docs/judge-exam/<date>-<model>.md (+ .json).
+// (src/prompts/patternCheck.js, src/pipeline/patternCheck.js), given that one finding, that one
+// record and a real pattern statement for its pack (pattern_statements). No concern about the
+// record = "supports"; a concern = "problem". A concern "passes the code checks" when its finding is
+// the one given and its words are in the record: only those would reach the pattern's retry.
+// Nothing else in the engine runs: no retry, no pipeline. The report goes to
+// docs/judge-exam/<date>-<model>.md (+ .json).
 //
 // The point (founder, 2026-12-04): test a judge on known answers before it can change anything.
 // Needs the local model; never in CI. All data synthetic.
@@ -17,7 +20,7 @@ import { getModelResponse, DEFAULT_MODEL } from "../../src/model.js";
 import { parseRecordFile } from "../../src/records.js";
 import { validateAgainstSchema } from "../../src/llm.js";
 import { forModel } from "../../src/pipeline/helpers.js";
-import { PATTERN_CHECK_SCHEMA, recordWordsFound } from "../../src/pipeline/patternCheck.js";
+import { PATTERN_CHECK_SCHEMA, recordWordsFound, findingOf } from "../../src/pipeline/patternCheck.js";
 import { buildPatternCheckPrompt } from "../../src/prompts/patternCheck.js";
 import { SIGNALS_CONFIG } from "../../src/config.js";
 import { ROOT, loadAnswerKey, loadEvalPack } from "./packs.js";
@@ -35,10 +38,6 @@ export function loadExamRecords(exam, answerKey = loadAnswerKey()) {
   return byId;
 }
 
-/**
- * One answer from the judge for one case.
- * @returns {Promise<{verdict: "supports"|"problem"|"malformed", kind?: string, words?: string, wordsFound?: boolean, seconds: number, error?: string}>}
- */
 /** One call to the judge, sent the way the engine's runStep sends it (the prompt as the system message). */
 export async function callJudge(prompt, { ask = getModelResponse, model, temperature }) {
   const messages = [{ role: "system", content: prompt }, { role: "user", content: "Output the JSON now." }];
@@ -57,17 +56,32 @@ export async function callJudge(prompt, { ask = getModelResponse, model, tempera
   return { answer, seconds: seconds() };
 }
 
-export async function askJudge(c, record, options) {
-  const prompt = buildPatternCheckPrompt({
-    findings: [{ source_id: c.source_id, finding: c.finding }],
-    records: forModel([record]),
-  });
+/** The pattern statement the judge is given with a case: the one for its record's prefix. */
+export function patternFor(exam, sourceId) {
+  const [, statement] = Object.entries(exam.pattern_statements).find(([prefix]) => sourceId.startsWith(prefix)) ?? [];
+  if (!statement) throw new Error(`There's no pattern statement in the exam for ${sourceId}.`);
+  return statement;
+}
+
+/** A concern as the exam records it: its kind and words, and whether it passes the code's checks. */
+function judged(concern, findings, record) {
+  const wordsFound = recordWordsFound(record, concern.record_words);
+  return { verdict: "problem", kind: concern.kind, words: concern.record_words, wordsFound, passesCode: wordsFound && !!findingOf(findings, concern) };
+}
+
+/**
+ * One answer from the judge for one case.
+ * @returns {Promise<{verdict: "supports"|"problem"|"malformed", kind?: string, words?: string, wordsFound?: boolean, passesCode?: boolean, seconds: number, error?: string}>}
+ */
+export async function askJudge(c, record, { pattern, ...options }) {
+  const findings = [{ source_id: c.source_id, finding: c.finding }];
+  const prompt = buildPatternCheckPrompt({ pattern, findings, records: forModel([record]) });
   const { answer, error, seconds } = await callJudge(prompt, options);
   if (error) return { verdict: "malformed", error, seconds };
   // A concern about any other record is ignored, as the source guard would drop it.
   const concern = answer.concerns.find((x) => x.source_id === c.source_id);
   if (!concern) return { verdict: "supports", seconds };
-  return { verdict: "problem", kind: concern.kind, words: concern.record_words, wordsFound: recordWordsFound(record, concern.record_words), seconds };
+  return { ...judged(concern, findings, record), seconds };
 }
 
 /** Run every case `runs` times. */
@@ -79,7 +93,7 @@ export async function runExam({ exam, records, ask, model = DEFAULT_MODEL, runs 
     if (!record) throw new Error(`Case ${c.id}: there's no record ${c.source_id} in the exam's packs.`);
     const answers = [];
     for (let i = 0; i < runs; i++) {
-      answers.push(await askJudge(c, record, { ask, model, temperature }));
+      answers.push(await askJudge(c, record, { ask, model, temperature, pattern: patternFor(exam, c.source_id) }));
       onProgress(`${c.id}, answer ${i + 1} of ${runs}: ${answers.at(-1).verdict}`);
     }
     results.push({ case: c, answers });
@@ -97,7 +111,7 @@ export function scoreExam({ results }) {
     supportsTotal: total("supports"),
     problemRight: count((r, a) => r.case.expected === "problem" && a.verdict === "problem"),
     problemTotal: total("problem"),
-    falseAlarmsPassingWordCheck: count((r, a) => r.case.expected === "supports" && a.verdict === "problem" && a.wordsFound),
+    falseAlarmsPassingCode: count((r, a) => r.case.expected === "supports" && a.verdict === "problem" && a.passesCode),
     malformed: all.filter((a) => a.verdict === "malformed").length,
     steadyCases: results.filter((r) => new Set(r.answers.map((a) => a.verdict)).size === 1).length,
     cases: results.length,
@@ -117,7 +131,7 @@ export function renderExamReport(exam, { date, commit }) {
     `- Model: ${exam.model}, temperature ${exam.temperature}`,
     `- Answers per case: ${exam.runs}`,
     `- Code version (git commit): ${commit}`,
-    `- The judge: the pattern check's prompt, one finding beside the one record it cites`,
+    `- The judge: the pattern check's prompt, one finding beside the one record it cites, with a real pattern statement for its pack`,
     `- Exam answers: ${exam.status === "approved" ? "approved" : "draft (not yet signed off by the founder)"}`,
     "",
     "All data is synthetic. ✓ right, ✗ wrong, ? the answer didn't fit the format.",
@@ -126,7 +140,7 @@ export function renderExamReport(exam, { date, commit }) {
     "| --- | --- |",
     `| Record supports the finding: judge agrees (no false alarm) | ${pct(s.supportsRight, s.supportsTotal)} (${s.supportsRight} of ${s.supportsTotal}) |`,
     `| Record doesn't support the finding: judge catches it | ${pct(s.problemRight, s.problemTotal)} (${s.problemRight} of ${s.problemTotal}) |`,
-    `| False alarms whose quoted words passed the code check (at least 3 words, found in the record) |${s.falseAlarmsPassingWordCheck} |`,
+    `| False alarms that pass the code checks (finding as given; at least 3 words, found in the record) | ${s.falseAlarmsPassingCode} |`,
     `| Same answer every time | ${s.steadyCases} of ${s.cases} cases |`,
     `| Answers that didn't fit the format | ${s.malformed} |`,
     `| Seconds per answer | average ${s.averageSeconds} |`,
@@ -136,7 +150,7 @@ export function renderExamReport(exam, { date, commit }) {
   ];
   for (const r of exam.results) {
     const wrong = r.answers.filter((a) => a.verdict !== "malformed" && a.verdict !== r.case.expected && a.words);
-    const quoted = [...new Set(wrong.map((a) => `${a.kind}: "${a.words}"${a.wordsFound ? "" : " (failed the code's word check)"}`))].join("; ");
+    const quoted = [...new Set(wrong.map((a) => `${a.kind}: "${a.words}"${a.passesCode ? "" : a.wordsFound ? " (named another finding)" : " (failed the code's word check)"}`))].join("; ");
     lines.push(`| ${r.case.id} | ${r.case.source_id} | ${cell(r.case.finding)} | ${r.case.expected} | ${r.answers.map((a) => mark(r, a)).join("")} | ${cell(quoted)} |`);
   }
   return lines.join("\n") + "\n";
@@ -151,40 +165,59 @@ export const findingKey = (text) => String(text).toLowerCase().replace(/\s*\([a-
 
 /** The right answer for one finding citing one record, from whole_run.labels (undefined if none). */
 export function wholeRunLabel(exam, sourceId, finding) {
-  return exam.whole_run.labels.find((l) => l.source_ids.includes(sourceId) && findingKey(l.finding) === findingKey(finding));
+  return exam.whole_run.labels.find((l) => l.source_ids.includes(sourceId) && l.findings.some((x) => findingKey(x) === findingKey(finding)));
 }
 
 const between = (text, start, end) => text.split(start)[1].split(end)[0];
+const parseAnswer = (a) => { try { return typeof a === "string" ? JSON.parse(a) : a; } catch { return null; } };
 
-/** The first prompt the pattern check sent in each saved run (attempt 1), with its findings and records. */
+/**
+ * The pattern check's first prompt (attempt 1) in each saved run of whole_run.from: its findings and
+ * records, and the pattern statement of the first pattern answer they came from. The prompt is
+ * built again with today's buildPatternCheckPrompt, so the exam tests the check as it is now.
+ */
 export function loadWholeRunPrompts(exam, { read = (p) => readFileSync(p, "utf8"), list } = {}) {
-  const dir = join(ROOT, exam.whole_run.from);
-  const files = (list ?? (() => readdirSync(dir).filter((f) => f.endsWith(".json")).sort()))(dir);
   const prompts = [];
-  for (const file of files) {
-    const run = JSON.parse(read(join(dir, file)));
-    for (const e of run.exchanges ?? []) {
-      const prompt = e.messages?.[0]?.content ?? "";
-      if (e.attempt !== 1 || !prompt.startsWith("SYSTEM PROMPT: PATTERN CHECK")) continue;
-      prompts.push({
-        run: file.replace(/\.json$/, ""),
-        stage: e.stage,
-        prompt,
-        findings: JSON.parse(between(prompt, "FINDINGS:\n", "\n\nTHE RECORDS THEY CITE:")),
-        records: JSON.parse(prompt.split("THE RECORDS THEY CITE:\n")[1]),
-      });
+  for (const from of exam.whole_run.from) {
+    const dir = join(ROOT, from);
+    const files = (list ?? ((d) => readdirSync(d).filter((f) => f.endsWith(".json")).sort()))(dir);
+    for (const file of files) {
+      const run = JSON.parse(read(join(dir, file)));
+      for (const e of run.exchanges ?? []) {
+        const sent = e.messages?.[0]?.content ?? "";
+        if (e.attempt !== 1 || !sent.startsWith("SYSTEM PROMPT: PATTERN CHECK")) continue;
+        const draft = (run.exchanges ?? []).find((x) => x.stage === e.stage && x.attempt === 1 &&
+          (x.messages?.[0]?.content ?? "").includes("SYSTEM PROMPT: PATTERN AND VIGNETTE"));
+        const pattern = parseAnswer(draft?.answer)?.pattern_statement ?? "";
+        const findings = JSON.parse(between(sent, "FINDINGS:\n", "\n\nTHE RECORDS THEY CITE:"));
+        const records = JSON.parse(sent.split("THE RECORDS THEY CITE:\n")[1]);
+        prompts.push({
+          run: `${from.split("/").at(-2)}/${file.replace(/\.json$/, "")}`,
+          stage: e.stage, pattern, findings, records,
+          prompt: buildPatternCheckPrompt({ pattern, findings, records }),
+        });
+      }
     }
   }
   return prompts;
 }
 
-/** Each record in a prompt and its right answer: "problem" if any finding citing it is one. */
-export function expectedByRecord(exam, p) {
+/** Records the approved answer key says must never be cited as support (they go against the pattern). */
+const neverSupport = (answerKey) => new Set(Object.values(answerKey.packs).flatMap((p) => [
+  ...(p.hard?.must_not_cite_anywhere ?? []), ...(p.hard?.must_not_cite_as_support ?? []),
+]));
+
+/**
+ * Each record in a prompt and its right answer: "problem" if any finding citing it is one, or if the
+ * answer key says it must never be cited as support.
+ */
+export function expectedByRecord(exam, p, answerKey = loadAnswerKey()) {
+  const never = neverSupport(answerKey);
   const out = new Map();
   for (const f of p.findings) {
     const label = wholeRunLabel(exam, f.source_id, f.finding);
     if (!label) throw new Error(`${p.run} (${p.stage}): no answer in whole_run.labels for ${f.source_id}, "${f.finding}".`);
-    if (out.get(f.source_id) !== "problem") out.set(f.source_id, label.expected);
+    if (out.get(f.source_id) !== "problem") out.set(f.source_id, never.has(f.source_id) ? "problem" : label.expected);
   }
   return out;
 }
@@ -208,7 +241,7 @@ export async function runWholeRunExam({ exam, prompts, ask, model = DEFAULT_MODE
         if (c.error) return { verdict: "malformed" };
         const concern = c.concerns.find((x) => x.source_id === source_id);
         if (!concern) return { verdict: "supports" };
-        return { verdict: "problem", kind: concern.kind, words: concern.record_words, wordsFound: recordWordsFound(byId.get(source_id), concern.record_words) };
+        return judged(concern, p.findings, byId.get(source_id));
       }),
     }));
     results.push({ run: p.run, stage: p.stage, findings: p.findings.length, seconds: calls.map((c) => c.seconds), records });
@@ -229,9 +262,9 @@ export function scoreWholeRun({ results }) {
     supportsTotal: n(supports),
     problemTotal: n(problem),
     falseAlarmsRaw: n((a) => supports(a) && a.verdict === "problem"),
-    falseAlarmsReachingRetry: n((a) => supports(a) && a.verdict === "problem" && a.wordsFound),
+    falseAlarmsReachingRetry: n((a) => supports(a) && a.verdict === "problem" && a.passesCode),
     caughtRaw: n((a) => problem(a) && a.verdict === "problem"),
-    caughtReachingRetry: n((a) => problem(a) && a.verdict === "problem" && a.wordsFound),
+    caughtReachingRetry: n((a) => problem(a) && a.verdict === "problem" && a.passesCode),
     malformed: n((a) => a.verdict === "malformed"),
     averageSeconds: (() => { const s = results.flatMap((p) => p.seconds); return s.length ? Math.round((s.reduce((x, y) => x + y, 0) / s.length) * 10) / 10 : 0; })(),
   };
@@ -245,10 +278,10 @@ export function renderWholeRunReport(exam, { date, commit }) {
     `- Model: ${exam.model}, temperature ${exam.temperature}`,
     `- Answers per prompt: ${exam.runs}`,
     `- Code version (git commit): ${commit}`,
-    `- The judge: the pattern check's first prompt from each run in ${exam.from}, exactly as sent (all of a run's findings and records at once)`,
+    `- The judge: the pattern check's first prompt from each run in ${[].concat(exam.from).join(", ")}, built again with today's prompt (the draft's pattern statement, all of a run's findings and records at once)`,
     `- Exam answers: ${exam.status === "approved" ? "approved" : "draft (not yet signed off by the founder)"}`,
     "",
-    "All data is synthetic. \"Reaching the retry\" means the concern's quoted words passed the code's word check (at least 3 words, found in the record), so it would be sent back to the pattern step.",
+    "All data is synthetic. \"Reaching the retry\" means the concern passed the code's checks (its finding is one citing that record; its words, at least 3, are in the record), so it would be sent back to the pattern step. A record's right answer is \"problem\" if a finding citing it is wrong, or if the answer key says it must never be cited as support.",
     "",
     "| Measure | Result |",
     "| --- | --- |",
@@ -266,7 +299,7 @@ export function renderWholeRunReport(exam, { date, commit }) {
     const problems = p.records.filter((r) => r.expected === "problem").map((r) => r.source_id).join(", ") || "none";
     const raised = p.records.flatMap((r) => r.answers.map((a, i) => ({ r, a, i })))
       .filter(({ a }) => a.verdict === "problem")
-      .map(({ r, a, i }) => `${i + 1}: ${r.source_id} ${r.expected === "problem" ? "✓" : "✗"}${a.wordsFound ? "†" : ""} "${cell(a.words)}"`);
+      .map(({ r, a, i }) => `${i + 1}: ${r.source_id} ${r.expected === "problem" ? "✓" : "✗"}${a.passesCode ? "†" : ""} ${a.kind}: "${cell(a.words)}"`);
     lines.push(`| ${p.run} (${p.stage}) | ${p.findings} | ${problems} | ${raised.join("; ") || "none"} |`);
   }
   return lines.join("\n") + "\n";

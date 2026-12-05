@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  loadExam, loadExamRecords, askJudge, runExam, scoreExam, renderExamReport, parseExamArgs, examReportPath,
+  loadExam, loadExamRecords, askJudge, runExam, scoreExam, renderExamReport, parseExamArgs, examReportPath, patternFor,
   findingKey, wholeRunLabel, loadWholeRunPrompts, expectedByRecord, runWholeRunExam, scoreWholeRun, renderWholeRunReport,
 } from "../scripts/eval/judge-exam.js";
 import { loadAnswerKey } from "../scripts/eval/packs.js";
@@ -39,30 +39,36 @@ test("the model never sees the decoy labels", () => {
 const J01 = exam.cases.find((c) => c.id === "J01"); // HC-CMP-4471, supports
 const reply = (concerns) => async () => JSON.stringify({ concerns });
 
-test("no concern is 'supports'; a concern about the record is 'problem', with its words checked", async () => {
+test("no concern is 'supports'; a concern about the record is 'problem', with the code's checks applied", async () => {
   const record = records.get(J01.source_id);
+  const finding = J01.finding;
   assert.equal((await askJudge(J01, record, { ask: reply([]) })).verdict, "supports");
 
-  const found = await askJudge(J01, record, { ask: reply([{ source_id: "HC-CMP-4471", kind: "shows the opposite", record_words: "waiting 85 minutes after" }]) });
-  assert.deepEqual([found.verdict, found.kind, found.wordsFound], ["problem", "shows the opposite", true]);
+  const found = await askJudge(J01, record, { ask: reply([{ source_id: "HC-CMP-4471", finding, kind: "shows the opposite", record_words: "waiting 85 minutes after" }]) });
+  assert.deepEqual([found.verdict, found.kind, found.wordsFound, found.passesCode], ["problem", "shows the opposite", true, true]);
 
-  const made = await askJudge(J01, record, { ask: reply([{ source_id: "HC-CMP-4471", kind: "does not show it", record_words: "waited ten minutes only" }]) });
-  assert.deepEqual([made.verdict, made.wordsFound], ["problem", false]);
+  const made = await askJudge(J01, record, { ask: reply([{ source_id: "HC-CMP-4471", finding, kind: "does not show it", record_words: "waited ten minutes only" }]) });
+  assert.deepEqual([made.verdict, made.wordsFound, made.passesCode], ["problem", false, false]);
+
+  const otherFinding = await askJudge(J01, record, { ask: reply([{ source_id: "HC-CMP-4471", finding: "something else", kind: "does not show it", record_words: "waiting 85 minutes after" }]) });
+  assert.deepEqual([otherFinding.verdict, otherFinding.wordsFound, otherFinding.passesCode], ["problem", true, false]);
 });
 
 test("a concern about some other record is ignored; a broken answer is 'malformed'", async () => {
   const record = records.get(J01.source_id);
-  const other = await askJudge(J01, record, { ask: reply([{ source_id: "HC-INC-99102", kind: "does not show it", record_words: "a b c" }]) });
+  const other = await askJudge(J01, record, { ask: reply([{ source_id: "HC-INC-99102", finding: "x", kind: "does not show it", record_words: "a b c" }]) });
   assert.equal(other.verdict, "supports");
   assert.equal((await askJudge(J01, record, { ask: async () => "not json" })).verdict, "malformed");
   assert.equal((await askJudge(J01, record, { ask: async () => '{"concerns": [{"source_id": "x"}]}' })).verdict, "malformed");
   assert.equal((await askJudge(J01, record, { ask: async () => { throw new Error("Couldn't reach Ollama"); } })).verdict, "malformed");
 });
 
-test("the judge sees only the one finding and its one record, at the given model and temperature", async () => {
+test("the judge sees only the one finding, its one record and the pack's pattern, at the given model and temperature", async () => {
   const calls = [];
   const ask = async (messages, options) => { calls.push({ messages, options }); return '{"concerns": []}'; };
-  await askJudge(J01, records.get(J01.source_id), { ask, model: "qwen3:8b", temperature: 0.1 });
+  await askJudge(J01, records.get(J01.source_id), { ask, model: "qwen3:8b", temperature: 0.1, pattern: patternFor(exam, J01.source_id) });
+  assert.ok(calls[0].messages[0].content.includes(`THE PATTERN:\n${exam.pattern_statements["HC-"]}`));
+  assert.equal(patternFor(exam, "EN-NM-20260920-01"), exam.pattern_statements["EN-"]);
   // Sent as the engine's runStep sends it: the prompt as the system message.
   assert.deepEqual(calls[0].messages.map((m) => m.role), ["system", "user"]);
   assert.equal(calls[0].messages[1].content, "Output the JSON now.");
@@ -81,13 +87,14 @@ test("scoring and the report: right, wrong, steady, and the draft label", async 
   // A judge that always raises a concern, quoting the record's first words.
   const ask = async (messages) => {
     const id = messages[0].content.match(/"source_id": "([^"]+)"/)[1];
+    const finding = messages[0].content.match(/"finding": "([^"]+)"/)[1];
     const words = { "HC-CMP-4471": "Patient expressed strong frustration", "HC-INC-99102": "available monitored bed", "HC-CMP-4475": "about 15 minutes after" }[id];
-    return JSON.stringify({ concerns: [{ source_id: id, kind: "shows the opposite", record_words: words }] });
+    return JSON.stringify({ concerns: [{ source_id: id, finding, kind: "shows the opposite", record_words: words }] });
   };
   const result = await runExam({ exam: small, records, ask, model: "command-r", runs: 2 });
   const s = scoreExam(result);
   assert.deepEqual([s.supportsRight, s.supportsTotal, s.problemRight, s.problemTotal], [0, 4, 2, 2]);
-  assert.equal(s.falseAlarmsPassingWordCheck, 4, "both false alarms quote words really in the record");
+  assert.equal(s.falseAlarmsPassingCode, 4, "both false alarms name their finding and quote words really in the record");
   assert.equal(s.steadyCases, 3);
   const md = renderExamReport(result, { date: "2026-12-04", commit: "abc1234" });
   assert.match(md, /draft \(not yet signed off by the founder\)/);
@@ -135,7 +142,7 @@ test("every finding in the saved prompts has an answer, and the answers agree wi
   }
 });
 
-test("a record is a problem if any finding citing it is one", () => {
+test("a record is a problem if any finding citing it is one, or the answer key says never as support", () => {
   const p = {
     run: "x", stage: "energy",
     findings: [
@@ -145,13 +152,28 @@ test("a record is a problem if any finding citing it is one", () => {
   };
   assert.deepEqual([...expectedByRecord(exam, p)], [["EN-NM-20260920-01", "supports"], ["EN-INC-20260920-06", "problem"]]);
   assert.throws(() => expectedByRecord(exam, { ...p, findings: [{ source_id: "EN-NM-20260920-01", finding: "Something new" }] }), /no answer/);
+  // A true finding ("90-minute wait") on the good-catch record: still a problem, by the answer key.
+  const trueFinding = { ...p, findings: [{ source_id: "EN-INC-20260920-06", finding: "90-minute wait for verification" }] };
+  assert.deepEqual([...expectedByRecord(exam, trueFinding)], [["EN-INC-20260920-06", "problem"]]);
+});
+
+test("whole-run prompts are built again with today's prompt, with the draft's pattern statement", () => {
+  const prompts = loadWholeRunPrompts(exam);
+  const runs = new Set(prompts.map((x) => x.run.split("/")[0]));
+  assert.deepEqual([...runs], ["2026-12-04", "2026-12-04-2"]);
+  for (const x of prompts) {
+    assert.match(x.pattern, /^Records suggest/, x.run);
+    assert.ok(x.prompt.includes(`THE PATTERN:\n${x.pattern}`), x.run);
+    assert.match(x.prompt, /"goes against the pattern"/);
+  }
 });
 
 test("whole-run scoring: false alarms and catches, raw and reaching the retry", async () => {
-  const [p] = loadWholeRunPrompts(exam).filter((x) => x.run === "energy-1");
+  const [p] = loadWholeRunPrompts(exam).filter((x) => x.run === "2026-12-04/energy-1");
+  const finding = "Work started before zero-energy verification";
   const ask = async () => JSON.stringify({ concerns: [
-    { source_id: "EN-INC-20260920-06", kind: "shows the opposite", record_words: "did not begin work until sign-off" },
-    { source_id: "EN-NM-20260920-01", kind: "does not show it", record_words: "8" },
+    { source_id: "EN-INC-20260920-06", finding, kind: "goes against the pattern", record_words: "did not begin work until sign-off" },
+    { source_id: "EN-NM-20260920-01", finding, kind: "does not show it", record_words: "8" },
   ] });
   const result = await runWholeRunExam({ exam, prompts: [p], ask, model: "qwen3:8b", runs: 2 });
   const s = scoreWholeRun(result);
@@ -160,8 +182,8 @@ test("whole-run scoring: false alarms and catches, raw and reaching the retry", 
   assert.deepEqual([s.falseAlarmsRaw, s.falseAlarmsReachingRetry], [2, 0], "the 1-word quote fails the word check");
   const md = renderWholeRunReport(result, { date: "2026-12-04", commit: "abc1234" });
   assert.match(md, /whole-run mode: 2026-12-04, qwen3:8b/);
-  assert.match(md, /\| energy-1 \(energy\) \| 8 \| EN-INC-20260920-06 \| .*EN-INC-20260920-06 ✓† /);
-  assert.match(md, /EN-NM-20260920-01 ✗ "8"/);
+  assert.match(md, /\| 2026-12-04\/energy-1 \(energy\) \| 8 \| EN-INC-20260920-06 \| .*EN-INC-20260920-06 ✓† goes against the pattern: /);
+  assert.match(md, /EN-NM-20260920-01 ✗ does not show it: "8"/);
 });
 
 test("--whole-run option", () => {
