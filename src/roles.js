@@ -2,7 +2,8 @@
 //
 // A role is a name ("Charge nurse") and exactly one permission kind:
 //   manager     sends Threads for validation, decides, asks for information, sets aside,
-//               reviews outcomes, reopens
+//               reviews outcomes, reopens, and adds, changes or removes the triggers Signals
+//               watches ("Watch in Signals", founder 2026-12-05; the check is in threads.js)
 //   front-line  confirms or rejects a pattern, adds context
 // (Both kinds can add and undo corrections.) The code checks the kind, never the role's name.
 //
@@ -19,7 +20,7 @@ import { peoplesNamesIn } from "./names.js";
 
 export const PERMISSION_KINDS = ["manager", "front-line"];
 export const PERMISSION_HELP = {
-  manager: "Sends Threads for front-line validation, decides, asks for more information, sets aside, reviews outcomes and reopens.",
+  manager: "Sends Threads for front-line validation, decides, asks for more information, sets aside, reviews outcomes and reopens. Adds, changes or removes what Signals watches.",
   "front-line": "Confirms a pattern or says it doesn't match, and adds context.",
 };
 export const DEFAULT_ROLES = [

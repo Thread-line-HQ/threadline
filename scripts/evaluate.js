@@ -1,7 +1,7 @@
 // evaluate.js — the Signals scorecard.
 //
 //   npm run eval                          both packs, 3 runs each, the model in src/config.js
-//   npm run eval -- --pack healthcare     one pack (healthcare | energy | all)
+//   npm run eval -- --pack healthcare     one pack (healthcare | energy | imported | all; all is healthcare and energy)
 //   npm run eval -- --runs 1              a quick check
 //   npm run eval -- --model qwen3:8b      try another Ollama model
 //   npm run eval -- --by-reference        numbers by reference on (src/config.js numbersByReference)
@@ -24,14 +24,20 @@ import { pathToFileURL } from "node:url";
 import { checkForSignals } from "../src/monitor.js";
 import { getModelResponse } from "../src/model.js";
 import { SIGNALS_CONFIG } from "../src/config.js";
-import { ROOT, loadAnswerKey, loadEvalPack, loadRules, loadEvidenceLibrary, loadSchemas } from "./eval/packs.js";
+import { ROOT, loadAnswerKey, loadEvalPack, loadRules, loadEvidenceLibrary, loadSchemas, rulesForEvalPack } from "./eval/packs.js";
 import { memoryIo } from "./eval/memoryIo.js";
 import { exchangeRecorder } from "./eval/exchanges.js";
 import { scoreRun, consistency } from "./eval/score.js";
 import { renderScorecard } from "./eval/report.js";
 
 export const OLLAMA_MESSAGE = "Couldn't reach Ollama. Is it running? (Try opening the Ollama app.)";
-const STAGES = { healthcare: ["healthcare", "healthcare_update"], energy: ["energy"] };
+// "imported": a spreadsheet brought in as "Watch in Signals" does, with a customer-style trigger
+// (founder's decision 3, 2026-12-05; scripts/eval/packs.js importedSheet).
+const STAGES = { healthcare: ["healthcare", "healthcare_update"], energy: ["energy"], imported: ["imported"] };
+// What "all" runs. The imported pack runs with --pack imported: the saved tests pin "all" as the
+// healthcare and energy packs (tests/codeReviewCardEval.test.js), so adding it there is the
+// founder's decision.
+const ALL = ["healthcare", "energy"];
 
 async function defaultCheckOllama() {
   const res = await fetch("http://localhost:11434/api/tags");
@@ -80,8 +86,8 @@ export async function runEvaluation({
   const config = { ...SIGNALS_CONFIG, model: model ?? SIGNALS_CONFIG.model,
     numbersByReference: byReference ?? SIGNALS_CONFIG.numbersByReference,
     codeReviewCard: codeReviewCard ?? SIGNALS_CONFIG.codeReviewCard };
-  const packNames = packs.includes("all") ? Object.keys(STAGES) : packs;
-  for (const p of packNames) if (!STAGES[p]) throw new Error(`Unknown pack "${p}". Use healthcare, energy or all.`);
+  const packNames = packs.includes("all") ? ALL : packs;
+  for (const p of packNames) if (!STAGES[p]) throw new Error(`Unknown pack "${p}". Use healthcare, energy, imported or all.`);
   const date = localDate(now);
   const dir = outDir ?? freshFolder(baseDir, date);
   mkdirSync(join(dir, "runs"), { recursive: true });
@@ -104,7 +110,7 @@ export async function runEvaluation({
           onProgress(`${pack}, run ${n} of ${runs}: ${stage}`);
           mem.put(loadEvalPack(stage, answerKey).files);
           try {
-            const summary = await checkForSignals({ ...base, config, io: mem.io, ask: recorder.wrap(ask ?? getModelResponse, stage),
+            const summary = await checkForSignals({ ...base, rules: rulesForEvalPack(stage, answerKey, base.rules), config, io: mem.io, ask: recorder.wrap(ask ?? getModelResponse, stage),
               onProgress: (m) => onProgress(`  ${m}`) });
             if (summary.errors.length) error = summary.errors.join("; ");
             failedSteps = summary.failedSteps ?? [];
@@ -154,7 +160,7 @@ export function parseArgs(argv) {
     else if (flag === "--by-reference") args.byReference = true;
     else if (flag === "--code-review-card") args.codeReviewCard = true;
     else if (flag === "--no-code-review-card") args.codeReviewCard = false;
-    else throw new Error(`Unknown option "${flag}". Options: --pack healthcare|energy|all, --runs <n>, --model <id>, --by-reference, --code-review-card, --no-code-review-card`);
+    else throw new Error(`Unknown option "${flag}". Options: --pack healthcare|energy|imported|all, --runs <n>, --model <id>, --by-reference, --code-review-card, --no-code-review-card`);
   }
   if (!Number.isInteger(args.runs) || args.runs < 1) throw new Error("--runs needs a whole number of 1 or more.");
   return args;

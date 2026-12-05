@@ -5,7 +5,7 @@ import * as storage from "../storage.js";
 import { documentsIn } from "../storage.js";
 import { splitIntoPassages } from "../passages.js";
 import {
-  showSignalThread, setTraces, relatedThreads as relatedSignalThreads, signalsRole, addTraceFinding,
+  showSignalThread, setTraces, relatedThreads as relatedSignalThreads, signalsRole, addTraceFinding, threadsWatching,
 } from "../signals-ui.js";
 import { recordFileAsText } from "../records.js";
 import { chatState, docs } from "./state.js";
@@ -49,7 +49,9 @@ export function renderFromSignal() {
   box.innerHTML = "";
   const from = chatState.conversation.from_signal;
   const related = from ? [] : relatedSignalThreads(documentsIn(chatState.conversation).map((d) => d.name));
-  box.hidden = !from && related.length === 0;
+  // Triggers added from this conversation ("Watch in Signals"), and the Threads each has produced.
+  const watching = (chatState.conversation.watching ?? []).map((w) => threadsWatching(w.domain, w.trigger_id)).filter((w) => w.trigger && !w.trigger.removed);
+  box.hidden = !from && related.length === 0 && watching.length === 0;
   const link = (id, words) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -61,6 +63,19 @@ export function renderFromSignal() {
     };
     return b;
   };
+  for (const { trigger, threads } of watching) {
+    box.append(textSpan(`Watching in Signals: ${trigger.pattern_type} · ${threads.length ? `${threads.length} ${threads.length === 1 ? "Thread" : "Threads"}` : "no Threads yet"}`, ""));
+    for (const t of threads.slice(0, 3)) box.append(link(t.id, `${t.title} ›`));
+    if (!threads.length) {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "text-button";
+      open.textContent = "Open Signals ›";
+      open.onclick = () => setPlace("signals");
+      box.append(open);
+    }
+    box.append(textSpan("", "from-signal-break"));
+  }
   if (!from) {
     if (related.length) {
       box.append(textSpan(`These records are also behind ${related.length === 1 ? "a Signals Thread" : `${related.length} Signals Threads`} (matched by file name):`, ""));

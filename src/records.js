@@ -30,6 +30,7 @@ export const SOURCE_TYPE_NAMES = {
   complaint: "complaint",
   near_miss: "near-miss report",
   policy: "policy",
+  // Customer triggers add their own record kinds here at load (withCustomerTriggers).
 };
 
 // ---------- Reading files ----------
@@ -154,6 +155,74 @@ export function findTriggeredWindows(records, rules) {
     }
   }
   return windows;
+}
+
+// ---------- Triggers the customer added ("Watch in Signals") ----------
+// docs/specs/2026-12-05-chat-to-signals.md. The shipped triggers come from the packaged
+// domain_rules.json and are replaced on every start (mergePackagedRules, src/storage.js); the
+// customer's own are kept in each domain's user_triggers, which that merge leaves alone. At load
+// they're added to the domain's triggers, so everything that reads triggers (this file's
+// findTriggeredWindows, the pipeline, the numbers check) treats them alike. They're marked
+// added_by_customer, and saving strips them out of triggers again (withoutCustomerTriggers).
+
+export const isCustomerTrigger = (t) => t?.added_by_customer === true;
+const TRIGGER_OPS = new Set([">", ">=", "<", "<="]);
+export const MAX_TRIGGER_NAME = 80;
+
+/**
+ * Add each domain's customer triggers (not removed) to its triggers, after the shipped ones, in
+ * place. Running it again changes nothing. Also names their record kinds for the screens.
+ * @returns {object} The same rules.
+ */
+export function withCustomerTriggers(rules) {
+  for (const pack of Object.values(rules ?? {})) {
+    if (!pack || typeof pack !== "object") continue;
+    const own = (pack.user_triggers ?? []).filter((t) => !t.removed);
+    for (const t of own) {
+      t.added_by_customer = true;
+      if (t.source_name) SOURCE_TYPE_NAMES[t.source_type] ??= t.source_name;
+    }
+    const shipped = (pack.triggers ?? []).filter((t) => !isCustomerTrigger(t));
+    if (own.length || pack.triggers) pack.triggers = [...shipped, ...own];
+  }
+  return rules;
+}
+
+/** A copy of the rules to save: triggers hold only the shipped ones (user_triggers keeps the rest). */
+export function withoutCustomerTriggers(rules) {
+  const copy = structuredClone(rules ?? {});
+  for (const pack of Object.values(copy)) {
+    if (pack && Array.isArray(pack.triggers)) pack.triggers = pack.triggers.filter((t) => !isCustomerTrigger(t));
+  }
+  return copy;
+}
+
+/**
+ * What's wrong with a trigger the customer is adding or changing, in words; empty if nothing.
+ * One condition, on a number, with a name no other trigger in the domain uses.
+ */
+export function triggerProblems(trigger, pack) {
+  const problems = [];
+  const name = String(trigger?.pattern_type ?? "").trim();
+  if (!name) problems.push("Give the pattern a name.");
+  else if (name.length > MAX_TRIGGER_NAME) problems.push(`Keep the name under ${MAX_TRIGGER_NAME} characters.`);
+  const clash = (pack?.triggers ?? []).concat(pack?.user_triggers ?? [])
+    .some((t) => t !== trigger && (trigger?.id === undefined || t.id !== trigger.id) && !t.removed &&String(t.pattern_type).trim().toLowerCase() === name.toLowerCase());
+  if (name && clash) problems.push(`"${name}" is already the name of a trigger here. Choose another name.`);
+  if (!trigger?.source_type) problems.push("The trigger needs the kind of records it watches.");
+  const [c, ...more] = trigger?.all ?? [];
+  if (!c || more.length) problems.push("A trigger you add has one condition.");
+  else {
+    if (!c.metric) problems.push("Choose the number column to watch.");
+    if (!TRIGGER_OPS.has(c.op)) problems.push("Choose above or below.");
+    if (typeof c.value !== "number" || !Number.isFinite(c.value)) problems.push("The value must be a number.");
+  }
+  return problems;
+}
+
+/** The customer trigger behind a pattern in a domain (by its name, or a name it had), or null. */
+export function customerTriggerFor(rules, domain, patternType) {
+  return (rules?.[domain]?.user_triggers ?? []).find((t) => t.pattern_type === patternType || (t.earlier_names ?? []).includes(patternType)) ?? null;
 }
 
 /** Incident, complaint and near-miss records at the same location within ±2 hours of a window. */

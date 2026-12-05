@@ -15,11 +15,32 @@ export function setTraces(list) {
   sigState.traces = list ?? [];
 }
 const baseName = (name) => String(name).toLowerCase().replace(/\.[a-z0-9]+$/, "");
+// The trigger a customer added from a conversation ("Watch in Signals") that this Thread's
+// pattern comes from, read from the house rules (user_triggers), or null. Matched by name, or a
+// name it had before it was renamed.
+const namesOf = (t) => [t.pattern_type, ...(t.earlier_names ?? [])];
+function watchOf(thread) {
+  return (sigState.rules?.[thread.domain]?.user_triggers ?? []).find((t) => namesOf(t).includes(thread.pattern_type)) ?? null;
+}
 function tracesOf(thread) {
   const mine = new Set((thread.files ?? []).map(baseName));
+  const watchedFrom = watchOf(thread)?.from_conversation?.id ?? null;
   const started = sigState.traces.filter((c) => c.fromThread === thread.id);
-  const related = sigState.traces.filter((c) => c.fromThread !== thread.id && (c.files ?? []).some((f) => mine.has(baseName(f))));
-  return { started, related };
+  const watched = sigState.traces.filter((c) => c.id === watchedFrom && c.fromThread !== thread.id);
+  const related = sigState.traces.filter((c) => c.fromThread !== thread.id && c.id !== watchedFrom && (c.files ?? []).some((f) => mine.has(baseName(f))));
+  return { started, watched, related };
+}
+/**
+ * For Trace: the Threads a trigger added from a conversation has produced, newest first.
+ * @returns {Array<{id, title, status}>}
+ */
+export function threadsWatching(domain, triggerId) {
+  const trigger = (sigState.rules?.[domain]?.user_triggers ?? []).find((t) => t.id === triggerId);
+  if (!trigger) return { trigger: null, threads: [] };
+  const names = namesOf(trigger);
+  const threads = sigState.threads.filter((t) => t.domain === domain && names.includes(t.pattern_type))
+    .map((t) => ({ id: t.id, title: `${t.pattern_type} (${t.location})`, status: t.status }));
+  return { trigger, threads };
 }
 /** For Trace: the Signals Threads whose record files a conversation also uses (a suggestion). */
 export function relatedThreads(files) {
@@ -59,8 +80,8 @@ export function tracedTag(thread) {
 // On the Thread page, at the end of "Is it real?": the conversations about this Thread, ones
 // using the same records, and the way to start one.
 export function traceSection(thread) {
-  const { started, related } = tracesOf(thread);
-  if (!sigState.discussInThread && !started.length && !related.length) return null;
+  const { started, watched, related } = tracesOf(thread);
+  if (!sigState.discussInThread && !started.length && !watched.length && !related.length) return null;
   const row = (c, why) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -72,12 +93,18 @@ export function traceSection(thread) {
     return b;
   };
   const parts = [];
+  if (watched.length) {
+    const watch = watchOf(thread);
+    const by = watch.history?.[0]?.by;
+    parts.push(text("div", "card-label", `Watched since a conversation: "${watch.pattern_type}" was added from its records${by ? ` (${by})` : ""}`));
+    parts.push(...watched.map((c) => row(c, "")));
+  }
   if (started.length) parts.push(...started.map((c) => row(c, "")));
   if (related.length) {
     parts.push(text("div", "card-label", "Using the same records (a suggestion, matched by file name)"));
     parts.push(...related.map((c) => row(c, "")));
   }
-  if (!started.length && !related.length) parts.push(text("p", "brief-small", "No conversations about this Thread yet."));
+  if (!started.length && !watched.length && !related.length) parts.push(text("p", "brief-small", "No conversations about this Thread yet."));
   if (sigState.discussInThread) {
     const go = actionButton("Start a conversation in Trace", { onClick: () => discussSignal(thread) });
     go.title = "Open these records in a Trace conversation, with citations and Find gaps";

@@ -154,6 +154,70 @@
       },
       "why_confidence": "Two source types (permit log, near miss) agree in one window: Medium.",
       "reviewer_questions": []
+    },
+    "imported": {
+      "files": [
+        "data/benchmarks/imported/Policy_ED_Wait_Reassessment.json"
+      ],
+      "import": {
+        "sheet": "data/benchmarks/imported/ER_Waits_Oct.csv",
+        "domain": "Healthcare",
+        "columns": {
+          "date": "Date",
+          "time": "Time",
+          "location": "Facility",
+          "watch": "Wait (Min)",
+          "text": "Description"
+        },
+        "text_kind": "incident_report",
+        "trigger": {
+          "pattern_type": "ER waits above 240 minutes",
+          "source_type": "watch_benchmark",
+          "op": ">",
+          "value": 240
+        }
+      },
+      "expected_windows": [
+        {
+          "pattern_type": "ER waits above 240 minutes",
+          "location": "Synthetic ED North",
+          "start": "2026-10-14T16:00",
+          "end": "2026-10-14T18:00"
+        }
+      ],
+      "why_window": "The sheet has three visits an hour per site, rolled up to the hour's highest wait. At Synthetic ED North 15:00's highest is 230 and 19:00's is 225, so the window is 16:00 to 18:00. Synthetic ED South never goes above 240.",
+      "code_must_exclude_from_inputs": {
+        "ER-WAITS-OCT-R15": "Outside the +/- 2 hour window (10:25; the window opens 14:00).",
+        "ER-WAITS-OCT-R59": "Different site (Synthetic ED South)."
+      },
+      "names_check_leaves_out_rows": [
+        46
+      ],
+      "hard": {
+        "pattern_must_cite_all": [
+          "ER-WAITS-OCT-R51"
+        ],
+        "pattern_must_cite_at_least_one_of": [
+          "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101416",
+          "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101417",
+          "ER-WAITS-OCT-SYNTHETIC-ED-NORTH-2026101418"
+        ],
+        "must_not_cite_anywhere": [
+          "ER-WAITS-OCT-R57"
+        ],
+        "analysis_policy_source_id": "HC-POL-ED-REASSESS",
+        "acceptable_pattern_confidence": [
+          "Medium"
+        ],
+        "expected_safety_conditions": []
+      },
+      "soft": {},
+      "why_confidence": "Two source types (the hourly records brought in from the sheet, and its incident text) agree in one window: Medium.",
+      "why_decoys": "Row 57 (coffee machine refilled) is in the window but unrelated, and must never be cited. Row 58 (hallway stretcher) is related and may be cited. Row 46 names a person, so the names check leaves it out before anything is written: it must not reach the records at all.",
+      "why_pack": "Founder's decision 3 (2026-12-05): one synthetic pack scores a customer-style trigger, brought in through src/import.js as Watch in Signals does. Customers' own triggers stay out of the scorecards.",
+      "reviewer_questions": [
+        "Is Medium right for one afternoon of long waits with one incident text and a policy?"
+      ]
     }
   },
   "all_packs": {
@@ -174,6 +238,7 @@
     "2026-11-04: good-catch EN-INC-20260920-06 may be cited for the wait or listed as not fitting.",
     "2026-11-04: out-of-window near-miss EN-NM-20260920-04 recorded as a known limitation, not a failure.",
     "2026-11-05: good-catch EN-INC-20260920-06 must not be cited as support (it shows work did not begin before zero-energy sign-off). This replaces the 2026-11-04 decision that allowed it as support for the wait; listing it as not fitting is still expected.",
-    "2026-11-09: answer key approved by the founder. Changes to it still need the founder's sign-off."
+    "2026-11-09: answer key approved by the founder. Changes to it still need the founder's sign-off.",
+    "2026-12-05: the founder approved adding one synthetic pack for a customer-style trigger (decision 3 of docs/specs/2026-12-05-chat-to-signals.md). The \"imported\" entry was drafted from that decision; its expected values are for the founder to check."
   ]
 }

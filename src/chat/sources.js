@@ -18,6 +18,7 @@ import { actionButton } from "./sidebar.js";
 import { saveQuietly } from "./start.js";
 import { wireCitations } from "./thread.js";
 import { openViewer } from "./viewer.js";
+import { canWatch, openWatchForm } from "./watch.js";
 
 // ---------- Sources panel (the right side, unless a document is open) ----------
 let trustPicker = null;
@@ -100,6 +101,17 @@ export function renderSources() {
         rows.append(row);
       }
       card.append(rows);
+    }
+
+    // A spreadsheet of observations can be handed to Signals, which checks every row in code.
+    if (canWatch(doc) && !chatState.selectingSources) {
+      const watch = document.createElement("button");
+      watch.type = "button";
+      watch.className = "text-button source-watch";
+      watch.textContent = "Watch in Signals…";
+      watch.title = "Choose a number column and a value; Signals checks every row and opens a Thread where rows cross it";
+      watch.onclick = () => openWatchForm(doc);
+      card.append(watch);
     }
 
     const linkCount = chatState.conversation.links.filter((l) => l.a === `s:${doc.id}` || l.b === `s:${doc.id}`).length;
