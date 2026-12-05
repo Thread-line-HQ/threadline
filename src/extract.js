@@ -84,7 +84,8 @@ function loadMammoth() {
 // ---------- Excel (SheetJS) ----------
 async function extractXlsx(file) {
   const XLSX = await import("./vendor/xlsx.mjs");
-  const workbook = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: "array" });
+  // cellDates: date cells come back as dates, not as Excel's day numbers ("46355").
+  const workbook = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: "array", cellDates: true });
   const sheets = workbook.SheetNames.map((sheetName) => {
     const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, blankrows: false, defval: "" });
     return `Sheet "${sheetName}"\n\n` + describeRows(rows);
@@ -104,11 +105,27 @@ export function describeRows(rows) {
   return body
     .map((row) =>
       names
-        .map((name, i) => [name, String(row[i] ?? "").trim()])
+        .map((name, i) => [name, cellText(row[i])])
         .filter(([, value]) => value !== "")
         .map(([name, value]) => `${name}: ${value}`)
         .join("; ")
     )
     .filter(Boolean)
     .join("\n\n");
+}
+
+// One cell as text. Dates are written the way people and the model read them:
+// "2026-11-29", or "2026-11-29 23:41" when there's a time. The spreadsheet reader makes
+// dates in the Mac's own time zone, so they're read back the same way (no shift to UTC).
+export function cellText(value) {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return "";
+    value = new Date(Math.round(value.getTime() / 1000) * 1000); // Excel times can be a hair off a whole second
+    const two = (n) => String(n).padStart(2, "0");
+    const day = `${value.getFullYear()}-${two(value.getMonth() + 1)}-${two(value.getDate())}`;
+    const [h, m, s] = [value.getHours(), value.getMinutes(), value.getSeconds()];
+    if (h === 0 && m === 0 && s === 0) return day;
+    return `${day} ${two(h)}:${two(m)}${s ? `:${two(s)}` : ""}`;
+  }
+  return String(value ?? "").trim();
 }
