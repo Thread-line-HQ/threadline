@@ -3,7 +3,7 @@
 // tests/fixtures/step2/), with one thing changed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRecordFile, findTriggeredWindows } from "../src/records.js";
+import { parseRecordFile, findTriggeredWindows, isGoodCatch } from "../src/records.js";
 import { runPipeline } from "../src/pipeline.js";
 import { SIGNALS_CONFIG } from "../src/config.js";
 import { loadAnswerKey, loadEvalPack, loadRules, loadEvidenceLibrary, loadSchemas } from "../scripts/eval/packs.js";
@@ -112,6 +112,7 @@ test("findings that match their records pass, and the tally says so", async () =
     learn_more: "not checked",
     safety_not_fit: { asked: 0, left: [] },
     safety_left_out: { asked: 0, left: [] },
+    good_catch: { asked: 0, removed: [] },
     confidence: { first: "Medium", model: "Medium", supported: "Medium" },
   });
 });
@@ -249,10 +250,58 @@ test("safety condition: findings citing a record that does describe it are kept 
   assert.ok(cites(healthcare.result, "HC-INC-99102"));
 });
 
-test("safety condition: a finding that claims no safety condition isn't affected", async () => {
-  const { result, replay } = await runEnergy((s) => [withGoodCatch(s.pattern, "Crew waited for zero-energy verification.")]);
+// ---------- A good catch is never support (founder, 2026-12-05) ----------
+// Until 2026-12-05 a good catch cited with a finding that claims no safety condition was left alone
+// ("Crew waited for zero-energy verification." is true of EN-INC-20260920-06). Qwen3 8B did exactly
+// that in every energy run (docs/eval/2026-12-04-4: "wait time 90 minutes"), so now it gets the retry.
+
+test("good catch: cited with a finding that claims no safety condition, it gets one retry", async () => {
+  const { result, replay } = await runEnergy((s) => [withGoodCatch(s.pattern, "Crew waited for zero-energy verification."), s.pattern]);
+  assert.equal(replay.calls.length, 6, "one pattern retry");
+  const retry = lastMessage(replay, 1);
+  assert.match(retry, /EN-INC-20260920-06 says a safety-relevant condition \("Work started before zero-energy verification"\) did not happen/);
+  assert.match(retry, /doesn't support the pattern, even if its finding is true/);
+  assert.match(retry, /list it under evidence_that_does_not_fit, by its ID/);
+  assert.ok(!cites(result, "EN-INC-20260920-06"));
+  assert.deepEqual(result.meta.verification.good_catch, { asked: 1, removed: [] });
+});
+
+test("good catch: still cited after the retry, code takes it out of support and logs it; nothing is added to 'does not fit'", async () => {
+  const plain = "Crew waited for zero-energy verification.";
+  const { result } = await runEnergy((s) => [withGoodCatch(s.pattern, plain), withGoodCatch(s.pattern, plain)]);
+  const s = fixtureSteps("energy");
+  assert.ok(!cites(result, "EN-INC-20260920-06"));
+  assert.deepEqual(result.meta.verification.good_catch, { asked: 1, removed: [{ source_id: "EN-INC-20260920-06", finding: plain }] });
+  assert.match(logText(result, "pattern"), /EN-INC-20260920-06: "Crew waited for zero-energy verification\.": a good catch, taken out of support/);
+  assert.deepEqual(result.steps.pattern.evidence_that_does_not_fit, s.pattern.evidence_that_does_not_fit);
+});
+
+test("good catch: a record that calls itself one is flagged by that alone, without the safety words", async () => {
+  const text = "Good catch report: crew on Line A paused the job and called the inspector.";
+  const records = energyRecords.map((r) => (r.source_id === "EN-INC-20260920-06" ? { ...r, text } : r));
+  const s = fixtureSteps("energy");
+  const entry = { source_id: "EN-INC-20260920-06", trust_label: "Observed", finding: "Crew paused the job", quote: "crew on Line A paused the job and called the inspector", record_values: [] };
+  const replay = replayAsk([{ ...s.pattern, supporting_evidence: [...s.pattern.supporting_evidence, entry] }, s.pattern, s.analysis, s.options, s.options, s.card]);
+  const result = await runPipeline({ windows: findTriggeredWindows(records, rules), records, rules,
+    evidenceLibrary: loadEvidenceLibrary(), schemas: loadSchemas(), config: SIGNALS_CONFIG, ask: replay.ask });
+  assert.match(lastMessage(replay, 1), /EN-INC-20260920-06 is a good-catch report \(a hazard noticed and stopped\)/);
+  assert.ok(!cites(result, "EN-INC-20260920-06"));
+});
+
+test("good catch: other records and runs are not affected", async () => {
+  const { result, replay } = await runEnergy((s) => [s.pattern]);
   assert.equal(replay.calls.length, 5, "no pattern retry");
-  assert.ok(cites(result, "EN-INC-20260920-06"));
+  assert.deepEqual(result.meta.verification.good_catch, { asked: 0, removed: [] });
+  for (const id of ["EN-NM-20260920-01", "EN-PERMIT-20260920-0700"]) assert.ok(!isGoodCatch(energyRecords.find((r) => r.source_id === id)), id);
+});
+
+test("good catch: isGoodCatch reads the words 'good catch' in a record's title or text", () => {
+  assert.ok(isGoodCatch({ title: "Synthetic good catch report 06", text: "" }));
+  assert.ok(isGoodCatch({ text: "Good-catch: the crew stopped." }));
+  assert.ok(isGoodCatch({ text: "Two GOOD CATCHES this week." }));
+  assert.ok(!isGoodCatch({ text: "A good catchment area." }));
+  assert.ok(!isGoodCatch({ text: "Work began before zero-energy verification." }));
+  assert.ok(!isGoodCatch(undefined));
 });
 
 test("safety condition (known limit): matching is on words, so a negative finding is treated as a claim too", async () => {

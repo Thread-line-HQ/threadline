@@ -24,7 +24,8 @@ const packaged = loadRules();
 
 test("each domain in data/domain_rules.json has a version, inside the domain", () => {
   assert.deepEqual(Object.keys(packaged), ["Healthcare", "Energy"], "no top-level key other than the domains");
-  for (const pack of Object.values(packaged)) assert.equal(pack.version, "2026-11-29");
+  // Energy 2026-12-05: "begin" and "until" added to work_before_zero_energy (founder's approval).
+  assert.deepEqual(Object.fromEntries(Object.entries(packaged).map(([d, p]) => [d, p.version])), { Healthcare: "2026-11-29", Energy: "2026-12-05" });
 });
 
 // ---------- Merging the packaged rules into an install's own copy ----------

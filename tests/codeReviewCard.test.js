@@ -173,12 +173,16 @@ async function trace(scenario, config, change) {
 
 // SHA-256 of the complete requests (including schemas/settings), progress, result or
 // StepError at ebcf573, captured BEFORE changing the engine. Only the clock is fixed.
+// Captured again on 2026-12-05 for the good-catch rule (founder's approval): with
+// meta.verification.good_catch taken out, the energy rules version set back to 2026-11-29 and
+// EN-INC-20260920-06 taken out of meta.safety_conditions_negated, every scenario gave the earlier
+// hash; the requests sent to the model are unchanged.
 const baseline = {
-  healthcare: "0f5dfc2d56f7c559594fb7c38d7a4b41dcf4b4a24c86144dfcb0ce605028d83a",
-  energy: "222c34c8002f31556520dabe47bf82d6a064135413226da031f27fdedcbc2310",
-  update: "b36895751738a460c8e856962fb8956927d790eb742934943d4ecb2a1a46acd1",
-  retry: "c62b0b41288ff9e21bfc2dd248c53f646a97e39829fa77f43215adefab6372b4",
-  removal: "86c88e75674821f341a3c7c9c7a496ae9feb626677f49a0e4ca94585668e9e94",
+  healthcare: "2aaa5d6591cdc7c90c70acb9c34eac8ecf53d478c0867f9d1c992c11016d30f7",
+  energy: "b6c75a0a8f25ed022f33cc4abfb2a011deab0bd8d59735b13f721e1f83769700",
+  update: "3dc2b51ad8af205006daf64977add61940baee93765dab0926441b84a36a23ad",
+  retry: "556d46b00a6e0e70ddcee13605db5b05699d7f1de470b37aad5c782e67406db9",
+  removal: "bf110c13e85aace8a72731ae71ed949c40ada282ed94112d996bf6e7e03e35b9",
   error: "e7efa5247f71e7be86623f5d62f3837388eee62ca53c9a5cdbdf86b07861992c",
 };
 

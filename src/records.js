@@ -201,6 +201,13 @@ export function safetyConditionsIn(records, pack, { withNegated = false } = {}) 
 }
 
 /**
+ * Is this record a good-catch report: one that calls itself a "good catch" (in its title or text)?
+ * A good catch is a hazard noticed and stopped, so it never supports a pattern of that hazard
+ * happening (founder, 2026-11-05 and 2026-12-05). Words, not meaning.
+ */
+export const isGoodCatch = (record) => /\bgood[\s-]+catch(es)?\b/i.test(`${record?.title ?? ""}\n${record?.text ?? ""}`);
+
+/**
  * Does this wording mention the condition? One word from each of its word groups, all in the same
  * sentence (see sentenceMatch). Words, not meaning. Used for the model's own wording
  * (safetyConditionsClaimedBy), where a negated mention still counts: "Work was not started before

@@ -11,7 +11,7 @@
 // Moved here unchanged from the old runPipeline.
 
 import { buildPatternPrompt } from "../prompts/pattern.js";
-import { safetyConditionsClaimedBy, maxConfidence, CONFIDENCE_ORDER } from "../records.js";
+import { safetyConditionsClaimedBy, maxConfidence, CONFIDENCE_ORDER, isGoodCatch } from "../records.js";
 import { windowLabel } from "../recurrence.js";
 import { evidenceProblems, fittingTrustLabel } from "../verify.js";
 import { negationProblem, figureProblem, clockAsWaitProblem } from "../wording.js";
@@ -32,7 +32,7 @@ const NOT_FIT_CONFIDENCE = "Moving records between the lists doesn't change how 
 export function patternStep(ctx) {
   const {
     windows, nearByWindow, flowRecords, qualitativeRecords, byId, recordIds, pack, trigger, domain, pattern_type, location,
-    thresholds, safetyHits, labelsFor, byReference, verification, meaning, note,
+    thresholds, safetyHits, safetyNegated, labelsFor, byReference, verification, meaning, note,
     countMeaning, startAnswer, fieldIssues, itemIssues,
   } = ctx;
 
@@ -142,6 +142,34 @@ export function patternStep(ctx) {
       };
     });
   };
+  // A good catch is never support (founder, 2026-12-05): a record that says a safety-relevant
+  // condition did NOT happen (safetyConditionsIn: mentioned only negated, "did not begin work until
+  // sign-off was complete"), or that calls itself a "good catch" (isGoodCatch). Its finding can be
+  // true ("wait time 90 minutes") and still be the wrong use of the record: a crew that waited for
+  // sign-off goes against a pattern of work starting before it. One retry; after it, code takes the
+  // record out of supporting_evidence (it never writes an entry for the model) and logs it.
+  const negatedLabel = new Map(safetyNegated.flatMap((h) => h.source_ids.map((id) => [id, h.label])));
+  const goodCatchWhy = (id) => {
+    if (negatedLabel.has(id)) return `says a safety-relevant condition ("${negatedLabel.get(id)}") did not happen`;
+    return isGoodCatch(byId.get(id)) ? "is a good-catch report (a hazard noticed and stopped)" : null;
+  };
+  const goodCatchPerAnswer = [];
+  const verifyGoodCatch = (o) => {
+    const cited = o.supporting_evidence.filter((e) => goodCatchWhy(e.source_id));
+    goodCatchPerAnswer.push(cited.length);
+    return cited.map((e, i) => ({
+      problem: `supporting_evidence: ${e.source_id} ${goodCatchWhy(e.source_id)}, so it doesn't support the pattern, ` +
+        "even if its finding is true. Take it out of supporting_evidence and list it under evidence_that_does_not_fit, " +
+        `by its ID, saying what it shows.${i === cited.length - 1 ? ` ${NOT_FIT_CONFIDENCE}` : ""}`,
+      remove: () => {
+        const at = o.supporting_evidence.indexOf(e);
+        if (at >= 0) o.supporting_evidence.splice(at, 1);
+        verification.good_catch.removed.push({ source_id: e.source_id, finding: e.finding });
+        return `supporting_evidence ${e.source_id}: "${e.finding}": a good catch, taken out of support`;
+      },
+    }));
+  };
+
   // The wording check on a quoted finding (src/wording.js): its quote says the opposite (W2;
   // skipped when the safety-condition check above already asks about it), or gives a figure on
   // the wrong side of the finding's threshold (W3), or the finding uses a time of day as a wait (W6).
@@ -199,6 +227,7 @@ export function patternStep(ctx) {
       ...startAnswer("pattern"),
       ...recordConfidence(o),
       ...verifyFindings(o),
+      ...verifyGoodCatch(o),
       ...verifyWindows(o),
       ...verifySafetyNotFit(o),
       ...verifySafetyLeftOut(o),
@@ -210,8 +239,10 @@ export function patternStep(ctx) {
     retry: "One retry, with the problems listed. After it: a finding that still doesn't match its record is removed; " +
       "wording with figures that aren't in the records is replaced by a plain line (or the list item removed); " +
       "a time window nobody cites, or a safety-relevant record left out or listed as not fitting, is accepted as written and noted; " +
+      "a good catch still cited as support is taken out of supporting_evidence and noted; " +
       'a statement that does not begin "Records suggest" stops the run.',
     after: (pattern) => {
+      verification.good_catch.asked = goodCatchPerAnswer[0] ?? 0;
       verification.findings_verified = pattern.supporting_evidence.length;
       {
         const cited = new Set(pattern.supporting_evidence.map((e) => e.source_id)); // after removals

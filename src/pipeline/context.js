@@ -38,7 +38,7 @@ export function makeContext({ windows, records, rules, evidenceLibrary, schemas,
   const labels = safetyLabelsOf(pack);
   // A condition's category phrases ("CTAS 1 or 2") are skipped too, but only in text about a
   // record that safetyConditionsIn() matched to that same condition (issue 7).
-  const safetyHits = safetyConditionsIn([...flowRecords, ...qualitativeRecords], pack);
+  const { hits: safetyHits, negated: safetyNegated } = safetyConditionsIn([...flowRecords, ...qualitativeRecords], pack, { withNegated: true });
   const labelsFor = (recs) => [...labels, ...categoryPhrasesFor(recs, safetyHits, pack)];
   const byReference = Boolean(config.numbersByReference); // see src/verify.js
   const verification = {
@@ -52,6 +52,7 @@ export function makeContext({ windows, records, rules, evidenceLibrary, schemas,
     learn_more: config.learnMoreCheck ? "ok" : "not checked",
     safety_not_fit: { asked: 0, left: [] },
     safety_left_out: { asked: 0, left: [] },
+    good_catch: { asked: 0, removed: [] },
   };
   // The wording check (docs/specs/2026-11-26-wording-check.md), kept beside meta.verification as
   // meta.meaning. contradictions: removed or replaced after the retry (also listed in
@@ -65,7 +66,7 @@ export function makeContext({ windows, records, rules, evidenceLibrary, schemas,
     domain, pattern_type, location, pack, trigger,
     log, note, step,
     flowRecords, nearByWindow, qualitativeRecords, policies, inputRecords, byId, recordIds, allIds,
-    thresholds, safetyHits, labelsFor, byReference, verification, meaning,
+    thresholds, safetyHits, safetyNegated, labelsFor, byReference, verification, meaning,
   };
   return Object.assign(context, makeTextChecks(context));
 }

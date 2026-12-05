@@ -135,14 +135,16 @@ async function energyRun(records) {
 test("a run stores the negated mentions as meta.safety_conditions_negated, apart from meta.safety_conditions", async () => {
   const result = await energyRun([...energyRecords, NEGATED_RECORD]);
   assert.ok(result.meta.source_ids.includes(NEGATED_RECORD.source_id), "the record should be near the window");
-  assert.deepEqual(result.meta.safety_conditions_negated, [{ id: ZERO_ENERGY, label: LABEL, source_ids: [NEGATED_RECORD.source_id] }]);
+  // EN-INC-20260920-06 too: "did not begin work until" since 2026-12-05 ("begin" and "until" added).
+  assert.deepEqual(result.meta.safety_conditions_negated, [{ id: ZERO_ENERGY, label: LABEL, source_ids: ["EN-INC-20260920-06", NEGATED_RECORD.source_id] }]);
   const zeroEnergy = result.meta.safety_conditions.find((c) => c.id === ZERO_ENERGY);
   assert.deepEqual(zeroEnergy.source_ids, ["EN-NM-20260920-01"]);
 });
 
-test("the benchmark energy run has no negated mentions and finds the same safety conditions as before", async () => {
+test("the benchmark energy run's one negated mention is the good catch, and it finds the same safety conditions as before", async () => {
   const result = await energyRun(energyRecords);
-  assert.deepEqual(result.meta.safety_conditions_negated, []);
+  // "did not begin work until sign-off was complete": negated since 2026-12-05 ("begin", "until").
+  assert.deepEqual(result.meta.safety_conditions_negated, [{ id: ZERO_ENERGY, label: LABEL, source_ids: ["EN-INC-20260920-06"] }]);
   assert.deepEqual(result.meta.safety_conditions.map((c) => c.id).sort(), ["inspector_over_six_permits", ZERO_ENERGY]);
 });
 
