@@ -121,7 +121,7 @@ async function relatedThreads(added) {
 
 // `modelOverride` is for tasks that use a set model, like link reviews.
 export async function askModel(modelOverride) {
-  const { messages, numbers } = buildModelMessages();
+  const { messages, numbers, coverage } = buildModelMessages();
   // Threads from before model switching don't have a model saved yet; this fills it in.
   chatState.conversation.model = resolveModel(chatState.conversation.model);
   const model = modelOverride ?? chatState.conversation.model;
@@ -143,6 +143,8 @@ export async function askModel(modelOverride) {
     // Saved with the reply, so the warning shows again later and in exports.
     const madeUp = madeUpCitations(reply, numbers);
     if (madeUp.length) answer.madeUpCitations = madeUp;
+    // How much of the sources the answer saw, when it wasn't all of them (shown under it).
+    if (coverage && coverage.shown < coverage.total) answer.coverage = coverage;
     // Gap analyses get checked (evidence, unsupported claims, house rules) whenever they're shown.
     if (chatState.conversation.messages.findLast((m) => m.role === "user")?.task === "gaps") answer.gap = true;
     chatState.conversation.messages.push(answer);
@@ -171,6 +173,7 @@ function buildModelMessages() {
 
   const messages = [];
   let numbers = {};
+  let coverage = null;
   if (documents.length > 0) {
     // Passages the last two answers cited always come along, so follow-ups work.
     const recent = chatState.conversation.messages.filter((m) => m.role === "assistant").slice(-2);
@@ -182,6 +185,7 @@ function buildModelMessages() {
     });
     messages.push({ role: "system", content: built.prompt });
     numbers = built.numbers;
+    coverage = { shown: built.shown, total: built.total };
   }
 
   // Tell the AI which files arrived when, so "the new documents" means the right ones.
@@ -207,7 +211,7 @@ function buildModelMessages() {
     if (m === last && documents.length > 0) content += CITE_REMINDER;
     messages.push({ role: m.role, content });
   }
-  return { messages, numbers };
+  return { messages, numbers, coverage };
 }
 
 // Keep only the passage numbers the reply actually cited (and that exist).
