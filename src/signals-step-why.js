@@ -5,6 +5,7 @@ import { current, undoCorrection } from "./threads.js";
 import { whenText, plainTimes } from "./signalsFormat.js";
 import { whenTag, trustTag, reference } from "./signals-parts.js";
 import { timelineData, driversData, recordDetails } from "./signalsMap.js";
+import { numberTiles } from "./signalsData.js";
 import { sigState } from "./signals-state.js";
 import {
   canCorrect, mapTools, causeForm, markPanel, correctionsSection,
@@ -14,7 +15,7 @@ import {
 } from "./signals-helpers.js";
 import { renderSignals } from "./signals-page.js";
 import { act } from "./signals-step-decide.js";
-import { from } from "./signals-thread.js";
+import { from, originLabel, showStep } from "./signals-thread.js";
 import { helpDot } from "./signals-tips.js";
 
 let mapView = readSetting("signalsMapView", "timeline"); // the Map tab: "timeline" or "drivers" (remembered)
@@ -308,4 +309,129 @@ function fillMapPanel(panel, item, thread) {
 export function rerenderKeepingFocus(focusKey) {
   renderSignals();
   $("signals-detail").querySelector(`[data-focus="${focusKey}"]`)?.focus();
+}
+
+// ---------- The board (design update 2026-12-08): the drivers map at the top of the Thread page ----------
+// Read left to right, like the Drivers map below: the outcome measure, what drives it, and
+// Threadline's suggestion, joined by lines. Same data as the Drivers map (driversData), so the
+// wording, trust labels and dashed "no record behind it yet" items are the same. Selecting a
+// driver traces its lines; nothing here changes the Thread.
+let boardPick = null; // `${thread.id}:${driver id}` of the traced driver, or null
+
+export function driverBoard(thread) {
+  const { columns } = driversData(thread, sigState.records, sigState.rules, new Date(), { original: sigState.showOriginal });
+  const items = (id) => columns.find((c) => c.id === id)?.items ?? [];
+  const [outcome] = items("outcome");
+  const drivers = items("primary");
+  const suggestion = items("changes").find((c) => c.recommended);
+  const [lead] = numberTiles(thread, sigState.records, sigState.rules);
+
+  const board = document.createElement("div");
+  board.className = "tl-board";
+  const canvas = document.createElement("div");
+  canvas.className = "tl-board-canvas";
+  const links = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  links.setAttribute("class", "tl-board-links");
+  links.setAttribute("aria-hidden", "true");
+
+  // The outcome measure: the leading trigger measure at its worst hour, from the records.
+  const out = document.createElement("div");
+  out.className = "tl-board-outcome";
+  out.append(text("div", "tl-board-kicker", "Outcome measure"), text("div", "tl-board-title", lead?.label ?? outcome?.title ?? thread.pattern_type));
+  if (lead) {
+    const value = text("div", "tl-board-value", lead.value);
+    value.append(text("span", "tl-board-unit", ` ${lead.unit}`));
+    out.append(value, text("div", "tl-board-under", lead.under));
+  }
+  out.append(text("div", "tl-board-under", plural(thread.windows.length, "occasion")));
+
+  // What drives it: the primary drivers, numbered; each one traces its lines when selected.
+  const mid = document.createElement("div");
+  mid.className = "tl-board-drivers";
+  mid.append(text("div", "tl-board-kicker", "What drives it"));
+  if (drivers.length === 0) mid.append(text("p", "brief-small", "No drivers in the draft."));
+  const pickedId = boardPick?.startsWith(`${thread.id}:`) ? boardPick.slice(thread.id.length + 1) : null;
+  drivers.forEach((d, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    const picked = pickedId === d.id;
+    b.className = `tl-board-driver tm-${d.trust_label.toLowerCase()}${d.dashed ? " is-dashed" : ""}${picked ? " is-picked" : pickedId ? " is-faded" : ""}`;
+    b.dataset.link = d.id;
+    b.setAttribute("aria-pressed", String(picked));
+    b.setAttribute("aria-label", `Driver ${i + 1}: ${d.title}. ${d.sub}. ${d.trust_label}. ${picked ? "Traced; select again to stop." : "Select to trace it."}`);
+    const words = document.createElement("span");
+    words.className = "tl-board-words";
+    words.append(text("span", "tl-board-driver-title", plainTimes(d.title)), text("span", "tl-board-under", d.sub));
+    const tags = document.createElement("span");
+    tags.className = "tl-board-tags";
+    tags.append(trustTag(d.trust_label));
+    if (d.dashed) tags.append(text("span", "tl-board-under", "No record behind it yet"));
+    words.append(tags);
+    b.append(text("span", "tl-board-n", String(i + 1)), words);
+    b.onclick = () => {
+      boardPick = picked ? null : `${thread.id}:${d.id}`;
+      const fresh = driverBoard(thread);
+      board.replaceWith(fresh);
+      fresh.querySelector(`[data-link="${d.id}"]`)?.focus();
+    };
+    mid.append(b);
+  });
+
+  // Threadline's suggestion: the leading option, a draft that needs a decision by a person.
+  const end = document.createElement("div");
+  end.className = `tl-board-change${suggestion ? "" : " is-empty"}`;
+  end.append(text("div", "tl-board-kicker", "Threadline's suggestion"));
+  if (suggestion) {
+    end.append(text("div", "tl-board-change-title", plainTimes(suggestion.title)), text("div", "tl-board-under", `${suggestion.sub.replace(" · recommended", "")} · needs a decision`));
+  } else end.append(text("p", "brief-small", "No suggestion in the draft."));
+  const go = text("button", "signals-button tl-board-go", "See the options ›");
+  go.type = "button";
+  go.onclick = () => showStep("options");
+  end.append(go);
+
+  canvas.append(links, out, mid, end);
+  const foot = document.createElement("div");
+  foot.className = "tl-board-foot";
+  const why = text("button", "text-button", "Why it happens ›");
+  why.type = "button";
+  why.onclick = () => showStep("why");
+  // Where each part comes from, once for the board: the measure is counted by code; the drivers
+  // and the suggestion are Threadline's draft (each driver also shows how it is known).
+  const origins = document.createElement("div");
+  origins.className = "tl-board-origins";
+  origins.append(text("span", "", "Outcome measure:"), originLabel("records"), text("span", "", "Drivers and suggestion:"), originLabel("draft"));
+  foot.append(origins, text("span", "", "Select a driver to trace it. Other drivers and the timeline are in "), why);
+  board.append(canvas, foot);
+
+  // The lines are drawn once the boxes are laid out, and again when the board changes size.
+  const draw = () => drawBoardLinks(canvas, links, pickedId);
+  requestAnimationFrame(draw);
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(draw).observe(canvas);
+  return board;
+}
+
+function drawBoardLinks(canvas, svg, pickedId) {
+  if (!canvas.isConnected) return;
+  const box = canvas.getBoundingClientRect();
+  if (!box.width) return;
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+  svg.setAttribute("width", box.width);
+  svg.setAttribute("height", box.height);
+  const out = canvas.querySelector(".tl-board-outcome")?.getBoundingClientRect();
+  const end = canvas.querySelector(".tl-board-change")?.getBoundingClientRect();
+  const drivers = [...canvas.querySelectorAll(".tl-board-driver")];
+  const curve = (x1, y1, x2, y2) => {
+    const m = (x1 + x2) / 2;
+    return `M ${x1} ${y1} C ${m} ${y1}, ${m} ${y2}, ${x2} ${y2}`;
+  };
+  const paths = [];
+  // Side by side only: when the board stacks on a narrow window, no lines.
+  for (const d of drivers) {
+    const r = d.getBoundingClientRect();
+    const y = r.top + r.height / 2 - box.top;
+    const state = !pickedId ? "" : d.dataset.link === pickedId ? " is-picked" : " is-faded";
+    if (out && out.right < r.left) paths.push(`<path class="tl-board-in${state}" d="${curve(out.right - box.left, out.top + out.height / 2 - box.top, r.left - box.left, y)}"/>`);
+    if (end && r.right < end.left) paths.push(`<path class="tl-board-out${state}" d="${curve(r.right - box.left, y, end.left - box.left, end.top + end.height / 2 - box.top)}"/>`);
+  }
+  svg.innerHTML = paths.join("");
 }

@@ -16,11 +16,11 @@ import { kindHere } from "./signals-setup.js";
 import { actionsPanel, renderStepper } from "./signals-step-decide.js";
 import { detailSection } from "./signals-step-detail.js";
 import {
-  trendSection, noticedSection, tilesSection, renderCard, contextNotes,
+  trendSection, noticedSection, tilesSection, renderCard,
 } from "./signals-step-happened.js";
 import { optionsSection } from "./signals-step-options.js";
-import { chartAndQuotes, checksSection, policySection, dontFitSection } from "./signals-step-real.js";
-import { renderMapSection } from "./signals-step-why.js";
+import { chartAndQuotes, checksSection, policySection, dontFitSection, fieldNotes } from "./signals-step-real.js";
+import { renderMapSection, driverBoard } from "./signals-step-why.js";
 import { helpDot, withHelp } from "./signals-tips.js";
 import { traceSection } from "./signals-trace.js";
 import { lifecycleNotes, sinceDecisionSection } from "./signals-lifecycle.js";
@@ -47,12 +47,12 @@ export function renderDetail() {
     $("signals").scrollTop = 0;
     $("signals-threads").querySelector(".signals-row")?.focus();
   };
-  detail.append(back, renderHeader(thread), renderStepper(thread), renderOutline(), originKey());
+  detail.append(back, renderHeader(thread), renderStepper(thread), workspace(thread), renderOutline(), originKey());
   // Each part is labelled with where it comes from (ORIGINS): the AI's draft, the records, code's
   // checks, or people. Nothing appears twice on the page.
   const frontLine = kindHere(thread) === "front-line";
   const parts = {
-    happened: [frontLine ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("records", trendSection(thread)), from("people", contextNotes(thread)), from("records", tilesSection(thread))],
+    happened: [frontLine ? from("draft", renderCard(thread)) : null, from("draft", noticedSection(thread)), from("records", trendSection(thread)), from("records", tilesSection(thread))],
     real: [from("records", chartAndQuotes(thread)), from("checks", checksSection(thread)), from("draft", policySection(thread)), from("draft", dontFitSection(thread)), traceSection(thread)],
     why: [renderMapSection(thread)],
     options: [from("draft", optionsSection(thread))],
@@ -61,7 +61,18 @@ export function renderDetail() {
   };
   for (const step of THREAD_STEPS) detail.append(stepGroup(step, parts[step.id].filter(Boolean)));
   // While the checking plays (checkingLine), the parts wait; they appear when it finishes.
-  if (sigState.checking?.threadId === thread.id) for (const el of detail.querySelectorAll(".tp-group, .origin-key")) el.classList.add("tl-pending");
+  if (sigState.checking?.threadId === thread.id) for (const el of detail.querySelectorAll(".tp-group, .tp-workspace, .origin-key")) el.classList.add("tl-pending");
+}
+
+// The workspace at the top of the page (design update 2026-12-08): the drivers board in the middle
+// and the field notes beside it, so the pattern, what drives it and the records' own words are
+// seen together before the parts below. Context from staff lives in the field notes.
+function workspace(thread) {
+  const box = document.createElement("section");
+  box.className = "tp-workspace";
+  box.setAttribute("aria-label", "Map and field notes");
+  box.append(driverBoard(thread), fieldNotes(thread));
+  return box;
 }
 
 // ---------- The Thread page, in the order a person decides ----------

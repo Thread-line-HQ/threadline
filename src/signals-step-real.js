@@ -11,8 +11,9 @@ import { recordDetails } from "./signalsMap.js";
 import { chartData, keyQuotes, recordsThatDontFit } from "./signalsData.js";
 import { sigState } from "./signals-state.js";
 import { text, list } from "./signals-helpers.js";
-import { section } from "./signals-thread.js";
+import { section, originLabel } from "./signals-thread.js";
 import { helpDot } from "./signals-tips.js";
+import { contextNote } from "./signals-step-happened.js";
 
 const BAR_HEIGHT = 124; // pixels for the tallest bar
 
@@ -75,51 +76,10 @@ export function chartAndQuotes(thread) {
     left.append(head, groups, pick, text("p", "brief-small", chart.note));
   }
 
-  const right = document.createElement("div");
-  right.className = "tp-quotes";
-  const qh = text("h3", "tp-heading", "In the records' own words");
-  qh.append(helpDot("Exact quotes. Code checked that each appears word for word in its record."));
-  right.append(qh);
-  const quotes = keyQuotes(thread, sigState.records, sigState.rules);
-  if (quotes.length === 0) right.append(text("p", "brief-small", "No verified quotes from incident or complaint records."));
-  for (const q of quotes) {
-    const card = document.createElement("div");
-    card.className = "tp-quote";
-    const top = document.createElement("div");
-    top.className = "tp-quote-top";
-    top.append(text("span", "tp-quote-kind", q.kind), text("span", "tp-quote-when", q.when));
-    // Both tags: Safety-relevant says what kind of record it is, the trust label how it is known.
-    // (Showing only the first made the incident read "Observed" here but not elsewhere.)
-    if (q.safety) {
-      const tag = text("span", "tag tag-inferred", "Safety-relevant");
-      tag.title = "The kind of record: it matches a safety condition in the domain rules, checked by code. The tag beside it is how the finding is known.";
-      top.append(tag);
-    }
-    top.append(trustTag(q.trust_label));
-    // The card opens the whole record the quote came from (the button is the same action, for the keyboard).
-    const more = text("button", "text-button tp-quote-more", "Show the full record ›");
-    more.type = "button";
-    more.setAttribute("aria-expanded", "false");
-    const full = document.createElement("div");
-    full.className = "tp-quote-full";
-    full.hidden = true;
-    const toggle = () => {
-      if (!full.childElementCount) {
-        const [r] = recordDetails([q.source_id], thread, sigState.records, sigState.rules);
-        if (r?.title) full.append(text("div", "tp-card-title", r.title));
-        full.append(text("p", "", r?.text || "The record has no other words."));
-      }
-      full.hidden = !full.hidden;
-      more.setAttribute("aria-expanded", String(!full.hidden));
-      more.textContent = full.hidden ? "Show the full record ›" : "Hide the full record";
-    };
-    more.onclick = toggle;
-    card.classList.add("is-openable");
-    card.onclick = (e) => { if (!e.target.closest("button, a") && !getSelection()?.toString()) toggle(); };
-    card.append(top, text("p", "tp-quote-words", `“${q.quote}”`), reference(`${q.source_id} · quote verified`), full, more);
-    right.append(card);
-  }
-  box.append(left, right);
+  // The quotes from the records are in the Field notes beside the map, at the top of the page
+  // (fieldNotes below), so they appear once.
+  box.classList.add("is-chart-only");
+  box.append(left);
   return box;
 }
 
@@ -224,4 +184,73 @@ export function dontFitSection(thread) {
   }
   return section("", "Records that don't fit, or may not matter", "Records Threadline saw but did not count as support.",
     rows.length ? grid : text("p", "brief-small", "The draft listed no records as not fitting."));
+}
+
+// ---------- Field notes (design update 2026-12-08): beside the map at the top of the Thread page ----------
+// The records' own words, as notes: each quote was checked word for word by code. Then the context
+// people added, by role. Both keep their tags (safety-relevant, how it is known) and open the full record.
+export function fieldNotes(thread) {
+  const box = document.createElement("aside");
+  box.className = "tl-notes";
+  box.setAttribute("aria-labelledby", "tl-notes-title");
+  const h = text("h3", "tp-heading", "Field notes");
+  h.id = "tl-notes-title";
+  h.append(helpDot("Exact quotes from incident and complaint records (code checked each one appears word for word), and context added by staff, shown by role."));
+  box.append(h);
+  const quotes = keyQuotes(thread, sigState.records, sigState.rules);
+  const notes = thread.context_notes ?? [];
+  if (quotes.length === 0 && notes.length === 0) box.append(text("p", "brief-small", "No verified quotes from incident or complaint records, and no context from staff yet."));
+  if (quotes.length) {
+    const row = text("div", "tl-notes-kind", "In the records' own words");
+    row.append(originLabel("records"));
+    box.append(row, ...quotes.map((q, i) => quoteNote(q, thread, i)));
+  }
+  if (notes.length) {
+    const row = text("div", "tl-notes-kind", "Context from staff");
+    row.append(originLabel("people"));
+    box.append(row, ...notes.map((n) => {
+      const card = contextNote(n);
+      card.classList.add("tl-note", "tl-note-staff");
+      return card;
+    }));
+  }
+  return box;
+}
+
+// One quote as a note: what kind of record and when, its tags, the words, and the full record on demand.
+function quoteNote(q, thread, i) {
+  const card = document.createElement("div");
+  card.className = `tp-quote tl-note tl-note-quote${i % 2 ? " is-tilted-right" : ""}`;
+  const top = document.createElement("div");
+  top.className = "tp-quote-top";
+  top.append(text("span", "tp-quote-kind", q.kind), text("span", "tp-quote-when", q.when));
+  // Both tags: Safety-relevant says what kind of record it is, the trust label how it is known.
+  if (q.safety) {
+    const tag = text("span", "tag tag-inferred", "Safety-relevant");
+    tag.title = "The kind of record: it matches a safety condition in the domain rules, checked by code. The tag beside it is how the finding is known.";
+    top.append(tag);
+  }
+  top.append(trustTag(q.trust_label));
+  // The note opens the whole record the quote came from (the button is the same action, for the keyboard).
+  const more = text("button", "text-button tp-quote-more", "Show the full record ›");
+  more.type = "button";
+  more.setAttribute("aria-expanded", "false");
+  const full = document.createElement("div");
+  full.className = "tp-quote-full";
+  full.hidden = true;
+  const toggle = () => {
+    if (!full.childElementCount) {
+      const [r] = recordDetails([q.source_id], thread, sigState.records, sigState.rules);
+      if (r?.title) full.append(text("div", "tp-card-title", r.title));
+      full.append(text("p", "", r?.text || "The record has no other words."));
+    }
+    full.hidden = !full.hidden;
+    more.setAttribute("aria-expanded", String(!full.hidden));
+    more.textContent = full.hidden ? "Show the full record ›" : "Hide the full record";
+  };
+  more.onclick = toggle;
+  card.classList.add("is-openable");
+  card.onclick = (e) => { if (!e.target.closest("button, a") && !getSelection()?.toString()) toggle(); };
+  card.append(top, text("p", "tp-quote-words", `“${q.quote}”`), reference(`${q.source_id} · quote verified`), full, more);
+  return card;
 }
