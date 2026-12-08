@@ -3124,3 +3124,147 @@ html.tl-search-lock, html.tl-search-lock body, html.tl-search-lock .signals { ov
 .usage-sub { margin: -2px 0 8px 10px; font-size: .72rem; opacity: .6; }
 .usage-empty { margin: 16px 4px; font-size: .85rem; opacity: .7; }
 .usage-close { font-size: .8rem; }
+
+/* ==========================================================================
+   Design update (2026-12-08): the warm look from the founder's Figma Make study
+   ("QI Gap Analyzer", version 5). Colours, type and surfaces only; no layout, wording or
+   behaviour changes. Nothing goes below 13px (the study used 8 to 11px; it is not copied).
+   The colour rule stays: --accent (now a deep slate blue, the study's primary button) is
+   anything you can click and what needs your review; --thread (now terracotta) is the thread:
+   lines, nodes, progress. Every text pair here reads at 4.5:1 or better in both themes.
+   Titles use the system serif (New York on a Mac), so no font file is added.
+   ========================================================================== */
+:root, :root[data-theme="light"] {
+  --bg: #f4f0e8;
+  --raised: #fffdf9;
+  --grouped: #f8f5ef;
+  --ink: #292b28;
+  --ink2: #57524b;
+  --ink3: #6b655c;
+  --ink-meta: #625c53;
+  --line: #ded6c9;
+  --chip: #ece6dc;
+  --accent: #315b72;
+  --accent-soft: #e3ecef;
+  --accent-ink: #2b5468;
+  --thread: #c4603f;
+  --thread-soft: #f3e1d6;
+  --thread-ink: #9a4429;
+  --on-accent: #ffffff;
+  --hover: rgba(80, 62, 43, 0.06);
+  --shadow-card: 0 1px 2px rgba(80, 62, 43, 0.04), 0 5px 16px rgba(80, 62, 43, 0.05);
+  --shadow-window: 0 1px 2px rgba(80, 62, 43, 0.05), 0 10px 30px rgba(80, 62, 43, 0.08);
+  --shadow-composer: 0 1px 2px rgba(80, 62, 43, 0.06), 0 14px 36px -10px rgba(80, 62, 43, 0.16);
+  --src-0: #c4603f;
+  --src-1: #3f7a6a;
+  --src-2: #8a5a86;
+  --src-3: #9a7a2a;
+  --src-4: #a8536a;
+  --src-5: #5e7a34;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --radius-card: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171513;
+    --raised: #221f1c;
+    --grouped: #1c1a17;
+    --ink: #f2ede4;
+    --ink2: #c4bbae;
+    --ink3: #a39a8d;
+    --ink-meta: #a39a8d;
+    --line: #3a352f;
+    --chip: #2c2824;
+    --accent: #8fb6cb;
+    --accent-soft: #1d2d36;
+    --accent-ink: #a9cadb;
+    --thread: #e08a68;
+    --thread-soft: #3a2419;
+    --thread-ink: #f0ab8c;
+    --on-accent: #10202a;
+    --hover: rgba(255, 245, 230, 0.05);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-window: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    --src-0: #e08a68;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #171513;
+  --raised: #221f1c;
+  --grouped: #1c1a17;
+  --ink: #f2ede4;
+  --ink2: #c4bbae;
+  --ink3: #a39a8d;
+  --ink-meta: #a39a8d;
+  --line: #3a352f;
+  --chip: #2c2824;
+  --accent: #8fb6cb;
+  --accent-soft: #1d2d36;
+  --accent-ink: #a9cadb;
+  --thread: #e08a68;
+  --thread-soft: #3a2419;
+  --thread-ink: #f0ab8c;
+  --on-accent: #10202a;
+  --hover: rgba(255, 245, 230, 0.05);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-window: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --src-0: #e08a68;
+}
+
+/* Titles in the serif: page titles, Thread titles, the six part titles */
+.signals h2.meta-title, .ov-about .meta-title, .tp-group-title, .empty-hero h2, .file-viewer h2 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.signals h2.meta-title { font-size: 30px; line-height: 1.12; }
+.ov-about .meta-title { font-size: 18px; }
+.tp-group-title { font-size: 22px; }
+
+/* The small label above a page or Thread title (Overview; Healthcare · unit): spaced capitals,
+   like the study. Only there: tile labels, chart titles and the Thread list keep their case. */
+.signals .meta-context:has(+ h2.meta-title), .ov-about > .meta-context:has(+ .meta-title) {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+}
+
+/* Cards: warm white on the paper ground, softer border, a little more lift */
+.tp-section, .tp-tile, .tp-stepper, .tp-option, .signals-row, .tp-form, .map-section {
+  border-color: var(--line);
+  background: var(--raised);
+  box-shadow: var(--shadow-card);
+}
+.tp-tile:hover, .signals-row:hover { box-shadow: 0 1px 2px rgba(80, 62, 43, 0.05), 0 8px 22px rgba(80, 62, 43, 0.08); }
+
+/* The selected Thread in the list: a terracotta bar on its left edge as well as the blue ring */
+.signals-row.is-selected { position: relative; overflow: hidden; }
+.signals-row.is-selected::before {
+  content: "";
+  position: absolute;
+  inset: 10px auto 10px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--thread);
+}
+
+/* The status steps: progress drawn in terracotta, the current step ringed */
+.tp-step.is-done:not(:last-child)::after { background: var(--thread); }
+.tp-step.is-done .tp-step-mark { border-color: var(--thread-ink); background: var(--thread-ink); color: var(--raised); }
+.tp-step.is-current .tp-step-mark {
+  border-color: var(--thread);
+  background: var(--raised);
+  color: var(--thread-ink);
+  font-weight: 700;
+  box-shadow: 0 0 0 4px var(--thread-soft);
+}
+.tp-step.is-current .tp-step-name { color: var(--thread-ink); }
+
+/* The map: a dotted paper canvas */
+.map-canvas {
+  background-color: var(--grouped);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink3) 30%, transparent) 0.75px, transparent 0.75px);
+  background-size: 18px 18px;
+}
