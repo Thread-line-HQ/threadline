@@ -3268,3 +3268,159 @@ html.tl-search-lock, html.tl-search-lock body, html.tl-search-lock .signals { ov
   background-image: radial-gradient(color-mix(in srgb, var(--ink3) 30%, transparent) 0.75px, transparent 0.75px);
   background-size: 18px 18px;
 }
+
+/* ---------- Design update 2026-12-08, part 2: the workspace at the top of the Thread page ----------
+   (signals-thread.js workspace): the drivers board on a dotted canvas, and the field notes beside it,
+   like the Figma study's map and notes. Below 1180px the notes go under the board. */
+.tp-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+  align-items: stretch;
+}
+@media (max-width: 1599px) { .tp-workspace { grid-template-columns: minmax(0, 1fr); } }
+/* Side by side, the notes keep to the board's height and scroll; stacked, they sit in a row. */
+
+
+.tl-board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background-color: var(--grouped);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink3) 30%, transparent) 0.75px, transparent 0.75px);
+  background-size: 18px 18px;
+}
+.tl-board-canvas {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  column-gap: 32px;
+  align-items: center;
+}
+.tl-board-links { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.tl-board-links path { fill: none; stroke-width: 1.5; transition: stroke 0.2s, stroke-width 0.2s, opacity 0.2s; }
+.tl-board-in { stroke: color-mix(in srgb, var(--thread) 55%, var(--line)); }
+.tl-board-out { stroke: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.tl-board-links .is-picked { stroke-width: 2.5; }
+.tl-board-links .is-faded { opacity: 0.25; }
+.tl-board-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font: 600 13px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+}
+.tl-board-kicker .origin { letter-spacing: 0; text-transform: none; font-weight: 500; }
+.tl-board-outcome, .tl-board-change {
+  position: relative;
+  z-index: 1;
+  padding: 16px;
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+}
+.tl-board-outcome { border: 1px solid color-mix(in srgb, var(--thread) 30%, var(--line)); background: color-mix(in srgb, var(--thread-soft) 70%, var(--raised)); }
+.tl-board-change { border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line)); background: color-mix(in srgb, var(--accent-soft) 75%, var(--raised)); display: flex; flex-direction: column; gap: 6px; }
+.tl-board-change .tl-board-kicker { margin-bottom: 4px; }
+.tl-board-title, .tl-board-change-title { font: 600 19px/1.2 var(--serif); color: var(--ink); }
+.tl-board-value { margin-top: 10px; font: 700 28px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--thread-ink); }
+.tl-board-unit { font: 400 13px var(--sans); color: var(--ink2); }
+.tl-board-under { margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--ink2); }
+.tl-board-drivers { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; }
+.tl-board-drivers .tl-board-kicker { margin-bottom: 0; }
+.tl-board-driver {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), box-shadow 0.2s, opacity 0.2s;
+}
+.tl-board-driver:hover { transform: translateY(-1px); box-shadow: 0 1px 2px rgba(80, 62, 43, 0.05), 0 8px 22px rgba(80, 62, 43, 0.08); }
+.tl-board-driver:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.tl-board-driver.is-dashed { border: 1.5px dashed var(--ink-meta); }
+.tl-board-driver.is-picked { box-shadow: 0 0 0 4px var(--thread-soft), var(--shadow-card); border-color: var(--thread); }
+.tl-board-driver.is-faded { opacity: 0.55; }
+.tl-board-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--thread-ink);
+  color: var(--raised);
+  font: 700 13px var(--sans);
+}
+.tm-authoritative .tl-board-n, .tm-historical .tl-board-n { background: var(--tone-teal-ink); }
+.tm-experiential .tl-board-n { background: var(--tone-amber-ink); }
+.tm-inferred .tl-board-n, .tm-suggested .tl-board-n { background: var(--ink2); }
+.tl-board-words { display: flex; flex-direction: column; min-width: 0; }
+.tl-board-driver-title { font: 600 14px/1.3 var(--sans); }
+.tl-board-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.tl-board-tags .tl-board-under { margin-top: 0; }
+.tl-board-go { align-self: flex-start; margin-top: 6px; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.tl-board-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; font-size: 13px; color: var(--ink2); }
+.tl-board-origins { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; margin-bottom: 2px; }
+.tl-board-origins .origin { margin: 0 8px 0 0; }
+.tl-board-kicker .origin, .tl-notes-kind .origin { margin-left: 0; }
+@media (max-width: 760px) {
+  .tl-board-canvas { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+}
+
+/* Field notes: the records' own words as notes on the board's edge, staff context as cards */
+.tl-notes { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--grouped); }
+.tl-notes .tp-heading { margin: 0; }
+.tl-notes-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; font: 600 13px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-meta); }
+.tl-notes-kind .origin { letter-spacing: 0; text-transform: none; font-weight: 500; }
+.tl-note-quote {
+  border: none;
+  border-radius: 3px;
+  background: #f2dea0;
+  box-shadow: 2px 4px 10px rgba(83, 68, 42, 0.12);
+  transform: rotate(-0.8deg);
+  color: #2e2a1e;
+}
+.tl-note-quote.is-tilted-right { transform: rotate(0.6deg); }
+.tl-note-quote .tp-quote-kind, .tl-note-quote .tp-quote-words { color: #2e2a1e; }
+.tl-note-quote .tp-quote-when, .tl-note-quote .meta-ref { color: #5e4f22; }
+.tl-note-quote .tp-quote-words { font: 400 16px/1.4 var(--serif); }
+.tl-note-quote .tp-quote-more { color: #234a5e; }
+.tl-note-quote .tp-quote-full { border-top-color: rgba(94, 79, 34, 0.25); }
+.tl-note-quote.is-openable:hover { box-shadow: 2px 6px 16px rgba(83, 68, 42, 0.18); }
+:root[data-theme="dark"] .tl-note-quote { background: #4a4024; color: #f4ead0; }
+:root[data-theme="dark"] .tl-note-quote .tp-quote-kind, :root[data-theme="dark"] .tl-note-quote .tp-quote-words { color: #f4ead0; }
+:root[data-theme="dark"] .tl-note-quote .tp-quote-when, :root[data-theme="dark"] .tl-note-quote .meta-ref { color: #ddcb95; }
+:root[data-theme="dark"] .tl-note-quote .tp-quote-more { color: #a9cadb; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tl-note-quote { background: #4a4024; color: #f4ead0; }
+  :root:not([data-theme="light"]) .tl-note-quote .tp-quote-kind, :root:not([data-theme="light"]) .tl-note-quote .tp-quote-words { color: #f4ead0; }
+  :root:not([data-theme="light"]) .tl-note-quote .tp-quote-when, :root:not([data-theme="light"]) .tl-note-quote .meta-ref { color: #ddcb95; }
+  :root:not([data-theme="light"]) .tl-note-quote .tp-quote-more { color: #a9cadb; }
+}
+.tl-note-staff { padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--tone-amber-ink); border-radius: 6px; background: var(--raised); box-shadow: 2px 4px 10px rgba(60, 69, 74, 0.07); transform: rotate(0.5deg); font-size: 14px; }
+.tl-note-staff .context-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--ink2); }
+
+/* Side by side, the notes keep near the board's height and scroll; stacked, they sit in rows. */
+.tl-board { justify-content: center; }
+@media (min-width: 1600px) { .tl-notes { max-height: 480px; overflow-y: auto; } }
+@media (max-width: 1599px) {
+  .tl-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
+  .tl-notes > .tp-heading, .tl-notes > .tl-notes-kind, .tl-notes > .brief-small { grid-column: 1 / -1; }
+}
+
+/* "Is it real?": with the quotes in the field notes, the chart has the card to itself */
+.tp-evidence.is-chart-only .tp-chart { flex: 1 1 100%; }
