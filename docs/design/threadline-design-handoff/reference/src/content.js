@@ -1,6 +1,14 @@
 /* Threadline concept walkthrough: sample content.
    All programs, sites, people and numbers are invented for illustration. */
 const CONTENT = {
+  layers: [
+    { name: "Your sources", icon: "database", lines: ["Incident reports, Microsoft 365 or Google, workforce, feedback"] },
+    { name: "Connectors", icon: "plug-zap", lines: ["Read-only", "Scoped to your program"] },
+    { name: "Core engine", icon: "cpu", lines: ["Pattern engine", "Evidence and audit trail", "Reasoning record"] },
+    { name: "Threadline API", icon: "server", lines: ["One way in for every screen", "Same permissions for all"] },
+    { name: "Ways in", icon: "layers", ways: [["Threadline app", "First"], ["Teams or Outlook alerts", "Later"], ["Assistant connector (MCP)", "Later"]] }
+  ],
+
   stages: [
     { id: "setup", name: "Set up", screens: ["s2", "s3", "s4", "s5", "s6"] },
     { id: "watch", name: "Watch", screens: ["s7"] },
@@ -13,7 +21,7 @@ const CONTENT = {
 
   guide: {
     s1: "This is the whole journey on one page. Each stage is a step a real program would go through, from first connection to a change that sticks.",
-    s2: "The build team or IT connects Threadline to the systems that already hold reports. Nothing is connected until a privacy review is done.",
+    s2: "Threadline reads from the systems a program already uses, through read-only connectors. The program picks exactly what is read, never private chats or personal mail, and nothing connects until a privacy review is done. Pilots start with file exports.",
     s3: "Each person only ever sees their own program. This is a permission, so it cannot be switched off by a filter or a search.",
     s4: "Threadline reads the records and drafts a profile of the program. People confirm or correct it before anything else happens.",
     s5: "Standards are the yardstick. Threadline points to the clause; the program confirms which apply and can upload its own licensed copies.",
@@ -45,14 +53,174 @@ const CONTENT = {
         },
         s2: {
           title: "Connect your sources",
-          sub: "Set up by your build team or IT, after a privacy review.",
-          sources: [
-            { name: "Incident reporting system", kind: "Live connection", status: "Connected" },
-            { name: "Policy and procedure library", kind: "Live connection", status: "Connected" },
-            { name: "Customer and staff feedback", kind: "Daily export", status: "Connected" },
-            { name: "Shift schedules", kind: "Daily export", status: "Waiting on privacy review" }
+          sub: "Read-only and scoped to your program. Set up with your build team or IT, after a privacy review.",
+          plan: "Rollout plan for Northgate site",
+          groups: [
+            {
+              id: "incidents",
+              name: "Incident and safety reports",
+              icon: "triangle-alert",
+              eg: "Incident reporting system",
+              status: "Pilot",
+              how: "Daily file export",
+              scope: [
+                {
+                  label: "Northgate site, all incident types",
+                  kind: "Report filter",
+                  on: true
+                },
+                {
+                  label: "Other sites",
+                  kind: "Report filter",
+                  on: false
+                }
+              ],
+              never: [
+                "Personnel and disciplinary files"
+              ]
+            },
+            {
+              id: "collab",
+              name: "Collaboration",
+              icon: "messages-square",
+              eg: "Microsoft 365 or Google Workspace, Slack",
+              status: "Pilot",
+              how: "Channels and folders you pick",
+              scope: [
+                {
+                  label: "Shift huddle notes",
+                  kind: "OneNote notebook",
+                  on: true
+                },
+                {
+                  label: "Operations team",
+                  kind: "Teams channel",
+                  on: true
+                },
+                {
+                  label: "Site leadership meeting minutes",
+                  kind: "Shared folder",
+                  on: false
+                }
+              ],
+              never: [
+                "Private chats and direct messages",
+                "Personal mail and personal drives"
+              ]
+            },
+            {
+              id: "workforce",
+              name: "Workforce",
+              icon: "calendar-clock",
+              eg: "Scheduling, overtime, sick time, turnover",
+              status: "Pilot",
+              how: "Weekly file export",
+              scope: [
+                {
+                  label: "Shift schedules and overtime, totals by shift",
+                  kind: "Report",
+                  on: true
+                },
+                {
+                  label: "Sick time, totals by team",
+                  kind: "Report",
+                  on: true
+                }
+              ],
+              never: [
+                "Individual pay, health or leave details"
+              ]
+            },
+            {
+              id: "feedback",
+              name: "Feedback",
+              icon: "message-circle",
+              eg: "Customer feedback, staff engagement surveys",
+              status: "Pilot",
+              how: "Monthly file export",
+              scope: [
+                {
+                  label: "Customer feedback for Northgate",
+                  kind: "Survey",
+                  on: true
+                },
+                {
+                  label: "Staff engagement survey, team results",
+                  kind: "Survey",
+                  on: true
+                }
+              ],
+              never: [
+                "Answers that can identify a person"
+              ]
+            },
+            {
+              id: "standards",
+              name: "Standards",
+              icon: "book-open",
+              eg: "Your procedures, your regulator, management system standards",
+              status: "Pilot",
+              how: "Uploaded and referenced by clause",
+              scope: [
+                {
+                  label: "Your shift handover procedure",
+                  kind: "Document",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "docs",
+              name: "Documents and knowledge",
+              icon: "folder-open",
+              eg: "SharePoint, Confluence, Notion, Box",
+              status: "Planned",
+              how: "Live connection, after the pilot",
+              scope: [
+                {
+                  label: "Policy and procedure library",
+                  kind: "Site",
+                  on: true
+                },
+                {
+                  label: "Quality committee folder",
+                  kind: "Folder",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "ops",
+              name: "Operations",
+              icon: "gauge",
+              eg: "Power BI or Tableau dashboards, service times",
+              status: "Planned",
+              how: "Daily file export",
+              scope: [
+                {
+                  label: "Dispatch times dashboard",
+                  kind: "Dashboard",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "tickets",
+              name: "Tickets and requests",
+              icon: "ticket",
+              eg: "ServiceNow or Jira",
+              status: "Later",
+              how: "Live connection",
+              scope: [
+                {
+                  label: "Equipment and facilities requests",
+                  kind: "Queue",
+                  on: true
+                }
+              ]
+            }
           ],
-          note: "End users never handle connections. Each source is reviewed before it is switched on."
+          note: "End users never handle connections. Each source is reviewed for privacy before it is switched on, and pilots start with file exports."
         },
         s3: {
           title: "Scope to your program",
@@ -251,15 +419,202 @@ const CONTENT = {
         },
         s2: {
           title: "Connect your sources",
-          sub: "Set up by your build team or IT, after a privacy review.",
-          sources: [
-            { name: "Safety reports (for example, RLDatix)", kind: "Live connection", status: "Connected" },
-            { name: "ED tracking board extract", kind: "Hourly export", status: "Connected" },
-            { name: "Patient concerns", kind: "Daily export", status: "Connected" },
-            { name: "Local policies and procedures", kind: "Live connection", status: "Connected" },
-            { name: "Staffing and scheduling", kind: "Daily export", status: "Waiting on privacy review" }
+          sub: "Read-only and scoped to your department. Set up with your build team or IT, after a privacy review.",
+          plan: "Rollout plan for Lakeview Hospital ED",
+          groups: [
+            {
+              id: "incidents",
+              name: "Incident and safety reports",
+              icon: "triangle-alert",
+              eg: "Safety reports (for example, RLDatix)",
+              status: "Pilot",
+              how: "Daily file export",
+              scope: [
+                {
+                  label: "Emergency department, all event types",
+                  kind: "Report filter",
+                  on: true
+                },
+                {
+                  label: "Inpatient units",
+                  kind: "Report filter",
+                  on: false
+                }
+              ],
+              never: [
+                "Reporter names (removed before storage)"
+              ]
+            },
+            {
+              id: "collab",
+              name: "Collaboration",
+              icon: "messages-square",
+              eg: "Microsoft 365 (Teams, OneNote, Outlook) or Google Workspace",
+              status: "Pilot",
+              how: "Channels and folders you pick",
+              scope: [
+                {
+                  label: "ED safety huddle notes",
+                  kind: "OneNote notebook",
+                  on: true
+                },
+                {
+                  label: "ED charge nurses",
+                  kind: "Teams channel",
+                  on: true
+                },
+                {
+                  label: "ED quality council minutes",
+                  kind: "SharePoint folder",
+                  on: true
+                },
+                {
+                  label: "Physician group chat",
+                  kind: "Teams channel",
+                  on: false
+                }
+              ],
+              never: [
+                "Private chats and direct messages",
+                "Personal mail and personal drives"
+              ]
+            },
+            {
+              id: "workforce",
+              name: "Workforce",
+              icon: "calendar-clock",
+              eg: "Staffing, overtime, sick time (for example, UKG or Workday)",
+              status: "Pilot",
+              how: "Weekly file export",
+              scope: [
+                {
+                  label: "Shifts filled and overtime, totals by shift",
+                  kind: "Report",
+                  on: true
+                },
+                {
+                  label: "Agency and sick calls, totals by week",
+                  kind: "Report",
+                  on: true
+                }
+              ],
+              never: [
+                "Individual pay, health or leave details"
+              ]
+            },
+            {
+              id: "feedback",
+              name: "Feedback",
+              icon: "message-circle",
+              eg: "Patient concerns, patient experience surveys, staff surveys",
+              status: "Pilot",
+              how: "Monthly file export",
+              scope: [
+                {
+                  label: "Patient concerns for the ED",
+                  kind: "Report",
+                  on: true
+                },
+                {
+                  label: "Patient experience survey, ED results",
+                  kind: "Survey",
+                  on: true
+                },
+                {
+                  label: "Staff engagement survey, unit results",
+                  kind: "Survey",
+                  on: false
+                }
+              ],
+              never: [
+                "Answers that can identify a patient or staff member"
+              ]
+            },
+            {
+              id: "standards",
+              name: "Standards",
+              icon: "book-open",
+              eg: "Accreditation Canada, CTAS, your policies",
+              status: "Pilot",
+              how: "Uploaded and referenced by clause",
+              scope: [
+                {
+                  label: "CTAS reassessment intervals",
+                  kind: "Guideline",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "docs",
+              name: "Documents and knowledge",
+              icon: "folder-open",
+              eg: "SharePoint or the policy library",
+              status: "Planned",
+              how: "Live connection, after the pilot",
+              scope: [
+                {
+                  label: "Local policies and procedures",
+                  kind: "Library",
+                  on: true
+                },
+                {
+                  label: "ED quality council folder",
+                  kind: "Folder",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "ops",
+              name: "Operations",
+              icon: "gauge",
+              eg: "ED tracking board, wait times dashboards",
+              status: "Planned",
+              how: "Hourly file export",
+              scope: [
+                {
+                  label: "Tracking board extract: arrival, triage and reassessment times",
+                  kind: "Report",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "tickets",
+              name: "Tickets and requests",
+              icon: "ticket",
+              eg: "ServiceNow: equipment and IT requests",
+              status: "Later",
+              how: "Live connection",
+              scope: [
+                {
+                  label: "Biomedical equipment requests for the ED",
+                  kind: "Queue",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "charts",
+              name: "Patient charts",
+              icon: "file-lock",
+              eg: "Connect Care or Epic",
+              status: "Later",
+              how: "Last, after the rest has a track record",
+              scope: [
+                {
+                  label: "No chart notes in the pilot",
+                  kind: "Not connected",
+                  on: false
+                }
+              ],
+              never: [
+                "Chart notes and clinical documentation"
+              ]
+            }
           ],
-          note: "End users never handle connections. Each source is reviewed before it is switched on, and no chart notes are read."
+          note: "End users never handle connections. Each source is reviewed for privacy before it is switched on, pilots start with file exports, and no chart notes are read."
         },
         s3: {
           title: "Scope to your program",
@@ -459,14 +814,169 @@ const CONTENT = {
         },
         s2: {
           title: "Connect your sources",
-          sub: "Set up by your build team or IT, after a privacy review.",
-          sources: [
-            { name: "HSE incident system", kind: "Live connection", status: "Connected" },
-            { name: "Permit-to-work log", kind: "Live connection", status: "Connected" },
-            { name: "Field observation cards", kind: "Daily export", status: "Connected" },
-            { name: "Site procedures library", kind: "Live connection", status: "Connected" }
+          sub: "Read-only and scoped to your facility. Set up with your build team or IT, after a privacy review.",
+          plan: "Rollout plan for North Ridge facility",
+          groups: [
+            {
+              id: "incidents",
+              name: "Incident and safety reports",
+              icon: "triangle-alert",
+              eg: "HSE incident system (for example, Intelex, Cority or Enablon)",
+              status: "Pilot",
+              how: "Daily file export",
+              scope: [
+                {
+                  label: "North Ridge: incidents and near misses",
+                  kind: "Report filter",
+                  on: true
+                },
+                {
+                  label: "Other facilities",
+                  kind: "Report filter",
+                  on: false
+                }
+              ],
+              never: [
+                "Personnel and disciplinary files"
+              ]
+            },
+            {
+              id: "collab",
+              name: "Collaboration",
+              icon: "messages-square",
+              eg: "Microsoft 365 or Google Workspace, Slack",
+              status: "Pilot",
+              how: "Channels and folders you pick",
+              scope: [
+                {
+                  label: "Shift handover notes",
+                  kind: "OneNote notebook",
+                  on: true
+                },
+                {
+                  label: "Field operations",
+                  kind: "Teams channel",
+                  on: true
+                },
+                {
+                  label: "Contractor coordination",
+                  kind: "Slack channel",
+                  on: false
+                }
+              ],
+              never: [
+                "Private chats and direct messages",
+                "Personal mail and personal drives"
+              ]
+            },
+            {
+              id: "workforce",
+              name: "Workforce",
+              icon: "calendar-clock",
+              eg: "Rotations, overtime, fatigue hours",
+              status: "Pilot",
+              how: "Weekly file export",
+              scope: [
+                {
+                  label: "Rotation and overtime, totals by crew",
+                  kind: "Report",
+                  on: true
+                }
+              ],
+              never: [
+                "Individual pay, health or leave details"
+              ]
+            },
+            {
+              id: "feedback",
+              name: "Feedback",
+              icon: "message-circle",
+              eg: "Field observation cards, staff and contractor surveys",
+              status: "Pilot",
+              how: "Daily file export",
+              scope: [
+                {
+                  label: "Field observation cards",
+                  kind: "Report",
+                  on: true
+                },
+                {
+                  label: "Contractor feedback survey",
+                  kind: "Survey",
+                  on: false
+                }
+              ],
+              never: [
+                "Answers that can identify a person"
+              ]
+            },
+            {
+              id: "standards",
+              name: "Standards",
+              icon: "book-open",
+              eg: "CSA, the AER, your site procedures",
+              status: "Pilot",
+              how: "Uploaded and referenced by clause",
+              scope: [
+                {
+                  label: "Permit-to-work procedure",
+                  kind: "Document",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "docs",
+              name: "Documents and knowledge",
+              icon: "folder-open",
+              eg: "Site procedures library, SharePoint",
+              status: "Planned",
+              how: "Live connection, after the pilot",
+              scope: [
+                {
+                  label: "Site procedures library",
+                  kind: "Library",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "ops",
+              name: "Operations",
+              icon: "gauge",
+              eg: "Permit-to-work log, SAP or Maximo maintenance",
+              status: "Planned",
+              how: "Daily file export",
+              scope: [
+                {
+                  label: "Permit-to-work log",
+                  kind: "Report",
+                  on: true
+                },
+                {
+                  label: "Maintenance work orders",
+                  kind: "Report",
+                  on: true
+                }
+              ]
+            },
+            {
+              id: "tickets",
+              name: "Tickets and requests",
+              icon: "ticket",
+              eg: "ServiceNow or Jira",
+              status: "Later",
+              how: "Live connection",
+              scope: [
+                {
+                  label: "Facilities and IT requests",
+                  kind: "Queue",
+                  on: true
+                }
+              ]
+            }
           ],
-          note: "End users never handle connections. Each source is reviewed before it is switched on."
+          note: "End users never handle connections. Each source is reviewed for privacy before it is switched on, and pilots start with file exports."
         },
         s3: {
           title: "Scope to your program",

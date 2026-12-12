@@ -280,3 +280,55 @@ kbd{font:inherit;font-size:12px;padding:1px 6px;border-radius:5px;border:1px sol
 @media(max-width:760px){.journey{grid-template-columns:minmax(0,1fr);gap:0}.journey::before{left:27px;right:auto;top:28px;bottom:28px;width:2px;height:auto;background:linear-gradient(180deg,var(--blue),var(--line))}.jstep{grid-template-columns:56px minmax(0,1fr);justify-items:start;text-align:left;gap:2px 14px;padding:6px 0}.jstep .ico{grid-row:span 2}.cols2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.seg{order:3;flex:1 1 calc(100% - 64px);margin-left:0}.seg button{flex:1;padding:7px 6px}.seg .l{display:none}.seg .s{display:inline}.wn{display:block;font-size:13px;line-height:1.15}.brand>span:last-child{line-height:1.15}#guide-toggle{order:4;margin-left:0;padding:8px 10px}#guide-toggle .gl{display:none}.top{gap:8px 10px}.stages{padding-top:14px}.stages{grid-template-columns:repeat(7,auto);justify-content:space-between;gap:2px;padding-left:12px;padding-right:12px}.stage{padding:4px 0;align-content:start}.stage span{font-size:13px;line-height:1.2;max-width:68px;opacity:.7}.stage.now span{opacity:1}.theme{grid-template-columns:minmax(0,1fr)}.sparkfig{width:100%}.cmp-grid{grid-template-columns:minmax(0,1fr)}.cmp{padding:16px}.stats b{font-size:32px}.mrow{grid-template-columns:minmax(0,1fr)}.bar .who{margin-left:0;width:100%}.srch .sl,.srch kbd{display:none}.srch{min-width:40px;min-height:40px;justify-content:center;padding:0;margin:-6px 0}.bar .dots{display:none}.bar .desk-tag{order:1}.bar .srch{order:2;margin-left:auto}.bar .bp{order:3;width:100%}.bar .who{order:4}.cmdk-x{display:block}.cmdk-in .esc{display:none}.cmdk{padding:0}.cmdk-panel{width:100%;max-height:none;height:100%;border-radius:0;border:0}.cmdk-foot{display:none}.bar{padding:10px 16px;row-gap:3px}.subnav{padding:8px 10px}.phone{border-width:8px}.nav .btn span{display:none}.fig{height:240px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.draw{stroke-dashoffset:0}}
+
+/* Connections (setup, first screen): layers, source groups, scoping. Prefixed tl- to avoid clashes. */
+.tl-sec{margin-top:22px}
+.tl-layers{margin:0;display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1.15fr);align-items:stretch;gap:0}
+.tl-layer{border:1px solid var(--line);background:var(--raised);border-radius:14px;padding:12px 14px;min-width:0}
+.tl-layer:nth-child(5){border-color:color-mix(in srgb,var(--blue) 35%,var(--line));background:var(--blue-tint)}
+.tl-lh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.tl-lh svg{color:var(--blue);flex:none}
+.tl-lh strong{font-size:15px}
+.tl-layer ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.tl-layer li{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.tl-when{font-size:13px;padding:0 8px;border-radius:99px;background:var(--fill);color:var(--muted);white-space:nowrap}
+.tl-when.first{background:var(--blue-tint);color:var(--blue)}
+.tl-arrow{display:grid;place-items:center;color:var(--muted)}
+.tl-arrow svg{width:16px;height:16px}
+.tl-ar-d{display:none}
+.tl-conn{display:grid;gap:22px}
+.tl-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;margin-bottom:10px}
+.tl-head h3{margin:0}
+.tl-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.tl-legend>span:not(.chip){margin-right:4px}
+.tl-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tl-card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:8px 12px;align-items:start;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;cursor:pointer;color:inherit;font:inherit;transition:border-color .2s,box-shadow .2s,transform .15s var(--ease)}
+.tl-card .ico{grid-row:span 2}
+.tl-card .ico svg{color:var(--blue)}
+.tl-card .chip{justify-self:start}
+.tl-ct{display:grid;gap:2px;min-width:0}
+.tl-ct strong{font-size:15px}
+.tl-ct .meta{font-size:13px;color:var(--muted)}
+.tl-card:active{transform:scale(.99)}
+.tl-card[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 14%,transparent)}
+.tl-card:focus-visible,.tl-switch:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.tl-scope{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:18px;box-shadow:var(--shadow);animation:slidein .35s var(--ease) both}
+.tl-scope h3{scroll-margin-top:80px}
+.tl-scope h3:focus{outline:0}
+.tl-how{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-2px 0 12px;font-size:14px;color:var(--muted)}
+.tl-never{color:var(--muted)}
+.tl-never>svg{flex:none}
+.tl-facts{margin-top:14px}
+.tl-scope .actions{margin-top:14px;align-items:center}
+.tl-scope .actions .meta{font-size:14px;color:var(--muted)}
+.tl-switch{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:6px 2px;cursor:pointer;font:inherit;font-size:14px;color:var(--muted);min-height:40px}
+.tl-switch i{position:relative;width:40px;height:24px;border-radius:99px;background:var(--line);transition:background .2s var(--ease);flex:none}
+.tl-switch i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .2s var(--ease)}
+.tl-switch[aria-checked=true]{color:var(--ink)}
+.tl-switch[aria-checked=true] i{background:var(--blue)}
+.tl-switch[aria-checked=true] i::after{transform:translateX(16px)}
+.tl-switch span{min-width:30px;text-align:left}
+.tl-switch[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+@media(min-width:1100px){.tl-conn{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}.tl-scope{position:sticky;top:130px;margin-top:22px}}
+@media(max-width:760px){.tl-layers{grid-template-columns:minmax(0,1fr);gap:0}.tl-arrow{height:22px}.tl-ar-r{display:none}.tl-ar-d{display:block}.tl-layer ul{grid-auto-flow:row}}
+@media(max-width:600px){.tl-cards{grid-template-columns:minmax(0,1fr)}.tl-scope{padding:14px}}
