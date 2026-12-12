@@ -8,7 +8,7 @@ const STAGE_ICON = { setup: "plug-zap", watch: "layout-dashboard", review: "file
 const STAGE_LINE = { setup: "Connect, scope, profile, standards, baseline", watch: "New and worsening patterns", review: "One page, in decision order", decide: "Options with sources, or your own", plan: "A drafted cycle you edit", cycle: "Test small, compare with baseline", keep: "A record and a report" };
 const ORIGIN = { "Threadline's draft": ["draft", "sparkles"], "From the records": ["", "file-text"], "Checked by code": ["ok", "circle-check"], "From people": ["", "users"] };
 const PICKS = [["normal", "Normal for us"], ["monitor", "Keep monitoring"], ["dig", "Dig into it now"], ["not", "Not a real issue"]];
-const state = { version: "general", i: 0, guide: false, sel: {}, checked: {}, ckStep: {}, edits: {}, picks: {}, option: {}, added: {}, confirmed: {}, calib: {}, adopted: {}, notes: {}, own: {} };
+const state = { version: "general", i: 0, guide: false, sel: {}, checked: {}, ckStep: {}, edits: {}, picks: {}, option: {}, added: {}, confirmed: {}, calib: {}, adopted: {}, notes: {}, own: {}, conn: {}, scope: {} };
 const observers = [];
 
 const stageOf = id => CONTENT.stages.find(s => s.screens.includes(id));
@@ -42,9 +42,26 @@ S.s1 = d => `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
   <div class="journey">${CONTENT.stages.map((s, i) => `<button type="button" class="jstep rise" style="--i:${i}" data-go="${IDS.indexOf(s.screens[0])}"><span class="ico">${icon(STAGE_ICON[s.id])}</span><strong>${esc(s.name)}</strong><span>${esc(STAGE_LINE[s.id])}</span></button>`).join("")}</div>
   <div class="actions"><button type="button" class="btn primary" data-go="1">Start the walkthrough ${icon("chevron-right")}</button></div>`;
 
-S.s2 = d => `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
-  <div class="group">${d.sources.map((s, i) => `<div class="row rise" style="--i:${i}"><span class="ico">${icon("database")}</span><div class="grow"><div>${esc(s.name)}</div><div class="meta">${esc(s.kind)}</div></div><span class="chip ${s.status === "Connected" ? "ok" : "warn"}">${icon(s.status === "Connected" ? "circle-check" : "lock")}${esc(s.status)}</span></div>`).join("")}</div>
-  <div class="note">${icon("shield-check")}<span>${esc(d.note)}</span></div>`;
+const CX_STATUS = { Pilot: ["ok", "plug-zap", "Pilot"], Planned: ["", "calendar-clock", "Planned"], Later: ["", "clock", "Later"] };
+const cxChip = st => { const [c, n, t] = CX_STATUS[st] || ["", "info", st]; return `<span class="chip ${c}">${icon(n)}${esc(t)}</span>`; };
+const cxLayers = () => `<figure class="tl-layers" aria-label="How Threadline connects">${CONTENT.layers.map((l, i) => `${i ? `<span class="tl-arrow" aria-hidden="true">${icon("arrow-right", "i tl-ar-r")}${icon("arrow-down", "i tl-ar-d")}</span>` : ""}<div class="tl-layer rise" style="--i:${i}"><div class="tl-lh">${icon(l.icon)}<strong>${esc(l.name)}</strong></div>${l.lines ? `<ul>${l.lines.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<ul>${l.ways.map(([w, t]) => `<li><span>${esc(w)}</span><span class="tl-when ${t === "First" ? "first" : ""}">${esc(t)}</span></li>`).join("")}</ul>`}</div>`).join("")}</figure>`;
+function cxScopeOn(g, i) { const k = key(`scope:${g.id}:${i}`); return state.scope[k] ?? g.scope[i].on; }
+S.s2 = d => { const sel = Math.min(state.conn[key("conn")] ?? 0, d.groups.length - 1), g = d.groups[sel], locked = g.status === "Later";
+  const on = g.scope.filter((_, i) => cxScopeOn(g, i)).length;
+  return `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
+  <div class="tl-sec"><h3>How it fits together</h3>${cxLayers()}</div>
+  <div class="tl-conn">
+    <div class="tl-sec"><div class="tl-head"><h3>${esc(d.plan)}</h3><span class="tl-legend">${cxChip("Pilot")}<span>first wave</span>${cxChip("Planned")}${cxChip("Later")}</span></div>
+      <div class="tl-cards">${d.groups.map((x, i) => `<button type="button" class="tl-card rise" style="--i:${i}" data-conn="${i}" aria-pressed="${i === sel}"><span class="ico">${icon(x.icon)}</span><span class="tl-ct"><strong>${esc(x.name)}</strong><span class="meta">${esc(x.eg)}</span></span>${cxChip(x.status)}</button>`).join("")}</div></div>
+    <section class="tl-scope" aria-labelledby="tl-scope-h"><h3 id="tl-scope-h" tabindex="-1">What Threadline reads: ${esc(g.name)}</h3>
+      <div class="meta tl-how">${cxChip(g.status)}<span>${esc(g.how)} · Read-only</span></div>
+      <div class="group">${g.scope.map((x, i) => { const v = cxScopeOn(g, i); return `<div class="row"><div class="grow"><div>${esc(x.label)}</div><div class="meta">${esc(x.kind)}</div></div><button type="button" class="tl-switch" role="switch" aria-checked="${v}" data-scope="${sel}:${i}" aria-label="Read ${esc(x.label)}" ${locked ? 'aria-disabled="true"' : ""}><i></i><span>${v ? "Read" : "Off"}</span></button></div>`; }).join("")}
+      ${(g.never || []).map(x => `<div class="row tl-never">${icon("lock")}<div class="grow"><div>${esc(x)}</div><div class="meta">Never read</div></div></div>`).join("")}</div>
+      <div class="chips tl-facts"><span class="chip">${icon("eye")}Read-only</span><span class="chip">${icon("shield-check")}Scoped to your program</span><span class="chip">${icon("database")}Stored in Canada</span><span class="chip">${icon("file-text")}Every flag links to its record</span></div>
+      <div class="actions">${locked ? `<span class="meta">Not part of the first wave. Shown for planning only.</span>` : `<button type="button" class="btn primary" data-toast="In the product, this sends the request to your privacy and IT review. Nothing connects until it is approved.">${icon("shield-check")}Request privacy review</button><span class="meta">${on} of ${g.scope.length} selected</span>`}</div>
+    </section>
+  </div>
+  <div class="note">${icon("shield-check")}<span>${esc(d.note)}</span></div>`; };
 
 S.s3 = d => `<h2>${esc(d.title)}</h2><p class="sub">${esc(d.sub)}</p>
   <div class="cols2"><div class="group"><div class="row"><h3>In your program</h3></div>${d.inScope.map((s, i) => `<div class="row rise" style="--i:${i}">${icon("circle-check")}<span>${esc(s)}</span></div>`).join("")}</div>
@@ -400,6 +417,8 @@ document.addEventListener("click", e => {
   if (t.dataset.sel !== undefined && isWide()) { state.sel[key("dash")] = +t.dataset.sel; return rerender(`[data-sel="${t.dataset.sel}"]`); }
   if (t.dataset.refs !== undefined) { if (!isWide()) return; const ids = t.dataset.refs.split(","); document.querySelectorAll("li[data-refs]").forEach(l => l.classList.toggle("on", l === t)); let first; document.querySelectorAll(".rec").forEach(r => { const on = ids.includes(r.dataset.rec); r.classList.toggle("hl", on); if (on && !first) first = r; }); if (first) first.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" }); return; }
   if (t.id === "check-use") { const ta = $("#f-test"); ta.value = ta.dataset.orig; ta.dispatchEvent(new Event("input", { bubbles: true })); ta.focus(); return; }
+  if (t.dataset.conn !== undefined) { state.conn[key("conn")] = +t.dataset.conn; if (isWide()) return rerender(`[data-conn="${t.dataset.conn}"]`); rerender(); const h = $("#tl-scope-h"); if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" }); } return; }
+  if (t.dataset.scope !== undefined) { if (t.getAttribute("aria-disabled") === "true") return toast("Not part of the first wave. Shown for planning only."); const [gi, i] = t.dataset.scope.split(":").map(Number), g = cur().d.groups[gi], k = key(`scope:${g.id}:${i}`); state.scope[k] = !cxScopeOn(g, i); return rerender(`[data-scope="${t.dataset.scope}"]`); }
   if (t.dataset.go !== undefined) return go(+t.dataset.go);
   if (t.dataset.skip !== undefined) return finishCheck(true);
   if (t.dataset.toast) return toast(t.dataset.toast);

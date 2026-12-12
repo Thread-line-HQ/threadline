@@ -310,6 +310,16 @@ shape. A cloud provider needs its own equivalent (for example structured output 
 - **Out:** the reply as a string (or throw an `Error` with a readable message)
 - Call `onProgress(textSoFar)` as the reply streams in; `app.js` shows it sentence by sentence
 
+## Connecting to an organization's systems (planned, not built)
+
+Today records come in as files dropped into `data/incoming/`. The plan for later is layered:
+read-only connectors, scoped to one program, feed a headless engine (pattern engine, evidence
+store and audit trail, reasoning record) behind one Threadline API. The app is the first way in;
+Teams or Outlook alerts and an assistant connector (MCP) come later on the same API. Pilots start
+with file exports, and no private chats or personal mail are ever read. The full plan, the eight
+groups of sources and the first wave are in `docs/specs/2026-12-12-integrations-architecture.md`.
+The concept walkthrough's "Connect your sources" screen shows it with sample content.
+
 ## Managing conversations and sources
 
 - **Delete a source:** hover its card in Sources and click the trash icon. Its links and message-box
