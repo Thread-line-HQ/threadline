@@ -678,8 +678,16 @@ button.cite:hover,
   field-sizing: content; /* grows as you type */
 }
 .composer textarea::placeholder { color: var(--ink3); }
+/* The box shows where the keyboard is: the text area has no outline of its own, so the box lights up. */
+.composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-composer), 0 0 0 3px var(--focus-ring);
+}
 
-.composer-row { display: flex; align-items: center; gap: 12px; }
+/* The row wraps in a narrow box (the cited-document view): Send stays at the right end of the last line. */
+.composer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.composer-row .model-select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+@media (max-width: 760px), (pointer: coarse) { .composer-row .model-select { max-width: 160px; } }
 .attach-button {
   display: flex;
   align-items: center;
@@ -694,7 +702,7 @@ button.cite:hover,
 }
 .attach-button:hover { background: var(--hover); color: var(--ink); }
 .attach-button span { display: flex; }
-.composer-hint { flex: 1; font: 400 13px var(--sans); color: var(--ink3); }
+.composer-hint { flex: 1 1 auto; min-width: 0; font: 400 13px var(--sans); color: var(--ink3); }
 
 /* Model picker: a quiet pill that looks like the Attach button until you use it */
 .model-select {
@@ -1523,6 +1531,37 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
   color: var(--ink3);
 }
 
+/* The next step above the message box (gaps.js renderGapHint): Find gaps, or what it still needs */
+.gap-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--chip);
+  font: 400 14px var(--sans);
+  color: var(--ink);
+}
+.gap-hint[hidden] { display: none; }
+body[data-pane="none"] .gap-hint { max-width: 642px; margin: 0 0 8px; }
+body[data-pane="document"] .gap-hint { max-width: 100%; }
+.gap-hint-text { flex: 1 1 100%; min-width: 0; }
+.gap-hint-warn { color: var(--tone-flag-ink); }
+.gap-hint-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.gap-hint-actions .text-button { padding: 0; }
+
+/* Under a reply that saw only part of its sources (ask.js coverage) */
+.msg-coverage {
+  display: block;
+  margin: 6px 0 0;
+  font: 400 13px var(--sans);
+  color: var(--ink-meta);
+}
+
 /* The House rules window */
 .rules-dialog { width: min(640px, 92vw); }
 .rules-body {
@@ -1682,7 +1721,11 @@ body[data-place="signals"] .signals {
 .signals-row { gap: 6px; }
 .signals-row .meta-title { font: 600 14px/1.3 var(--sans); }
 .signals-row-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.signals-tools { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.signals-tools { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.signals-tools[open] { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.signals-tools summary { cursor: pointer; font: 500 13px var(--sans); color: var(--ink2); }
+.signals-tools summary:hover { color: var(--ink); }
+.signals-tools-hint { margin: 2px 0 4px; font-size: 13px; color: var(--ink-meta); }
 .signals-tuning { font-size: 13px; color: var(--ink3); }
 .signals-tuning-title { font-weight: 600; color: var(--ink2); margin-bottom: 4px; }
 
@@ -1733,7 +1776,7 @@ body[data-place="signals"] .signals {
   padding: 1px 9px;
   border: 1px dashed var(--trust-inferred);
   border-radius: 999px;
-  color: var(--trust-inferred);
+  color: var(--tone-flag-ink); /* the orange stays on the border; the words need 4.5:1 (light and dark) */
   font: 500 13px/1.6 var(--sans);
 }
 
@@ -1923,6 +1966,8 @@ body[data-place="signals"] .signals {
   white-space: nowrap;
 }
 .meta-when:empty { display: none; }
+/* A date that isn't a control (the Overview's rows): plain muted words, no pill. */
+.meta-when.is-plain { padding: 0; border-radius: 0; background: none; color: var(--ink-meta); font-weight: 400; }
 
 /* 4. When it changed: small grey text with a clock */
 .meta-updated { display: inline-flex; align-items: center; gap: 5px; font: 400 13px/1.35 var(--sans); color: var(--ink-meta); }
@@ -2226,6 +2271,26 @@ body[data-place="signals"] .signals {
 .ov-attention > .text-button { align-self: flex-start; }
 .ov-pair { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 14px; align-items: start; }
 .ov-pair > .tp-section { max-width: none; }
+/* When either panel is folded, they stack: a folded one is a slim full-width bar, not half a row. */
+.ov-pair:has(.tp-section.is-collapsed) { grid-template-columns: minmax(0, 1fr); }
+
+/* Foldable panels: the heading words are the button; the chevron turns when it is open. */
+.tp-section-body { display: flex; flex-direction: column; gap: 10px; }
+.tp-collapse { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px 2px 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; }
+.tp-collapse:hover { color: var(--accent-ink); }
+.tp-collapse-chevron { display: inline-flex; color: var(--ink2); transition: transform 0.15s var(--ease); }
+.tp-collapse[aria-expanded="false"] .tp-collapse-chevron { transform: rotate(-90deg); }
+.tp-collapsed-summary { font-size: 13.5px; color: var(--ink2); }
+.tp-section.is-collapsed { padding-top: 12px; padding-bottom: 12px; }
+
+/* The date filter in the Overview's header: a labelled menu, two date boxes for a custom range, plain words after. */
+.ov-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ov-dates-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink2); }
+.ov-date-input { padding: 4px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--ink); font: 400 13px var(--sans); }
+.ov-dates-hint { font-size: 13px; color: var(--ink-meta); }
+/* What the dates leave out of the list: a line with a way back, and a warning if it matters. */
+.ov-date-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.ov-date-warning { flex-basis: 100%; font-weight: 600; color: var(--tone-flag-ink); }
 .ov-follow { display: flex; flex-direction: column; }
 .ov-follow-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
 .ov-follow-row:first-child { border-top: 0; }
@@ -2323,6 +2388,10 @@ body[data-place="signals"] .signals {
 /* Touch screens: iPhones zoom the page when a text box or menu under 16px is tapped. */
 @media (pointer: coarse) {
   input, textarea, select, .rules-input, .model-select { font-size: 16px; }
+  /* Fingers: the view tabs, Digest, the tour button and the "i" buttons get a target of about 40px. */
+  .signals-views .mode-option, #signals-digest, .tour-start, .tp-collapse { min-height: 40px; }
+  .signals-views .mode-option, #signals-digest, .tour-start { display: inline-flex; align-items: center; justify-content: center; }
+  .help::after { inset: -12px; }
 }
 
 /* Narrow windows: the steps wrap into two rows of three. */
@@ -2956,7 +3025,7 @@ body[data-place="signals"] .app-sidebar-toggle { visibility: visible; }
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--chip);
-  color: var(--ink3);
+  color: var(--ink-meta); /* --ink3 on the chip was 4.46:1 in light mode */
   font: 500 13px var(--sans);
 }
 .tl-search {

@@ -221,16 +221,63 @@ export const TRUST_LABELS = {
  * so the person can choose. It's only a starting guess: always let the person change it.
  */
 export function guessTrustLabel(name, text = "") {
-  const patterns = [
-    ["Authoritative", /\b(policy|policies|sop|procedure|standard|guideline|regulation|protocol|bylaw|code of)\b|document id:\s*(pol|sop)/i],
-    ["Observed", /\b(log|logs|report|incident|near[- ]?miss|audit|minutes|handover|shift|census|inspection)\b/i],
-    ["Experiential", /\b(interview|transcript|notes|feedback|survey|comment|comments|debrief)\b/i],
-  ];
   const readable = (s) => s.replace(/[_\-.]+/g, " ");
-  for (const source of [readable(name), text.slice(0, 400)]) {
-    for (const [label, pattern] of patterns) if (pattern.test(source)) return label;
-  }
+  for (const [label, pattern] of TRUST_PATTERNS) if (pattern.test(readable(name))) return label;
+  // A spreadsheet or data file is almost always a record of what happened. Its opening
+  // text is column names, where "Notes" or "Comments" would wrongly suggest Experiential.
+  if (DATA_FILE.test(name)) return "Observed";
+  for (const [label, pattern] of TRUST_PATTERNS) if (pattern.test(text.slice(0, 400))) return label;
   return null;
+}
+const TRUST_PATTERNS = [
+  ["Authoritative", /\b(policy|policies|sop|procedure|standard|guideline|regulation|protocol|bylaw|code of)\b|document id:\s*(pol|sop)/i],
+  ["Observed", /\b(log|logs|report|incident|near[- ]?miss|audit|minutes|handover|shift|census|inspection|tracker)\b/i],
+  ["Experiential", /\b(interview|transcript|notes|feedback|survey|comment|comments|debrief)\b/i],
+];
+const DATA_FILE = /\.(xlsx|xls|csv|tsv|json|log)$/i;
+
+/**
+ * Whether a conversation's sources are ready for Find gaps, and what's missing if not.
+ * Find gaps compares what Authoritative sources require with what Observed ones show, so it
+ * needs one of each. `doubtful` lists Authoritative sources that don't read like a policy
+ * (neither their name nor their opening says policy, procedure, standard and so on): a
+ * README or data dictionary labelled as the policy makes every "gap" about the data itself.
+ *
+ * @param {Array<{name: string, trustLabel?: string|null, text?: string}>} documents
+ * @returns {{ state: "none"|"ready"|"needs-labels"|"needs-policy"|"needs-records",
+ *             unlabelled: string[], doubtful: string[] }}
+ */
+export function gapReadiness(documents) {
+  const docs = documents ?? [];
+  const labelled = (label) => docs.filter((d) => d.trustLabel === label);
+  const unlabelled = docs.filter((d) => !(d.trustLabel in TRUST_LABELS)).map((d) => d.name);
+  const authorityPattern = TRUST_PATTERNS[0][1];
+  const doubtful = labelled("Authoritative")
+    .filter((d) => !authorityPattern.test(d.name.replace(/[_\-.]+/g, " ")) && !authorityPattern.test((d.text ?? "").slice(0, 1500)))
+    .map((d) => d.name);
+  const hasPolicy = labelled("Authoritative").length > 0;
+  const hasRecords = labelled("Observed").length > 0;
+  let state;
+  if (docs.length === 0) state = "none";
+  else if (hasPolicy && hasRecords) state = "ready";
+  else if (unlabelled.length > 0) state = "needs-labels";
+  else if (!hasPolicy) state = "needs-policy";
+  else state = "needs-records";
+  return { state, unlabelled, doubtful };
+}
+
+/**
+ * The note under an answer that saw only part of its sources. The AI is sent the passages
+ * that best match the question (about 4,500 words), so on a large file it sees a sliver:
+ * 0.3% of a 7 MB log in the review of 2026-12-05. Its "patterns" then come from a few rows.
+ * @returns {string|null}  null when it saw everything.
+ */
+export function coverageNote({ shown, total } = {}) {
+  if (!Number.isFinite(shown) || !Number.isFinite(total) || total <= 0 || shown >= total) return null;
+  const n = (x) => x.toLocaleString("en-US");
+  const share = shown / total < 0.01 ? "under 1%" : `${Math.round((shown / total) * 100)}%`;
+  return `This answer saw ${n(shown)} of ${n(total)} passages from the sources (${share}): the ones that best ` +
+    `match the question. It can miss patterns across a whole file, such as trends over time.`;
 }
 
 // ---------- Domain rule packs (from domain_rules.json) ----------
@@ -312,11 +359,40 @@ export function unsupportedGapClaims(reply, numbers, trustLabelOf) {
   return problems;
 }
 
-/** An answer's separate claims: its list items and paragraphs that cite something. */
+/**
+ * An answer's separate claims: its paragraphs and list items that cite something.
+ * A list item keeps the items nested under it, so a finding written as
+ *   1. Weekend waits
+ *      - Requirement: … [4]
+ *      - What happened: … [7]
+ * is one claim citing both sides, not a requirement with no evidence followed by
+ * evidence with no requirement (review of 2026-12-05: 5 of 10 claims were wrongly
+ * marked "unsupported" that way).
+ */
 export function splitClaims(reply) {
-  return reply
-    .split(/\n\s*\n|\n(?=\s*(?:[-*•]|\d+[.)])\s)/)
-    .map((c) => c.trim())
+  const marker = /^\s*(?:[-*•]|\d+[.)])\s/;
+  const claims = [];
+  let current = null; // { lines, isItem }
+  let afterBlank = false;
+  for (const line of reply.split("\n")) {
+    if (!line.trim()) {
+      afterBlank = true;
+      continue;
+    }
+    const indent = line.length - line.trimStart().length;
+    const isItem = marker.test(line);
+    const underItem = indent >= 2 && current?.isItem; // a nested item, or more text of the item
+    const startsNew =
+      !current ||
+      (isItem && indent < 2) ||        // a new top-level item
+      (isItem && !current.isItem) ||   // a list starting after a paragraph
+      (afterBlank && !underItem);      // a new paragraph
+    if (startsNew) claims.push((current = { lines: [], isItem }));
+    current.lines.push(line);
+    afterBlank = false;
+  }
+  return claims
+    .map((c) => c.lines.join("\n").trim())
     .filter((c) => findCitations(c).length > 0 && !/^(\s*\[\d+\]\s*)+$/.test(c)); // skip bare "[2] [3]" lines
 }
 

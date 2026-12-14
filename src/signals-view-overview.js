@@ -2,25 +2,33 @@
 // Part of the Signals screen, split out of signals-ui.js (docs/specs/2026-11-29-architecture-tidy.md).
 
 import { SIGNALS_CONFIG } from "./config.js";
-import { statusLabel } from "./signalsFormat.js";
+import { statusLabel, whenText } from "./signalsFormat.js";
 import {
   contextLine, titleLine, whenTag, statusPill, confidenceMeter, occasionMarks, measure,
   actionButton,
 } from "./signals-parts.js";
-import { overviewData } from "./signalsOverview.js";
+import { overviewData, hiddenWarning, DATE_MODES } from "./signalsOverview.js";
 import { lifecycleOverview } from "./signals-lifecycle-text.js";
 import { trendChart, trendFromChart } from "./trendChart.js";
 import { sigState } from "./signals-state.js";
-import { $, text, readJsonSetting, saveSetting } from "./signals-helpers.js";
+import { $, text, plural, readJsonSetting, saveSetting } from "./signals-helpers.js";
 import { WORDS_UI } from "./signals-nav.js";
 import { renderSignals, yourMove } from "./signals-page.js";
 import { tileButton } from "./signals-step-happened.js";
-import { openThread, section } from "./signals-thread.js";
+import { openThread, section, collapsibleSection } from "./signals-thread.js";
 import { helpDot } from "./signals-tips.js";
 import { tourButton } from "./signals-tour.js";
 import { tracedTag } from "./signals-trace.js";
 
 let ovFilter = { domain: "", status: "", safety: false, recurring: false, ...readJsonSetting("signalsOverviewFilter") }; // Overview list filters (remembered)
+
+// The date filter (remembered for this person): which days the list and the occasion strip cover.
+let ovDates = { mode: "all", from: "", to: "", ...readJsonSetting("signalsOverviewDates") };
+if (!DATE_MODES.includes(ovDates.mode)) ovDates.mode = "all";
+// Which panels are folded up (remembered). Only the two below can fold; the counts and
+// "Needs your attention" always stay open, so a flag can't be tucked away.
+const FOLDABLE = ["when", "follow"];
+let ovCollapsed = readJsonSetting("signalsOverviewCollapsed");
 
 export function openThreadFromOverview(id) {
   sigState.view = "threads";
@@ -31,7 +39,8 @@ export function openThreadFromOverview(id) {
 export function renderOverview() {
   const box = $("signals-overview");
   box.innerHTML = "";
-  const data = overviewData(sigState.threads, sigState.records, sigState.rules, sigState.alertState, SIGNALS_CONFIG);
+  const data = overviewData(sigState.threads, sigState.records, sigState.rules, sigState.alertState, SIGNALS_CONFIG, new Date(), ovDates);
+  const hiddenNow = data.dates.report;
 
   const head = document.createElement("div");
   head.className = "ov-head";
@@ -40,14 +49,14 @@ export function renderOverview() {
   // "Nothing needs your review" counts only newly flagged Threads; say so when others are open.
   const flaggedNow = data.attention.filter((a) => a.status === "Flagged").length;
   const furtherAlong = data.attention.length - flaggedNow;
-  if (flaggedNow === 0 && furtherAlong > 0) {
+  // (Not when the dates hide a flagged Thread: then "nothing new" would be untrue.)
+  if (flaggedNow === 0 && furtherAlong > 0 && hiddenNow.flagged === 0) {
     titles.append(text("p", "ov-subline", `Nothing new is flagged. ${furtherAlong === 1 ? "One open Thread is" : `${WORDS_UI[furtherAlong] ?? furtherAlong} open Threads are`} further along, listed below.`));
   }
   head.append(titles);
   const headSide = document.createElement("div");
   headSide.className = "ov-head-side";
-  if (data.strip.range) headSide.append(dayTag(data.strip.range));
-  headSide.append(tourButton("Take the tour"));
+  headSide.append(dateControl(data), tourButton("Take the tour"));
   head.append(headSide);
   box.append(head);
 
@@ -68,7 +77,7 @@ export function renderOverview() {
     // Shading says what a part is for: warm when something waits on a person soon.
     if (c.id === "review" && c.value !== "0") tile.classList.add("needs-soon");
     const label = text("div", "meta-context", c.label);
-    label.append(helpDot(c.help));
+    label.append(helpDot(c.help, c.label));
     const [words, filter] = countGo[c.id] ?? [];
     tile.append(label, words ? tileButton(measure(c.value, "", c.under), words, () => {
       if (!filter) {
@@ -92,7 +101,7 @@ export function renderOverview() {
   const shown = data.attention.filter((r) =>
     (!ovFilter.domain || r.domain === ovFilter.domain) && (!ovFilter.status || r.status === ovFilter.status) && (!ovFilter.safety || r.safety) &&
     (!ovFilter.recurring || r.occasions >= 2));
-  if (data.attention.length === 0) list.append(text("p", "brief-small", "No open Threads."));
+  if (data.attention.length === 0) list.append(text("p", "brief-small", hiddenNow.hidden ? "No open Threads have occasions in these dates." : "No open Threads."));
   else if (shown.length === 0) list.append(text("p", "brief-small", "No open Threads match these filters."));
   for (const r of shown) {
     const row = document.createElement("div");
@@ -138,25 +147,26 @@ export function renderOverview() {
     renderSignals();
   };
   box.append(section("ov-attention", "Needs your attention", "Every open Thread, flagged ones first. The line shows the trigger measure hour by hour; the dashed line is the trigger.",
-    data.attention.length > 1 || shown.length < data.attention.length ? overviewFilters(data.attention, shown.length) : null, list, openAll));
+    dateNotice(hiddenNow), data.attention.length > 1 || shown.length < data.attention.length ? overviewFilters(data.attention, shown.length, hiddenNow.hidden > 0) : null, list, openAll));
 
   // When patterns occurred, and decisions and follow-ups, side by side
   const pair = document.createElement("div");
   pair.className = "ov-pair";
   const strip = occasionTimeline(data.strip);
   const stripNote = [data.strip.note, "One mark per occasion, as long as it lasted. A pattern seen 10 or more times is flagged for review whatever its confidence."].filter(Boolean).join(" ");
-  pair.append(section("ov-when-section", "When patterns occurred", "Each mark is one time a Thread's triggers were crossed, placed when it happened and as wide as it lasted. Its colour is the Thread's status.", strip, text("p", "brief-small", stripNote)));
+  const stripFlagged = data.strip.rows.filter((r) => r.status === "Flagged").length;
+  const stripSummary = data.strip.rows.length
+    ? `${plural(data.strip.rows.length, "Thread")}, ${data.strip.range}${stripFlagged ? ` · ${stripFlagged} flagged` : ""}`
+    : "No occasions in these dates.";
+  pair.append(panel("when", "ov-when-section", "When patterns occurred", "Each mark is one time a Thread's triggers were crossed, placed when it happened and as wide as it lasted. Its colour is the Thread's status.",
+    `When patterns occurred: ${stripSummary}`, strip, text("p", "brief-small", stripNote)));
 
+  const rows = [...data.followUps.map((f) => ({ ...f, ids: [] })),
+    // After decisions: seen again, and waiting too long (signals-lifecycle-text.js). Counted by code.
+    ...lifecycleOverview(sigState.threads, new Date(), SIGNALS_CONFIG.waitingTooLongDays ?? 7).rows];
   const follow = document.createElement("div");
   follow.className = "ov-follow";
-  for (const f of data.followUps) {
-    const row = document.createElement("div");
-    row.className = "ov-follow-row";
-    row.append(text("span", "", f.label), text("span", "ov-follow-value", String(f.value)));
-    follow.append(row);
-  }
-  // After decisions: seen again, and waiting too long (signals-lifecycle-text.js). Counted by code.
-  for (const f of lifecycleOverview(sigState.threads, new Date(), SIGNALS_CONFIG.waitingTooLongDays ?? 7).rows) {
+  for (const f of rows) {
     const row = document.createElement("div");
     row.className = "ov-follow-row";
     const label = text("span", "", f.label);
@@ -164,7 +174,12 @@ export function renderOverview() {
     row.append(label, text("span", "ov-follow-value", String(f.value)));
     follow.append(row);
   }
-  pair.append(section("ov-follow-section", "Decisions and follow-ups", "Where decided Threads stand. Counted from each Thread's status and review date.", follow,
+  // Folded, its one line names what is waiting, longest-waiting first, then the rest that are not zero.
+  const waiting = rows.find((f) => f.id === "waiting");
+  const listed = [waiting, ...rows.filter((f) => f !== waiting)].filter((f) => f?.value > 0).slice(0, 3);
+  const followSummary = listed.length ? listed.map((f) => `${f.label}: ${f.value}`).join(" · ") : "Nothing waiting or recorded.";
+  pair.append(panel("follow", "ov-follow-section", "Decisions and follow-ups", "Where decided Threads stand. Counted from each Thread's status and review date.",
+    `Decisions and follow-ups: ${followSummary}`, follow,
     text("p", "brief-small", "When a decision is made, its review date shows here so nothing is left open.")));
   box.append(pair, text("p", "ov-footnote", data.footnote));
 }
@@ -237,7 +252,7 @@ function occasionTimeline(strip) {
 
 // Filters for "Needs your attention": they only narrow what's listed here; the counts above
 // always cover every open Thread. Remembered for this person only.
-function overviewFilters(rows, shownCount) {
+function overviewFilters(rows, shownCount, byDates) {
   const bar = document.createElement("div");
   bar.className = "ov-filters";
   const pick = (key, label, values, statusWords) => {
@@ -264,7 +279,7 @@ function overviewFilters(rows, shownCount) {
   bar.append(pick("domain", "All domains", unique("domain")), pick("status", "All statuses", unique("status"), true),
     check("safety", "Safety-relevant only"), check("recurring", "Recurring only"));
   if (shownCount < rows.length) {
-    bar.append(text("span", "brief-small", `Showing ${shownCount} of ${rows.length} open Threads`));
+    bar.append(text("span", "brief-small", `Showing ${shownCount} of ${plural(rows.length, "open Thread")}${byDates ? " in these dates" : ""}`));
     const clear = text("button", "text-button", "Show all");
     clear.type = "button";
     clear.dataset.focus = "ov-filter-clear";
@@ -285,9 +300,87 @@ function setOvFilter(key, value, focusKey) {
   $("signals-overview").querySelector(`[data-focus="${focusKey}"]`)?.focus();
 }
 
-// A blue "when" tag for words already worked out ("Sep 20 and 22", "Sep 16 to 22").
+// The "when" words already worked out ("Sep 20 and 22") with a calendar icon, as plain muted text:
+// a date you can't click must not look like a button.
 function dayTag(words) {
   const tag = whenTag("2000-01-01");
   tag.lastChild.textContent = words;
+  tag.classList.add("is-plain");
   return tag;
+}
+
+// A foldable panel: its state is remembered, and focus goes back to its toggle after the redraw.
+function panel(key, className, heading, help, summary, ...children) {
+  return collapsibleSection(className, heading, help, {
+    id: key, collapsed: FOLDABLE.includes(key) && Boolean(ovCollapsed[key]), summary,
+    onToggle: (collapsed) => {
+      ovCollapsed = { ...ovCollapsed, [key]: collapsed };
+      saveSetting("signalsOverviewCollapsed", JSON.stringify(ovCollapsed));
+      renderSignals();
+      $("signals-overview").querySelector(`[data-focus="panel-toggle-${key}"]`)?.focus();
+    },
+  }, ...children);
+}
+
+// ---------- The date filter ----------
+// A "Dates" menu, and two date boxes for a custom range. It narrows the list and the strip only.
+function dateControl(data) {
+  const box = document.createElement("div");
+  box.className = "ov-dates";
+  const latest = data.dates.latest ? whenText(data.dates.latest) : "";
+  const apply = (change, focusKey) => {
+    ovDates = { ...ovDates, ...change };
+    saveSetting("signalsOverviewDates", JSON.stringify(ovDates));
+    renderSignals();
+    $("signals-overview").querySelector(`[data-focus="${focusKey}"]`)?.focus();
+  };
+  const label = text("label", "ov-dates-label", "Dates");
+  label.htmlFor = "ov-dates-mode";
+  const select = document.createElement("select");
+  select.id = "ov-dates-mode";
+  select.className = "model-select";
+  select.dataset.focus = "ov-dates-mode";
+  select.title = latest ? `Last 7 and 30 days are counted back from the latest record (${latest}), not from today.` : "There are no records with dates yet.";
+  for (const [value, words] of [["all", "All dates"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["custom", "Custom range…"]]) select.add(new Option(words, value));
+  select.value = ovDates.mode;
+  select.onchange = () => apply({ mode: select.value }, "ov-dates-mode");
+  box.append(label, select);
+  if (ovDates.mode === "custom") {
+    for (const [key, words] of [["from", "From"], ["to", "To"]]) {
+      const field = text("label", "ov-dates-label", words);
+      const input = Object.assign(document.createElement("input"), { type: "date", value: ovDates[key] ?? "", className: "ov-date-input" });
+      input.dataset.focus = `ov-dates-${key}`;
+      input.onchange = () => apply({ [key]: input.value }, input.dataset.focus);
+      field.append(input);
+      box.append(field);
+    }
+  }
+  // Plain words under the menu: what it covers now (not a button).
+  const hint = ovDates.mode === "all" ? data.strip.range
+    : ovDates.mode === "custom" ? (data.dates.label || "Pick a start or an end date.")
+    : `${data.dates.label}, counted back from the latest record${latest ? `, ${latest}` : ""}`;
+  if (hint) box.append(text("span", "ov-dates-hint", hint));
+  return box;
+}
+
+// Says what the range leaves out of "Needs your attention", with a way back. The count tiles never
+// change with the range, so a hidden flagged or safety-relevant Thread is named, not left unsaid.
+function dateNotice(report) {
+  if (!report.hidden) return null;
+  const box = document.createElement("div");
+  box.className = "ov-date-notice";
+  box.append(text("span", "brief-small", `Showing ${report.shown} of ${plural(report.total, "open Thread")}`));
+  const all = text("button", "text-button", "Show all dates");
+  all.type = "button";
+  all.dataset.focus = "ov-dates-clear";
+  all.onclick = () => {
+    ovDates = { ...ovDates, mode: "all" };
+    saveSetting("signalsOverviewDates", JSON.stringify(ovDates));
+    renderSignals();
+    $("signals-overview").querySelector('[data-focus="ov-dates-mode"]')?.focus();
+  };
+  box.append(all);
+  const warning = hiddenWarning(report);
+  if (warning) box.append(text("p", "ov-date-warning", warning));
+  return box;
 }

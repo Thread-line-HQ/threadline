@@ -4,6 +4,7 @@
 import { renderSignals, updateBadge as updateSignalsBadge } from "../signals-ui.js";
 import { chatState } from "./state.js";
 import { renderComposer } from "./composer.js";
+import { renderGapHint } from "./gaps.js";
 import { renderHeader } from "./header.js";
 import { scheduleLines } from "./hover-lines.js";
 import { renderReview } from "./review.js";
@@ -22,6 +23,7 @@ export function render({ keepScroll = false } = {}) {
   renderUsage();
   renderReview();
   renderComposer();
+  renderGapHint();
   if (chatState.place === "signals") renderSignals();
   scheduleLines();
 }

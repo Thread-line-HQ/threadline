@@ -9,11 +9,23 @@ import { text } from "./signals-helpers.js";
 // off at the edge of a card or the screen.
 let tipFor = null; // the "i" whose explanation is open
 let tipPinned = false; // opened by a click or tap (stays open), not just by resting the mouse on it
-export function helpDot(words) {
+let tipCount = 0;
+// `about` (the heading or label it sits beside) makes the button's name short: "About <about>".
+// The tip itself is then its description, read after the name. Without it the name is the whole tip.
+export function helpDot(words, about) {
   const dot = text("button", "help", "i");
   dot.type = "button";
   dot.dataset.tip = words;
-  dot.setAttribute("aria-label", `About this: ${words}`);
+  if (about) {
+    const desc = text("span", "tl-visually-hidden", words);
+    desc.id = `tip-desc-${++tipCount}`;
+    dot.append(desc);
+    dot.dataset.desc = desc.id;
+    dot.setAttribute("aria-label", `About ${about}`);
+    dot.setAttribute("aria-describedby", desc.id);
+  } else {
+    dot.setAttribute("aria-label", `About this: ${words}`);
+  }
   dot.setAttribute("aria-expanded", "false");
   dot.onclick = (e) => {
     e.stopPropagation(); // a tap on the "i" never also opens the card it sits on
@@ -45,7 +57,7 @@ function showTip(dot, pinned) {
   box.textContent = dot.dataset.tip;
   box.hidden = false;
   dot.setAttribute("aria-expanded", "true");
-  dot.setAttribute("aria-describedby", "signals-tip");
+  dot.setAttribute("aria-describedby", dot.dataset.desc ? `${dot.dataset.desc} signals-tip` : "signals-tip");
   placeTip();
 }
 function placeTip() {
@@ -67,7 +79,9 @@ export function hideTip() {
   if (box) box.hidden = true;
   if (tipFor) {
     tipFor.setAttribute("aria-expanded", "false");
-    tipFor.removeAttribute("aria-describedby");
+    // Back to its own description (if it has one), not the pop-over.
+    if (tipFor.dataset.desc) tipFor.setAttribute("aria-describedby", tipFor.dataset.desc);
+    else tipFor.removeAttribute("aria-describedby");
   }
   tipFor = null;
   tipPinned = false;

@@ -87,9 +87,9 @@
                   accept=".txt,.md,.csv,.json,.log,.pdf,.docx,.xlsx,text/*,application/pdf" />
               </label>
               <!-- Which AI model answers in this conversation (options come from MODELS in model.js) -->
-              <select id="model-select" class="model-select" title="Which model answers in this conversation"></select>
+              <select id="model-select" class="model-select" aria-label="Model" title="Which model answers in this conversation"></select>
               <!-- Which domain's house rules and terms apply to this conversation (from domain_rules.json) -->
-              <select id="domain-select" class="model-select" title="Domain: which house rules apply"></select>
+              <select id="domain-select" class="model-select" aria-label="Domain" title="Domain: which house rules apply"></select>
               <!-- Shown once the conversation has an Authoritative and an Observed source -->
               <button id="find-gaps" class="gaps-button" type="button" hidden
                 title="Compare what the policies require with what the logs show">Find gaps</button>
@@ -169,11 +169,16 @@
         <div class="signals-body">
           <aside class="signals-list">
             <div id="signals-threads" class="signals-threads"></div>
-            <div class="signals-tools">
-              <button id="signals-show-incoming" class="text-button" type="button">Show incoming folder</button>
-              <button id="signals-benchmarks" class="text-button" type="button">Run benchmark packs</button>
-              <button id="signals-test-file" class="text-button" type="button">Add test flow file</button>
-            </div>
+            <details class="signals-tools">
+              <summary>Testing tools</summary>
+              <p class="signals-tools-hint">Synthetic sample files only.</p>
+              <button id="signals-show-incoming" class="text-button" type="button"
+                title="Opens the incoming folder in Finder. Signals reads the record files you put there when you press Check now.">Open the incoming folder</button>
+              <button id="signals-benchmarks" class="text-button" type="button"
+                title="Copies the synthetic benchmark record files into the incoming folder, then checks them.">Copy the benchmark packs into it</button>
+              <button id="signals-test-file" class="text-button" type="button"
+                title="Copies one synthetic test flow file into the incoming folder. Press Check now to read it.">Copy a test flow file into it</button>
+            </details>
             <div id="signals-tuning" class="signals-tuning"></div>
           </aside>
           <div id="signals-detail" class="signals-detail"></div>

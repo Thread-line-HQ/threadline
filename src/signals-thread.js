@@ -3,6 +3,7 @@
 // Part of the Signals screen, split out of signals-ui.js (docs/specs/2026-11-29-architecture-tidy.md).
 
 import { current } from "./threads.js";
+import { icons } from "./icons.js";
 import { whenText } from "./signalsFormat.js";
 import {
   contextLine, titleLine, updatedNote, statusPill, confidenceMeter, occasionMarks, reference,
@@ -252,9 +253,43 @@ export function section(className, heading, help, ...children) {
   box.className = `tp-section ${className}`;
   if (heading) {
     const h = text("h3", "tp-heading", heading);
-    if (help) h.append(helpDot(help));
+    if (help) h.append(helpDot(help, heading));
     box.append(h);
   }
   box.append(...children.filter(Boolean));
+  return box;
+}
+// A panel that can fold up (the Overview's "When patterns occurred" and "Decisions and follow-ups").
+// The toggle is a real button holding the heading words (the "i" help sits beside it, not inside it).
+// Folded, the body is hidden and one line of `summary` stays, so nothing important disappears.
+// `onToggle(collapsed)` saves the choice and redraws; `id` makes the focus key and the body's id.
+export function collapsibleSection(className, heading, help, { id, collapsed, summary, onToggle }, ...children) {
+  const box = document.createElement("section");
+  box.className = `tp-section ${className}${collapsed ? " is-collapsed" : ""}`;
+  const bodyId = `panel-body-${id}`;
+  const h = document.createElement("h3");
+  h.className = "tp-heading";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "tp-collapse";
+  toggle.dataset.focus = `panel-toggle-${id}`;
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  toggle.setAttribute("aria-controls", bodyId);
+  const chevron = document.createElement("span");
+  chevron.className = "tp-collapse-chevron";
+  chevron.setAttribute("aria-hidden", "true");
+  chevron.innerHTML = icons.chevronDown(14); // our own SVG
+  toggle.append(chevron, document.createTextNode(heading));
+  toggle.onclick = () => onToggle(!collapsed);
+  h.append(toggle);
+  if (help) h.append(helpDot(help, heading));
+  box.append(h);
+  if (collapsed && summary) box.append(text("p", "tp-collapsed-summary", summary));
+  const body = document.createElement("div");
+  body.className = "tp-section-body";
+  body.id = bodyId;
+  body.hidden = collapsed;
+  body.append(...children.filter(Boolean));
+  box.append(body);
   return box;
 }

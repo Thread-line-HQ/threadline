@@ -2,7 +2,7 @@
 // Part of the chat screen, split out of app.js (docs/specs/2026-11-29-architecture-tidy.md).
 
 import { documentsIn } from "../storage.js";
-import { passagePlace, madeUpCitations, madeUpWarning } from "../passages.js";
+import { passagePlace, madeUpCitations, madeUpWarning, coverageNote } from "../passages.js";
 import { icons } from "../icons.js";
 import { chatState, pinned } from "./state.js";
 import {
@@ -103,11 +103,18 @@ function messageBlock(item, numberOf) {
       const madeUp = madeUpOf(item);
       showFormatted(body, item.text, existingCitations(item.citations), numberOf, madeUp);
       if (madeUp.length) block.append(madeUpNote(madeUp.length));
+      // Below the reply: how much of the sources it saw, when it wasn't all of them.
+      const coverage = coverageNote(item.coverage);
+      const coverageLine = coverage ? textSpan(coverage, "msg-coverage") : null;
       if (item.gap) {
         block.append(body);
         showGapChecks(block, body, item);
+        if (coverageLine) block.append(coverageLine);
         return block;
       }
+      block.append(body);
+      if (coverageLine) block.append(coverageLine);
+      return block;
     } else {
       body.textContent = item.text; // your own words: always plain text
     }

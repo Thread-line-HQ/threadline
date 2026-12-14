@@ -15,18 +15,23 @@ import { showView } from "./signals-tour.js";
 export const WORDS_UI = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const SIGNALS_VIEWS = [["overview", "Overview"], ["threads", "Threads"], ["activity", "Activity"], ["help", "Help"]];
 
+// Which view is current. The digest is drawn in the Threads pane, so while it shows, Threads is.
+const currentView = () => (sigState.showingDigest ? "threads" : sigState.view);
+
 // The Overview | Threads switch in the toolbar. They navigate, so they are flat.
 export function renderViewSwitch() {
   const box = $("signals-views");
   box.innerHTML = "";
+  const here = currentView();
   for (const [id, label] of SIGNALS_VIEWS) {
     const b = text("button", "mode-option", label);
     b.type = "button";
     b.dataset.focus = `signals-view-${id}`;
     b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(sigState.view === id));
+    b.setAttribute("aria-selected", String(here === id));
     b.onclick = () => {
-      const changed = sigState.view !== id;
+      const changed = sigState.view !== id || sigState.showingDigest;
+      sigState.showingDigest = false; // a tab always leaves the digest
       sigState.view = id;
       saveSetting("signalsView", id);
       renderSignals();
@@ -139,7 +144,7 @@ export function renderSideNav() {
     b.onclick = onClick;
     return b;
   };
-  const here = sigState.showingDigest ? null : sigState.view;
+  const here = currentView();
   for (const [id, label] of SIGNALS_VIEWS) {
     let badge = null;
     if (id === "threads") {
