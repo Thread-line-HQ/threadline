@@ -103,20 +103,23 @@ export function contextNotes(thread) {
   const notes = document.createElement("section");
   notes.className = "tp-section context-notes";
   notes.append(text("h3", "tp-heading", "Context from staff"));
-  for (const n of thread.context_notes) {
-    const note = text("div", "context-note", n.text);
-    const meta = text("span", "context-meta", `${n.role} · ${shortWhen(n.time)} `);
-    meta.append(trustTag("Experiential"));
-    // Brought back from a Trace conversation: say which, and open it.
-    if (n.from_trace) {
-      const back = text("button", "text-button context-trace", `From Trace: “${n.from_trace.title}” ›`);
-      back.type = "button";
-      back.title = "Open this conversation in Trace";
-      back.onclick = () => sigState.openTraceIn?.(n.from_trace.id);
-      meta.append(back);
-    }
-    note.append(meta);
-    notes.append(note);
-  }
+  for (const n of thread.context_notes) notes.append(contextNote(n));
   return notes;
+}
+
+// One note of context from staff: the words, the role and when, and the Trace conversation it came from.
+export function contextNote(n) {
+  const note = text("div", "context-note", n.text);
+  const meta = text("span", "context-meta", `${n.role} · ${shortWhen(n.time)} `);
+  meta.append(trustTag("Experiential"));
+  // Brought back from a Trace conversation: say which, and open it.
+  if (n.from_trace) {
+    const back = text("button", "text-button context-trace", `From Trace: “${n.from_trace.title}” ›`);
+    back.type = "button";
+    back.title = "Open this conversation in Trace";
+    back.onclick = () => sigState.openTraceIn?.(n.from_trace.id);
+    meta.append(back);
+  }
+  note.append(meta);
+  return note;
 }
