@@ -1078,6 +1078,10 @@
               "asked": 0,
               "removed": []
             },
+            "not_fit_cited": {
+              "dropped": [],
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -2426,6 +2430,10 @@
             },
             "good_catch": {
               "asked": 0,
+              "removed": []
+            },
+            "not_fit_cited": {
+              "dropped": [],
               "removed": []
             },
             "confidence": {
@@ -3792,6 +3800,10 @@
               "asked": 0,
               "removed": []
             },
+            "not_fit_cited": {
+              "dropped": [],
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -5041,6 +5053,10 @@
               "asked": 0,
               "removed": []
             },
+            "not_fit_cited": {
+              "dropped": [],
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -6221,6 +6237,10 @@
             },
             "good_catch": {
               "asked": 0,
+              "removed": []
+            },
+            "not_fit_cited": {
+              "dropped": [],
               "removed": []
             },
             "confidence": {
@@ -7611,6 +7631,10 @@
             },
             "good_catch": {
               "asked": 0,
+              "removed": []
+            },
+            "not_fit_cited": {
+              "dropped": [],
               "removed": []
             },
             "confidence": {
@@ -9476,6 +9500,10 @@
               "asked": 0,
               "removed": []
             },
+            "not_fit_cited": {
+              "dropped": [],
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -10579,6 +10607,10 @@
               "asked": 0,
               "removed": []
             },
+            "not_fit_cited": {
+              "dropped": [],
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -11546,6 +11578,10 @@
             },
             "good_catch": {
               "asked": 0,
+              "removed": []
+            },
+            "not_fit_cited": {
+              "dropped": [],
               "removed": []
             },
             "confidence": {
@@ -12745,6 +12781,10 @@
               "asked": 0,
               "removed": []
             },
+            "not_fit_cited": {
+              "dropped": [],
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -13920,6 +13960,10 @@
             },
             "good_catch": {
               "asked": 0,
+              "removed": []
+            },
+            "not_fit_cited": {
+              "dropped": [],
               "removed": []
             },
             "confidence": {
@@ -15113,6 +15157,10 @@
             },
             "good_catch": {
               "asked": 0,
+              "removed": []
+            },
+            "not_fit_cited": {
+              "dropped": [],
               "removed": []
             },
             "confidence": {
@@ -16359,6 +16407,10 @@
             },
             "good_catch": {
               "asked": 0,
+              "removed": []
+            },
+            "not_fit_cited": {
+              "dropped": [],
               "removed": []
             },
             "confidence": {
@@ -18420,6 +18472,10 @@
               "asked": 0,
               "removed": []
             },
+            "not_fit_cited": {
+              "dropped": [],
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -19779,6 +19835,10 @@
               "asked": 0,
               "removed": []
             },
+            "not_fit_cited": {
+              "dropped": [],
+              "removed": []
+            },
             "confidence": {
               "first": "Medium",
               "model": "Medium",
@@ -20938,6 +20998,10 @@
             },
             "good_catch": {
               "asked": 0,
+              "removed": []
+            },
+            "not_fit_cited": {
+              "dropped": [],
               "removed": []
             },
             "confidence": {

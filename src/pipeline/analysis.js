@@ -7,6 +7,9 @@
 //   checked against the records
 //                 the figures in each claim and map label, the policy quote, the gap's wording
 //                 (retry, then removed, replaced or accepted, and logged)
+//   in code       a record the pattern listed as not fitting (unless it's a safety-relevant record)
+//                 is taken off whatever cites it (an item left with no record is removed); trust
+//                 labels fitted to the records cited
 //   hands on      the analysis as kept (with its fixes)
 //
 // Moved here unchanged from the old runPipeline.
@@ -20,7 +23,7 @@ import { CLAIM_LISTS, GAP_LINES, VIGNETTE_PARTS, PLAIN } from "./textChecks.js";
 
 export function analysisStep(ctx) {
   const {
-    pattern, policies, inputRecords, allIds, byId,
+    pattern, policies, inputRecords, allIds, byId, safetyHits,
     thresholds, labelsFor, byReference, verification, meaning, wording, note,
     startAnswer, fieldIssues, itemIssues,
   } = ctx;
@@ -113,6 +116,39 @@ export function analysisStep(ctx) {
       "(or the list item removed); a policy quote that is copied exactly but too short is extended to its whole sentence with no retry; " +
       "a missing alternative explanation or open question, or repeated map node ids, stops the run.",
     after: (analysis) => {
+      // A record the pattern step listed under "evidence that does not fit" (and didn't cite as
+      // support) isn't cited by the analysis either: code takes its ID off each contributing
+      // condition, pressure-map line and map node, and removes an item left with no record.
+      // No retry: the pattern step has already judged the record (founder, 2026-12-05; tried on
+      // the saved runs first: the eyewash and forklift-alarm decoys in the Thread map).
+      // A record code matched to a safety-relevant condition is left alone: code judges that it
+      // supports the pattern, and a safety record isn't taken off the map (AGENTS.md rule 3).
+      const supported = new Set(pattern.supporting_evidence.map((e) => e.source_id));
+      const safetyIds = new Set(safetyHits.flatMap((h) => h.source_ids));
+      const namedNotFit = (id) => pattern.evidence_that_does_not_fit
+        .some((entry) => new RegExp(`${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(entry));
+      const notFit = new Set([...allIds].filter((id) => !supported.has(id) && !safetyIds.has(id) && namedNotFit(id)));
+      const notFitLists = [
+        ["contributing_conditions", analysis.contributing_conditions, (c) => c.condition],
+        ["pressure_map", analysis.pressure_map, (p) => p.role],
+        ["graph.nodes", analysis.graph.nodes, (n) => n.label],
+      ];
+      for (const [list, items, labelOf] of notFitLists) {
+        for (const item of [...items]) {
+          const ids = item.source_ids.filter((id) => notFit.has(id));
+          if (ids.length === 0) continue;
+          item.source_ids = item.source_ids.filter((id) => !notFit.has(id));
+          const entry = { list, text: labelOf(item), source_ids: ids };
+          if (item.source_ids.length === 0) {
+            items.splice(items.indexOf(item), 1); // a map node's lines go in tidyGraph below
+            verification.not_fit_cited.removed.push(entry);
+            note("analysis", `${list}: "${labelOf(item)}": cites only ${ids.join(", ")}, listed as not fitting the pattern; removed`);
+          } else {
+            verification.not_fit_cited.dropped.push(entry);
+            note("analysis", `${list}: "${labelOf(item)}": ${ids.join(", ")} taken off (listed as not fitting the pattern)`);
+          }
+        }
+      }
       if (policyQuoteExtended) {
         const { source_id, from, to } = policyQuoteExtended;
         note("analysis", `policy_practice_gap: the quote "${from}" is too short; extended to its whole sentence in ${source_id}: "${to}" (no retry)`);

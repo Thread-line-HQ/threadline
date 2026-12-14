@@ -53,6 +53,7 @@ export function makeContext({ windows, records, rules, evidenceLibrary, schemas,
     safety_not_fit: { asked: 0, left: [] },
     safety_left_out: { asked: 0, left: [] },
     good_catch: { asked: 0, removed: [] },
+    not_fit_cited: { dropped: [], removed: [] },
   };
   // The wording check (docs/specs/2026-11-26-wording-check.md), kept beside meta.verification as
   // meta.meaning. contradictions: removed or replaced after the retry (also listed in
