@@ -6,7 +6,9 @@ LUCIDE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/lucide/node_mo
 NAMES = ["plug-zap", "shield-check", "book-open", "layout-dashboard", "file-text", "users", "lightbulb",
          "clipboard-list", "sliders-horizontal", "notebook-pen", "chart-line", "circle-check", "archive",
          "share", "chevron-left", "chevron-right", "info", "sparkles", "user-plus", "upload", "download",
-         "copy", "flag", "triangle-alert", "lock", "eye", "trending-up", "radio", "plus", "database", "trending-down", "minus", "monitor", "message-square", "settings", "chevrons-up-down", "search", "corner-down-left", "arrow-up-down", "layout-grid"]
+         "copy", "flag", "triangle-alert", "lock", "eye", "trending-up", "radio", "plus", "database", "trending-down", "minus", "monitor", "message-square", "settings", "chevrons-up-down", "search", "corner-down-left", "arrow-up-down", "layout-grid",
+         "messages-square", "folder-open", "message-circle", "gauge", "ticket", "file-lock", "clock", "calendar-clock",
+         "layers", "server", "cpu", "arrow-right", "arrow-down"]
 
 
 def icons():

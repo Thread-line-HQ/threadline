@@ -926,6 +926,13 @@ copied exactly (the policy says "work may begin"), so it got the retry. The merg
 
 ## Next steps
 
+0. **2026-12-12: integrations plan written down (branch `docs-integrations-plan`).** How
+   Threadline will connect to an organization's systems later: read-only connectors scoped to the
+   program, a headless engine behind one API, the app first, Teams or Outlook alerts and an MCP
+   server later; eight groups of sources, first wave by file export
+   (`docs/specs/2026-12-12-integrations-architecture.md`). The concept walkthrough's "Connect your
+   sources" screen now shows it with sample content. Nothing in the app or engine changed.
+
 1. Issues 13 and 15: built on branch `retry-savings` and scored (2026-11-25): retries and
    minutes down everywhere, but one update step error (no "Learn more" on the first try, same
    answer on the retry) and one energy run at Low. Merged anyway (founder's decision,
